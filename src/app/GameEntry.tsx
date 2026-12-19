@@ -15,7 +15,7 @@ export default function GameEntry({brand,onGuest,onRegister,onLogin}:Props){
    <div className="launch-copy">
     <div className="launch-kicker"><span aria-hidden="true"/> TEKME ARCADE</div>
     <h1 id="launch-title">Ab in die<br/><em>Arena.</em></h1>
-    <p>Sieben Fighter. Vierzehn Specials. Wer holt sich den dritten Rundensieg?</p>
+    <p>Acht Fighter. Sechzehn Specials. Wer holt sich den dritten Rundensieg?</p>
    </div>
    <div className="launch-panel">
     <div className="launch-panel-label"><GameController weight="duotone" aria-hidden="true"/> SPIEL STARTEN</div>

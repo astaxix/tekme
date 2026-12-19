@@ -22,6 +22,20 @@ export default function GameCanvas(props:Props){
     const buffer=audio.createBuffer(1,Math.floor(audio.sampleRate*.06),audio.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*Math.exp(-i/(data.length*.2));const noise=audio.createBufferSource(),filter=audio.createBiquadFilter(),ng=audio.createGain();noise.buffer=buffer;filter.type='highpass';filter.frequency.value=block?2300:1100;ng.gain.value=block?.035:.065;noise.connect(filter);filter.connect(ng);ng.connect(audio.destination);noise.start(t);
    }catch{}
   };
+  renderer.onSpecial=kind=>{
+   if(latest.current.muted||!audio||audio.state!=='running')return;
+   const cue=kind==='spy'?[780,1040]:kind==='footlick'?[220,145]:null;
+   if(!cue)return;
+   try{const base=audio.currentTime;
+    cue.forEach((hz,index)=>{
+     const at=base+index*.085,osc=audio!.createOscillator(),gain=audio!.createGain();
+     osc.type=kind==='spy'?'sine':'triangle';osc.frequency.setValueAtTime(hz,at);
+     osc.frequency.exponentialRampToValueAtTime(hz*(kind==='spy'?1.06:.68),at+.095);
+     gain.gain.setValueAtTime(.001,at);gain.gain.exponentialRampToValueAtTime(.075,at+.013);gain.gain.exponentialRampToValueAtTime(.001,at+.12);
+     osc.connect(gain);gain.connect(audio!.destination);osc.start(at);osc.stop(at+.13);
+    });
+   }catch{}
+  };
   function loop(ms:number){if(!alive)return;const dt=last?Math.min(.04,(ms-last)/1000):1/60;last=ms;clock+=dt;const v=latest.current,w=v.worldRef.current;
    if(w){if(!v.paused&&(v.mode==='training'||v.host)&&(loaded||clock>8)){
     w.players[0].input={...v.input.current};w.players[1].input=v.mode==='training'?aiInput(w,clock):performance.now()-v.remoteInput.current.time<500?v.remoteInput.current.input:blankInput();step(w,dt);

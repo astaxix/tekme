@@ -1,3 +1,4 @@
+import {FIGHTERS} from '@/lib/fighters';
 import {NextRequest,NextResponse} from 'next/server';
 import {cookies} from 'next/headers';
 import {randomUUID} from 'node:crypto';
@@ -32,7 +33,7 @@ export async function POST(req:NextRequest){
   }
   if(body.action==='fighter'){
    const user=await currentUser();if(!user)return json({error:'Bitte anmelden.'},401);
-   const fighter=Number(body.fighter);if(!Number.isInteger(fighter)||fighter<0||fighter>6)return json({error:'Ungültiger Fighter.'},400);
+   const fighter=Number(body.fighter);if(!Number.isInteger(fighter)||fighter<0||fighter>=FIGHTERS.length)return json({error:'Ungültiger Fighter.'},400);
    await sql()`UPDATE tekme_users SET fighter=${fighter} WHERE id=${user.id}`;return json({ok:true});
   }
   const username=String(body.username||'').trim().toLowerCase(),password=body.password;

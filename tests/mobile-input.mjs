@@ -41,6 +41,12 @@ try {
  const group=await Promise.all([block,punch,kick].map(button=>button.boundingBox()));
  expect(group.every(box=>box&&Math.abs(box.width-group[0].width)<1&&Math.abs(box.height-group[0].height)<1&&Math.abs(box.y-group[0].y)<1)).toBe(true);
  expect(l.y).toBe(r.y);
+ const panelBoxes=await Promise.all([pad,page.locator('.combat-cluster')].map(locator=>locator.boundingBox()));
+ expect(Math.abs(panelBoxes[0].width-panelBoxes[1].width)).toBeLessThan(1);
+ expect(Math.abs(panelBoxes[0].y-panelBoxes[1].y)).toBeLessThan(1);
+ const tiles=await page.locator('.direction-pad button,.combat-cluster button').evaluateAll(nodes=>nodes.map(node=>{const r=node.getBoundingClientRect();return [r.width,r.height];}));
+ expect(tiles.length).toBe(9);
+ expect(new Set(tiles.map(v=>v.map(Math.round).join('x'))).size).toBe(1);
  await touch('touchStart',[r]);
  await expect(pad).toHaveAttribute('data-direction','right');
  await expect.poll(position).toBeGreaterThan(idle+6);

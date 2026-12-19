@@ -46,3 +46,37 @@ test('punch sees a whiff if the opponent jumps above contact height or ducks',()
   advance(w,.18);assert.equal(w.players[1].hp,100);
  }
 });
+
+test('Harald: Spionieren locks the other fighter for two simulated seconds, then releases immediately',()=>{
+ const w=cast(7),locked=w.players[1],x=locked.x,y=locked.y,releaseAt=locked.holdUntil;
+ assert.ok(releaseAt>w.time+1.5);assert.equal(w.players[0].energy,50);
+ locked.input={...blankInput(),right:true,up:true};
+ while(w.time+1/60<releaseAt-1e-6)step(w,1/60);
+ assert.equal(locked.x,x);assert.equal(locked.y,y);
+ step(w,1/60);assert.equal(locked.holdUntil,0);assert.ok(locked.x>x);
+});
+test('Harald: no hold if the target blocks or is out of scan range',()=>{
+ for(const guard of ['block','range']){
+  const w=fight(7);w.players[0].energy=100;w.players[0].input.special=true;
+  if(guard==='block')w.players[1].input.block=true;else w.players[1].x=1100;
+  advance(w,.4);assert.equal(w.players[1].holdUntil,0);
+  assert.equal(w.skills[0].locked,false);
+ }
+});
+
+test('Harald: Fußlecker does 18 damage and holds for 1.15 seconds at close range',()=>{
+ const w=cast(7,true),q=w.players[1];assert.equal(w.players[0].energy,50);
+ assert.equal(q.hp,82);assert.equal(w.skills[0].kind,'footlick');
+ const x=q.x,t=q.holdUntil;q.input={...blankInput(),right:true};
+ assert.ok(t>w.time+.9);
+ while(w.time+1/60<t-1e-6)step(w,1/60);
+ assert.equal(q.x,x);step(w,1/60);assert.ok(q.x>x);
+});
+test('Harald: Fußlecker cannot grab an airborne, blocking or distant fighter',()=>{
+ for(const defense of ['jump','guard','distance']){
+  const w=fight(7);w.players[0].energy=100;w.players[0].input.special2=true;
+  const q=w.players[1];
+  if(defense==='jump'){q.y=90;q.vy=220;}else if(defense==='guard')q.input.block=true;else q.x=1100;
+  advance(w,.35);assert.equal(q.holdUntil,0);assert.equal(q.hp,defense==='guard'?97:100);
+ }
+});

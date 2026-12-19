@@ -6,5 +6,6 @@ export const FIGHTERS = [
  {id:4,name:'LAURA',title:'Unterschätz sie ruhig.',style:'Emo Power',color:'#f1cf82',power:7,speed:10,defense:6,desc:'Emo Power trifft mit einer Messerkombo. Anfurzen hüllt den Gegner in eine giftige Wolke.',special:'EMO POWER',special2:'ANFURZEN',skill1:'slash',skill2:'fart',range:1.13,damage:.94,speedFactor:1.16},
  {id:5,name:'KARIN',title:'Sie kommt nie allein.',style:'Crew Combat',color:'#d7a09a',power:8,speed:7,defense:8,desc:'Käsiger Michael rennt den Gegner um. Die Lover-Attacke ruft Michael, Florian und den Typen in Arbeitshose.',special:'KÄSIGER MICHAEL',special2:'DIE LOVER-ATTACKE',skill1:'michael',skill2:'lovers',range:1.08,damage:1.02,speedFactor:1},
  {id:6,name:'BETTINA',title:'Die Sprechstunde beginnt.',style:'Medical Mayhem',color:'#c2d6d6',power:7,speed:8,defense:7,desc:'Attestpflicht verpasst dem Gegner giftige Tabletten. 10er Skalpell trifft als schnelle Schnittkombo.',special:'ATTESTPFLICHT',special2:'10ER SKALPELL',skill1:'pills',skill2:'scalpel',range:1.12,damage:1,speedFactor:1.07},
+ {id:7,name:'HARALD',title:'Ich hab dich im Blick.',style:'Undercover Combat',color:'#88d6c9',power:7,speed:7,defense:8,desc:'Spionieren fixiert einen ungeschützten Gegner zwei Sekunden lang. Fußlecker trifft aus kurzer Distanz und hält kurz fest.',special:'SPIONIEREN',special2:'FUSSLECKER',skill1:'spy',skill2:'footlick',range:1,damage:1,speedFactor:1},
 ] as const;
-export type FighterId = 0|1|2|3|4|5|6;
+export type FighterId = typeof FIGHTERS[number]['id'];

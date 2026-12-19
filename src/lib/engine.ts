@@ -2,19 +2,19 @@ import {FIGHTERS} from './fighters';
 export type Input={left:boolean;right:boolean;up:boolean;down:boolean;punch:boolean;kick:boolean;block:boolean;special:boolean;special2:boolean};
 export const blankInput=():Input=>({left:false,right:false,up:false,down:false,punch:false,kick:false,block:false,special:false,special2:false});
 export type Action='idle'|'walk'|'jump'|'crouch'|'punch'|'kick'|'special'|'special2'|'block'|'hit'|'ko';
-export type Player={character:number;x:number;y:number;vx:number;vy:number;hp:number;energy:number;wins:number;action:Action;actionTime:number;cooldown:number;facing:number;hit:boolean;combo:number;lastHit:number;input:Input;poison:number;hacked:number;stun:number;haze:number;buff:number;tempHp:number};
-export type SkillEffect={kind:string;owner:number;target:number;sourceX:number;targetX:number;t:number;duration:number};
+export type Player={character:number;x:number;y:number;vx:number;vy:number;hp:number;energy:number;wins:number;action:Action;actionTime:number;cooldown:number;facing:number;hit:boolean;combo:number;lastHit:number;input:Input;poison:number;hacked:number;stun:number;holdUntil:number;haze:number;buff:number;tempHp:number};
+export type SkillEffect={kind:string;owner:number;target:number;sourceX:number;targetX:number;t:number;duration:number;locked?:boolean;cue?:number};
 export type World={players:[Player,Player];time:number;round:number;phase:'intro'|'fight'|'roundover'|'over';phaseTime:number;winner:number;tick:number;effects:{id:number;kind:string;x:number;y:number;t:number;block:boolean}[];skills:SkillEffect[]};
 export const WIDTH=1280,HEIGHT=720,FLOOR=588;
-const makePlayer=(c:number,x:number,facing:number):Player=>({character:c,x,y:0,vx:0,vy:0,hp:100,energy:0,wins:0,action:'idle',actionTime:0,cooldown:0,facing,hit:false,combo:0,lastHit:-10,input:blankInput(),poison:0,hacked:0,stun:0,haze:0,buff:0,tempHp:0});
+const makePlayer=(c:number,x:number,facing:number):Player=>({character:c,x,y:0,vx:0,vy:0,hp:100,energy:0,wins:0,action:'idle',actionTime:0,cooldown:0,facing,hit:false,combo:0,lastHit:-10,input:blankInput(),poison:0,hacked:0,stun:0,holdUntil:0,haze:0,buff:0,tempHp:0});
 export function createWorld(a:number,b:number):World{return{players:[makePlayer(a,420,1),makePlayer(b,860,-1)],time:0,round:1,phase:'intro',phaseTime:2.4,winner:-1,tick:0,effects:[],skills:[]};}
 const attacks={punch:{duration:.3,active:.12,damage:7,cooldown:.34},kick:{duration:.48,active:.23,damage:11,cooldown:.54},special:{duration:1.05,active:.3,damage:10,cooldown:1.2},special2:{duration:1.05,active:.3,damage:10,cooldown:1.2}};
 export const SKILL_COST=[50,50] as const;
 // World-space distance from the fighter's planted anchor through the visible
 // contact pose, plus a small allowance for the opposing torso.
 export const CONTACT_REACH={
- punch:[151,177,154,158,153,155,148],
- kick:[168,183,181,173,169,170,174],
+ punch:[151,177,154,158,153,155,148,158],
+ kick:[168,183,181,173,169,170,174,181],
 } as const;
 const STAGE_MIN=110,STAGE_MAX=1170,BODY_DISTANCE=100;
 function moveTowards(current:number,target:number,amount:number){
@@ -24,6 +24,25 @@ function moveTowards(current:number,target:number,amount:number){
 export function hurt(p:Player,amount:number){const absorbed=Math.min(p.tempHp,amount);p.tempHp-=absorbed;p.hp=Math.max(0,p.hp-Math.max(0,amount-absorbed));}
 function skill(w:World,slot:number,second:boolean){
  const p=w.players[slot],q=w.players[1-slot],f=FIGHTERS[p.character],kind=second?f.skill2:f.skill1;
+ if(kind==='spy'){
+  const forwards=(q.x-p.x)*p.facing;
+  const locked=forwards>0&&forwards<=420&&Math.abs(q.y-p.y)<120&&q.action!=='block'&&q.action!=='ko';
+  const duration=locked?2:.48;
+  w.skills.push({kind,owner:slot,target:1-slot,sourceX:p.x,targetX:q.x,t:duration,duration,locked,cue:w.tick*2+slot});
+  if(locked){q.holdUntil=w.time+2;q.vx=0;q.action='hit';q.actionTime=0;}
+  return;
+ }
+ if(kind==='footlick'){
+  const forwards=(q.x-p.x)*p.facing,blocked=q.action==='block';
+  const hits=forwards>0&&forwards<=180&&q.y<62&&p.y<45&&q.action!=='ko';
+  const locked=hits&&!blocked,duration=locked?1.15:.45;
+  w.skills.push({kind,owner:slot,target:1-slot,sourceX:p.x,targetX:q.x,t:duration,duration,locked,cue:w.tick*2+slot});
+  if(!hits)return;
+  hurt(q,blocked?3:18);
+  if(locked){q.holdUntil=Math.max(q.holdUntil,w.time+1.15);q.vx=0;q.action='hit';q.actionTime=0;p.combo++;p.lastHit=0;}
+  w.effects.push({id:w.tick*2+slot,kind,x:q.x-p.facing*38,y:FLOOR-22-q.y,t:.22,block:blocked});
+  return;
+ }
  const ranges:Record<string,number>={influencer:1100,breath:310,perfume:340,hack:700,maniac:530,coaching:700,slash:260,fart:310,michael:1100,lovers:1100,pills:550,scalpel:260};
  const reach=ranges[kind]??0;
  w.skills.push({kind,owner:slot,target:1-slot,sourceX:p.x,targetX:q.x,t:['influencer','michael','lovers'].includes(kind)?1.5:kind==='rage'||kind==='flex'?1.3:1.1,duration:['influencer','michael','lovers'].includes(kind)?1.5:kind==='rage'||kind==='flex'?1.3:1.1});
@@ -54,6 +73,10 @@ export function step(w:World,dt:number){
   if(p.hacked>0){hurt(p,3*Math.min(dt,p.hacked));p.hacked=Math.max(0,p.hacked-dt);}
   p.haze=Math.max(0,p.haze-dt);p.buff=Math.max(0,p.buff-dt);if(p.buff===0)p.tempHp=0;
   if(!attacks[p.action as keyof typeof attacks]||p.actionTime>=attacks[p.action as keyof typeof attacks].duration)p.facing=q.x>=p.x?1:-1;
+  if(p.holdUntil>0){
+   if(w.time+1e-8<p.holdUntil){p.vx=0;p.action='hit';p.actionTime=0;continue;}
+   p.holdUntil=0;p.action='idle';p.actionTime=0;
+  }
   if(p.y>0||p.vy>0){p.vy-=1500*dt;p.y=Math.max(0,p.y+p.vy*dt);if(p.y===0)p.vy=0;}
   if(p.stun>0){p.vx=0;p.stun=Math.max(0,p.stun-dt);p.action='hit';p.actionTime=0;continue;}
   if(p.action==='hit'&&p.actionTime<.26){p.vx=0;continue;}
@@ -70,7 +93,7 @@ export function step(w:World,dt:number){
      hurt(q,attack.damage*f.damage*(p.buff>0?1.4:1)*(blocked?.13:1));p.energy=Math.min(100,p.energy+(blocked?6:p.action==='kick'?16:12));
      const contactX=p.x+p.facing*Math.max(55,forward-(blocked?24:28));
      const contactY=FLOOR-(kind==='punch'?203:171)-(p.y+q.y)/2+(q.action==='crouch'?42:0);
-     q.x=Math.max(STAGE_MIN,Math.min(STAGE_MAX,q.x+p.facing*(blocked?12:37)));if(!blocked){q.vx=0;q.action='hit';q.actionTime=0;p.combo++;p.lastHit=0;}
+     if(q.holdUntil<=w.time)q.x=Math.max(STAGE_MIN,Math.min(STAGE_MAX,q.x+p.facing*(blocked?12:37)));if(!blocked){q.vx=0;q.action='hit';q.actionTime=0;p.combo++;p.lastHit=0;}
      w.effects.push({id:w.tick*2+slot,kind,x:contactX,y:contactY,t:.22,block:blocked});
     }
    }
