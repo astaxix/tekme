@@ -10,7 +10,7 @@ try{
  await Promise.all([page.waitForResponse(r=>r.url().endsWith('/api/auth')),page.goto(base)]);
  await page.getByRole('button',{name:/als gast spielen/i}).click();
  await expect(page.getByRole('button',{name:'Nachtbrücke',exact:true})).toHaveCount(0);
- await page.getByRole('button',{name:'Training',exact:true}).click();
+ await page.getByRole('button',{name:'ERST MAL TRAINIEREN'}).click();
  const canvas=page.locator('.game-canvas');
  await expect(canvas).toHaveAttribute('data-arena','salon');
  await expect(page.getByText('Fighter und Animationen werden geladen …')).toBeHidden({timeout:30000});

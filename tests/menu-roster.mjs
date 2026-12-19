@@ -10,22 +10,17 @@ try{
   await Promise.all([page.waitForResponse(r=>r.url().endsWith('/api/auth'),{timeout:60000}),page.goto(base,{waitUntil:'domcontentloaded',timeout:60000})]);
   await page.getByRole('button',{name:/als gast spielen/i}).click();
   await expect(page.getByRole('heading',{name:/bereit fürs duell/i})).toBeVisible();
-  const nav=page.getByRole('navigation',{name:'Hauptnavigation'});
-  await expect(nav.getByRole('button')).toHaveCount(9);
-  for(const name of ['Spielen','Weiter','So spielst du','Mit Freund spielen','Training','Mein Level','Freunde','Meine Kämpfe','Shop']){
-   const b=nav.getByRole('button',{name,exact:true});
-   await expect(b).toBeVisible();
-   const box=await b.boundingBox();expect(box.x>=0&&box.x+box.width<=width&&box.y+box.height<height/2).toBe(true);
-   const css=await b.evaluate(el=>{const s=getComputedStyle(el);return [s.fontSize,s.fontWeight,s.backgroundColor,s.borderRadius];});
-   const reference=await nav.getByRole('button',{name:'Spielen',exact:true}).evaluate(el=>{const s=getComputedStyle(el);return [s.fontSize,s.fontWeight,s.backgroundColor,s.borderRadius];});
-   expect(css).toEqual(reference);
-  }
+  await expect(page.getByRole('button',{name:/mit freund spielen/i})).toBeVisible();
   for(const [name,dialog] of [['Mein Level','Mein Level'],['Freunde','Deine Freunde'],['Meine Kämpfe','Meine Kämpfe'],['Shop','Shop']]){
-   const btn=nav.getByRole('button',{name,exact:true});await btn.click();await expect(page.getByRole('dialog',{name:dialog})).toBeVisible();
-   if(name==='Meine Kämpfe')await expect(page.getByText('Melde dich an, um deinen Kampfverlauf zu sehen.',{exact:false})).toBeVisible();
+   const btn=page.getByRole('region',{name:'Dein Profil'}).getByRole('button',{name:new RegExp(name,'i')});
+   await expect(btn).toBeVisible();await btn.click();await expect(page.getByRole('dialog',{name:dialog})).toBeVisible();
    await page.getByRole('button',{name:'Schließen',exact:true}).click();
   }
   await expect(page.getByRole('button',{name:'DENO auswählen'})).toHaveCount(0);
+  const cards=page.getByRole('region',{name:'Dein Profil'}).getByRole('button');
+  await expect(cards).toHaveCount(4);
+  const oldNav=page.getByRole('navigation',{name:'Hauptnavigation'});
+  await expect(oldNav.getByRole('button',{name:'Meine Kämpfe'})).toHaveCount(0);
   const next=page.getByRole('button',{name:'Weiter',exact:true});const nextBox=await next.boundingBox();
   expect(nextBox.x+nextBox.width<=width&&nextBox.height>=44).toBe(true);
   if(width===844||width===390)await page.screenshot({path:`/tmp/tekme-lobby-menu-${width}.png`});
@@ -60,7 +55,7 @@ try{
   if(height<width){
    await page.getByRole('button',{name:'Weiter',exact:true}).click();
    await page.getByRole('button',{name:'DENO auswählen'}).click();
-   await page.getByRole('button',{name:'Training',exact:true}).click();
+   await page.getByRole('button',{name:/mit deno trainieren/i}).click();
    await expect(page.locator('.player-0 .health-names strong')).toHaveText('DENO');
   }
   expect(errors).toEqual([]);console.log(`${width}×${height}: Startmenü getrennt, 8 Profile mit 24 Beschreibungen, Deno, Online-Einstieg.`);
@@ -75,7 +70,7 @@ try{
   {id:'x3',playedAt:'2026-12-19T11:00:00Z',opponent:null,ownRounds:null,opponentRounds:null,result:'win'},
  ]}}));
  await Promise.all([fake.waitForResponse(r=>r.url().endsWith('/api/auth')),fake.goto(base)]);
- await fake.getByRole('button',{name:'Meine Kämpfe',exact:true}).click();
+ await fake.getByRole('button',{name:/meine kämpfe/i}).click();
  await expect(fake.getByRole('dialog',{name:'Meine Kämpfe'}).locator('li')).toHaveCount(3);
  await expect(fake.getByText('3 : 2',{exact:true})).toBeVisible();
  await expect(fake.getByText('Niederlage',{exact:true})).toBeVisible();

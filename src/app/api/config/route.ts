@@ -1,3 +1,3 @@
 import {NextResponse} from 'next/server';
 export const dynamic='force-dynamic';
-export function GET(){return NextResponse.json({transport:'vercel-websocket',revision:'top-tabs-history-11',rules:{roundLimit:null,winsToMatch:3,specialCost:50},configured:Boolean(process.env.DATABASE_URL)},{headers:{'Cache-Control':'no-store'}});}
+export function GET(){return NextResponse.json({transport:'vercel-websocket',revision:'matched-menu-12',rules:{roundLimit:null,winsToMatch:3,specialCost:50},configured:Boolean(process.env.DATABASE_URL)},{headers:{'Cache-Control':'no-store'}});}

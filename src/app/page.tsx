@@ -117,26 +117,20 @@ export default function Home(){
  return <main data-ui="mobile-2" className={match?'app in-match':'app'}>
   {!match&&<>
    <div className="home-arena" style={{backgroundImage:`url(${ARENAS[arena].asset})`}}/><div className="home-scrim"/>
-   <header className="topbar arena-nav arena-all-tabs">
+   <header className="topbar arena-nav">
     <button className="brand-button" onClick={showMenu} aria-label="TekMe Startseite"><Logo/></button>
     <nav aria-label="Hauptnavigation">
-     <button className={view==='menu'&&!modal?'active':undefined} onClick={showMenu}>Spielen</button>
-     {view==='menu'?<button onClick={showFighters}>Weiter <ArrowRight/></button>:<button className={!modal?'active':undefined} onClick={showMenu}><ArrowLeft/> Zurück</button>}
+     <button className={view==='menu'&&!modal?'active':undefined} onClick={showMenu}>Start</button>
      <button className={modal==='help'?'active':undefined} onClick={()=>setModal('help')}>So spielst du</button>
-     <button className={modal==='online'?'active':undefined} onClick={()=>{setModal('online');setNetworkError('');}}>Mit Freund spielen</button>
-     <button onClick={startTraining}>Training</button>
-     <button className={modal==='level'?'active':undefined} onClick={()=>setModal('level')}>Mein Level</button>
-     <button className={modal==='friends'?'active':undefined} onClick={()=>setModal('friends')}>Freunde</button>
-     <button className={modal==='history'?'active':undefined} onClick={()=>setModal('history')}>Meine Kämpfe</button>
-     <button className={modal==='shop'?'active':undefined} onClick={()=>setModal('shop')}>Shop</button>
     </nav>
     <div className="top-actions arena-nav-actions">
      <button className="icon-button" onClick={()=>setMuted(v=>!v)} aria-label={muted?'Ton einschalten':'Ton ausschalten'}>{muted?<SpeakerSlash/>:<SpeakerHigh/>}</button>
      <button className="icon-button fullscreen-btn" onClick={fullscreen} aria-label="Vollbild"><ArrowsOut/></button>
      <button aria-label={profile?profile.username:'Dein Account'} className="account-button" onClick={()=>showAccount(profile?'login':'register')}><User/></button>
+     {view==='menu'?<button className="menu-next" onClick={showFighters}>Weiter <ArrowRight/></button>:<button className="menu-next menu-back" onClick={showMenu}><ArrowLeft/> Zurück</button>}
     </div>
    </header>
-   {view==='menu'?<ArenaMenu/>:<FighterSelection inspected={inspected} selected={selected} choose={id=>{choose(id);setInspected(id);}}/>}
+   {view==='menu'?<ArenaMenu profile={profile} friends={social?.friends.filter(f=>f.accepted).length??null} online={()=>{setModal('online');setNetworkError('');}} training={startTraining} level={()=>setModal('level')} crew={()=>setModal('friends')} history={()=>setModal('history')} shop={()=>setModal('shop')}/>:<FighterSelection inspected={inspected} selected={selected} choose={id=>{choose(id);setInspected(id);}} training={startTraining} online={()=>{setModal('online');setNetworkError('');}}/>}
   </>}
   {match&&<section className="match-screen">
    <GameCanvas key={match.id} characters={match.characters} arena={match.arena} mode={match.mode} host={match.host} network={network.current} input={input} worldRef={worldRef} remoteInput={remoteInput} paused={(paused&&match.mode==='training')||Boolean(networkError)} muted={muted} onHUD={setHUD}/>

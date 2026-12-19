@@ -125,21 +125,6 @@
  .dossier-large{height:185px}
 }
 
-/* Everything in the top navigation uses the same text and underline as Spielen. */
-.app .arena-all-tabs{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:minmax(62px,auto);gap:0 clamp(8px,1.45vw,22px);min-height:0;height:auto}
-.app .arena-all-tabs>nav{display:flex;grid-area:auto;gap:clamp(7px,1.2vw,17px);justify-content:flex-start;align-items:stretch}
-.app .arena-all-tabs>nav>button,.app .arena-all-tabs>nav>button:first-child,.app .arena-all-tabs>nav>button:last-child{
- display:flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap;line-height:1.04;
- width:auto;height:auto;min-height:44px;padding:2px 0;font-size:clamp(8px,.81vw,11px);font-weight:800;letter-spacing:.065em;
- background:transparent;border:0;border-radius:0;color:#e3cfc5;
-}
-.app .arena-all-tabs>nav>button.active{color:#fff3e7}
-.app .arena-all-tabs>nav>button:after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:#ff634d;transform:scaleX(0);transition:transform .15s}
-.app .arena-all-tabs>nav>button:is(.active,:hover,:focus-visible):after{transform:scaleX(1)}
-.arena-all-tabs nav svg{width:11px;height:11px}
-.app .arena-all-tabs>.arena-nav-actions{grid-area:auto;justify-self:end}
-.command-hero{grid-template-columns:1fr}
-.dossier-start-note{margin-top:8px;font-size:11px;color:#dabeb0}
 .modal-history{max-width:620px}
 .history-empty{display:flex;align-items:start;gap:10px;flex-direction:column;border:1px solid #ffc59837;border-radius:8px;background:#281a26;padding:13px;font-size:13px;color:#fff4e8}
 .history-empty button{border-radius:5px}
@@ -152,19 +137,28 @@
 .history-result.is-win{color:#c6efd0;background:#234b39}
 .history-result.is-loss{color:#ffd2c9;background:#5b2b32}
 .history-rounds{font-family:TekmeDisplay,sans-serif;font-style:italic;white-space:nowrap;font-size:18px;color:#ffccab}
-@media (max-width:1080px){
- .app .arena-all-tabs{grid-template-columns:auto 1fr;grid-template-rows:minmax(46px,auto) auto}
- .app .arena-all-tabs>nav{display:grid;grid-area:2/1/3/3;grid-template-columns:repeat(9,minmax(0,1fr));gap:0 6px}
- .app .arena-all-tabs>.arena-nav-actions{grid-area:1/2/2/3}
- .app .arena-all-tabs>nav>button:nth-child(n){width:100%;font-size:9px;white-space:normal;overflow-wrap:normal;padding:3px}
+
+/* One visual family for duel, training and the four profile destinations. */
+.app:has(>.arena-nav){--button-edge:#ffc69b44;--button-glow:#ffbf9738;--button-surface:#271c26ed}
+.command-cta,.command-train,.command-hub button{
+ border:1px solid var(--button-edge);border-radius:8px;
+ box-shadow:inset 0 1px 0 #f8cbad12,0 6px 16px #100a1352;
+ transition:border-color .16s,background-color .16s,box-shadow .16s;
 }
-@media (max-width:535px){
- .app .arena-all-tabs>nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:0 4px}
- .app .arena-all-tabs>nav>button:nth-child(n){font-size:10px;min-height:44px}
- .command-menu{margin-block:0;padding-top:clamp(35px,10vh,90px)}
- .dossier-sheet{scroll-margin:184px 0 12px}
+.command-train,.command-hub button{background:var(--button-surface)}
+.command-cta{background:#ffc398;border-color:#ffd4af}
+.command-train:is(:hover,:focus-visible),.command-hub button:is(:hover,:focus-visible){border-color:#ffb88d9c;background:#33232e}
+.command-cta:is(:hover,:focus-visible){box-shadow:0 0 15px var(--button-glow)}
+.command-hub{grid-template-columns:repeat(4,minmax(0,1fr))}
+.command-hub button{min-width:0}
+.command-hub button>span{min-width:0}
+.command-hub button strong{font-size:clamp(12px,1.55vw,16px)}
+.dossier-duel,.menu-back{background:var(--button-surface);border-color:var(--button-edge)}
+@media (orientation:portrait) and (max-width:900px){
+ .command-hub{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .command-hub button{grid-template-columns:18px minmax(0,1fr);align-content:center;align-items:center;justify-items:start;gap:8px;min-height:56px;padding:8px}
+ .command-hub button>svg:first-child{width:18px;height:18px}
 }
-@media (orientation:landscape) and (max-height:365px){
- .app .arena-all-tabs>nav>button:nth-child(n){min-height:44px}
- .command-menu{padding-block:14px}
+@media (orientation:landscape) and (max-height:500px){
+ .command-hub button{gap:7px;padding-inline:8px}
 }

@@ -8,7 +8,7 @@ await page.getByRole('button',{name:'Weiter',exact:true}).click();for(const name
  await page.getByRole('button',{name:name+' auswählen',exact:true}).click();await expect(page.locator('.dossier-name h2')).toContainText(name);
 }
 await page.waitForTimeout(500);await page.screenshot({path:'test-results/bettina-mobile.png'});
-await page.getByRole('button',{name:'KARIN auswählen',exact:true}).click();await page.getByRole('button',{name:'Training',exact:true}).click();await page.waitForTimeout(2700);
+await page.getByRole('button',{name:'KARIN auswählen',exact:true}).click();await page.getByRole('button',{name:/mit karin trainieren/i}).click();await page.waitForTimeout(2700);
 const dpad=await page.getByRole('button',{name:'Nach rechts',exact:true}).boundingBox();
 const punch=await page.getByRole('button',{name:'Schlagen',exact:true}).boundingBox();
 const session=await c.newCDPSession(page);
