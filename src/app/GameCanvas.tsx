@@ -1,15 +1,16 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import {aiInput,blankInput,createWorld,type Input,step,type World} from '@/lib/engine';
+import type {ArenaId} from '@/lib/arenas';
 import {BattleRenderer} from '@/lib/battle-renderer';
 import type {ArenaNetwork} from '@/lib/network';
 
-type Props={characters:[number,number];mode:'training'|'online';host:boolean;network:ArenaNetwork|null;input:React.RefObject<Input>;worldRef:React.RefObject<World|null>;remoteInput:React.RefObject<{input:Input;time:number}>;paused:boolean;muted:boolean;onHUD:(w:World)=>void};
+type Props={arena:ArenaId;characters:[number,number];mode:'training'|'online';host:boolean;network:ArenaNetwork|null;input:React.RefObject<Input>;worldRef:React.RefObject<World|null>;remoteInput:React.RefObject<{input:Input;time:number}>;paused:boolean;muted:boolean;onHUD:(w:World)=>void};
 export default function GameCanvas(props:Props){
  const [loading,setLoading]=useState(true);
  const canvas=useRef<HTMLCanvasElement>(null),latest=useRef(props);latest.current=props;
  useEffect(()=>{
-  const p=latest.current,renderer=new BattleRenderer(canvas.current!,p.characters);if(p.mode==='training'||p.host)p.worldRef.current=createWorld(...p.characters);
+  const p=latest.current,renderer=new BattleRenderer(canvas.current!,p.characters,p.arena);if(p.mode==='training'||p.host)p.worldRef.current=createWorld(...p.characters);
   let frame=0,last=0,clock=0,sendClock=0,hudClock=0,alive=true,loaded=false,audio:AudioContext|undefined;
   const observer=new ResizeObserver(()=>renderer.resize());observer.observe(canvas.current!);
   renderer.ready.then(()=>{loaded=true;if(alive)setLoading(false);});
@@ -33,5 +34,5 @@ export default function GameCanvas(props:Props){
   frame=requestAnimationFrame(loop);
   return()=>{alive=false;cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('pointerdown',unlock);window.removeEventListener('keydown',unlock);void audio?.close();};
  },[]);
- return <><canvas ref={canvas} width={1280} height={720} aria-label="TekMe Kampfarena" className="game-canvas"/>{loading&&<div className="arena-loading" role="status"><strong>DEINE ARENA WIRD VORBEREITET</strong><span>Fighter und Animationen werden geladen …</span><i/></div>}</>;
+ return <><canvas ref={canvas} width={1280} height={720} aria-label="TekMe Kampfarena" data-arena={props.arena} className="game-canvas"/>{loading&&<div className="arena-loading" role="status"><strong>DEINE ARENA WIRD VORBEREITET</strong><span>Fighter und Animationen werden geladen …</span><i/></div>}</>;
 }

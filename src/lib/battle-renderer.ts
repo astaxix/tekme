@@ -1,3 +1,4 @@
+import {ARENAS,type ArenaId} from './arenas';
 import atlasData from './animation-atlas.json';
 import {FIGHTERS} from './fighters';
 import {FLOOR,WIDTH,type Player,type SkillEffect,type World} from './engine';
@@ -18,9 +19,10 @@ const cameoHeight=[1.14,1.02,.76,.76,.76];
 export class BattleRenderer{
  ctx:CanvasRenderingContext2D;w=1280;h=720;dpr=1;clock=0;cameraX=640;zoom=1;shake=0;freeze=0;flash=0;
  actors:Actor[]=[];particles:Particle[]=[];seen=new Set<number>();hitIds=new Map<number,number>();
- bg=load('/arena.png');ready:Promise<unknown>;reduced:boolean;vignette:HTMLCanvasElement;effectFrames=new Map<number,HTMLCanvasElement>();
+ bg:HTMLImageElement;ready:Promise<unknown>;reduced:boolean;vignette:HTMLCanvasElement;effectFrames=new Map<number,HTMLCanvasElement>();
  onImpact:((block:boolean,kick:boolean)=>void)|undefined;
- constructor(public canvas:HTMLCanvasElement,characters:[number,number]){
+ constructor(public canvas:HTMLCanvasElement,characters:[number,number],arena:ArenaId='bridge'){
+  this.bg=load(ARENAS[arena].asset);
   this.ctx=canvas.getContext('2d',{alpha:false})!;this.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const needed=new Set(characters);if(needed.has(5))needed.add(2);
   const sources=[this.bg,...[...needed].map(id=>load(atlas[names[id]].src)),load(atlas.poses.src),load(atlas.specials.src),load(atlas.vfx.src)];
