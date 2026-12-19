@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {aiInput,blankInput,createWorld,step,sanitizeInput} from '../src/lib/engine';
+import {createTrainingOpponent} from '../src/lib/training-opponent';
+import {blankInput,createWorld,step,sanitizeInput} from '../src/lib/engine';
 function fight(character=0){const w=createWorld(character,1);w.phase='fight';w.players[0].x=500;w.players[1].x=630;return w;}
 function advance(w:ReturnType<typeof fight>,seconds:number){for(let t=0;t<seconds;t+=1/60)step(w,1/60);}
 function cast(character:number,second=false){const w=fight(character);w.players[0].energy=100;w.players[0].input[second?'special2':'special']=true;step(w,1/60);w.players[0].input=blankInput();advance(w,.4);return w;}
@@ -115,7 +116,8 @@ test('down and kick produce a low spin that hits a crouching opponent but not a 
 
 test('Dennis can jab the training AI when it approaches without walking forward himself',()=>{
  const w=createWorld(0,1);w.phase='fight';w.players[0].input.punch=true;
- for(let i=0;i<240;i++){w.players[1].input=aiInput(w,i/60);step(w,1/60);}
+ const rival=createTrainingOpponent(()=>.62);
+ for(let i=0;i<240;i++){w.players[1].input=rival.input(w);step(w,1/60);}
  assert.ok(w.players[1].hp<100);
 });
 test('a brief punch during late recovery is buffered into one next strike',()=>{

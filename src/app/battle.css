@@ -160,3 +160,6 @@
 .round-call .round-pop{animation:arcade-round-pop .28s cubic-bezier(.15,.83,.3,1) both}
 @keyframes arcade-round-pop{from{transform:translateY(7px) scale(.91);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
 @media(prefers-reduced-motion:reduce){.round-call .round-pop{animation:none}}
+.fluid-toggle{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:14px;cursor:pointer;margin:12px 0 0;padding:9px 12px;border:1px solid #ffc8a846;border-radius:8px;background:#100b15b5;color:#ffefdc;min-height:44px}
+.fluid-toggle span{display:grid;gap:3px}.fluid-toggle strong{font-size:12px}.fluid-toggle small{font-size:10px;color:#d9c5c1}
+.fluid-toggle input{width:20px;height:20px;flex:none;margin:0;accent-color:#ffc48f}

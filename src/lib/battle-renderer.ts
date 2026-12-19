@@ -93,13 +93,18 @@ export class BattleRenderer{
   const harald=sheetName.startsWith('harald'),sx=s*(harald?1.10:1),sy=s*(harald?.976:1);
   this.ctx.drawImage(image,f.x,f.y,f.w,f.h,-f.anchor*sx,-(harald?f.h:f.baseline)*sy,f.w*sx,f.h*sy);
  }
- vfx(row:number,progress:number,x:number,y:number,size:number,alpha=1,rotation=0){const data=atlas.vfx,image=load(data.src);if(!image.complete||!image.naturalWidth)return;const col=clamp(Math.floor(progress*6),0,5),index=row*6+col,c=this.ctx;
-  let stamp=this.effectFrames.get(index);if(!stamp){const cw=data.width/6,ch=data.height/4;stamp=document.createElement('canvas');stamp.width=Math.round(cw);stamp.height=Math.round(ch);const s=stamp.getContext('2d')!;s.drawImage(image,col*cw,row*ch,cw,ch,0,0,cw,ch);s.globalCompositeOperation='destination-in';const radius=Math.min(cw,ch)/2,g=s.createRadialGradient(cw/2,ch/2,radius*.14,cw/2,ch/2,radius);g.addColorStop(0,'#000');g.addColorStop(.55,'#000');g.addColorStop(.83,'#0009');g.addColorStop(1,'#0000');s.fillStyle=g;s.fillRect(0,0,cw,ch);this.effectFrames.set(index,stamp);}
+ effectStamp(index:number){
+  const data=atlas.vfx,image=load(data.src);if(!image.complete||!image.naturalWidth)return;
+  let stamp=this.effectFrames.get(index);if(!stamp){const col=index%6,row=Math.floor(index/6),cw=data.width/6,ch=data.height/4;stamp=document.createElement('canvas');stamp.width=Math.round(cw);stamp.height=Math.round(ch);const s=stamp.getContext('2d')!;s.drawImage(image,col*cw,row*ch,cw,ch,0,0,cw,ch);s.globalCompositeOperation='destination-in';const radius=Math.min(cw,ch)/2,g=s.createRadialGradient(cw/2,ch/2,radius*.14,cw/2,ch/2,radius);g.addColorStop(0,'#000');g.addColorStop(.55,'#000');g.addColorStop(.83,'#0009');g.addColorStop(1,'#0000');s.fillStyle=g;s.fillRect(0,0,cw,ch);this.effectFrames.set(index,stamp);}
+  return stamp;
+ }
+ warmContact(){for(const i of [0,1,2,6,7,8])this.effectStamp(i);}
+ vfx(row:number,progress:number,x:number,y:number,size:number,alpha=1,rotation=0){const c=this.ctx,index=row*6+clamp(Math.floor(progress*6),0,5),stamp=this.effectStamp(index);if(!stamp)return;
   c.save();c.translate(x,y);c.rotate(rotation);c.globalAlpha=clamp(alpha,0,1);c.imageSmoothingEnabled=true;c.drawImage(stamp,-size/2,-size/2,size,size);c.restore();}
 
  emit(x:number,y:number,block:boolean,kind:string){
   const kick=kind==='kick'||kind==='airKick'||kind==='spinKick';this.shake=Math.max(this.shake,block?2:kick?6:4);this.freeze=this.reduced||block?0:.026;this.onImpact?.(block,kick);
-  for(let i=0;i<(this.reduced?3:block?7:13);i++){const angle=i*2.39996+this.clock,speed=75+(i%5)*48;this.particles.push({x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed-70,life:.2+(i%4)*.06,max:.4,size:1.5+i%3,warm:!block,dust:false});}
+  for(let i=0;i<(this.reduced?3:this.quality<.85?block?4:8:block?7:13);i++){const angle=i*2.39996+this.clock,speed=75+(i%5)*48;this.particles.push({x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed-70,life:.2+(i%4)*.06,max:.4,size:1.5+i%3,warm:!block,dust:false});}
  }
  ground(x:number,size=1){if(this.reduced)return;for(let i=0;i<3;i++)this.particles.push({x:x+(i-1)*15,y:FLOOR-2,vx:(i-1)*30,vy:-12-i*5,life:.28,max:.3,size:5*size,warm:true,dust:true});}
  actor(p:Player,slot:number,dt:number){
@@ -159,7 +164,7 @@ export class BattleRenderer{
    for(let i=0;i<3;i++){c.globalAlpha=opacity*(.52-i*.105);c.strokeStyle=air?['#cafeff','#72dff0','#87a4ff'][i]:['#fff1c0','#ffc679','#f9815c'][i];c.lineWidth=5-i;c.beginPath();c.ellipse(0,i*8,air?100+i*9:114+i*10,air?68+i*4:20+i*4,air?-.18:-.06,sweep-i*.12,sweep+1.68-i*.1);c.stroke();}
    c.restore();
   }
-  if(!this.reduced&&(p.action==='punch'||p.action==='kick')){
+  if(!this.reduced&&this.quality>.75&&(p.action==='punch'||p.action==='kick')){
    const punch=p.action==='punch',timing=STRIKE_TIMING[p.action],phase=(p.actionTime-timing.active*.62)/(timing.activeEnd+.06-timing.active*.62);
    if(phase>0&&phase<1){
     const y=FLOOR-a.y-(punch?194:149),x=a.x,reach=73+59*ease(phase);
