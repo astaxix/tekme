@@ -20,6 +20,24 @@ export async function initDB(){
    db`ALTER TABLE tekme_rooms ADD COLUMN IF NOT EXISTS guest_user_id text REFERENCES tekme_users(id) ON DELETE SET NULL`,
    db`ALTER TABLE tekme_rooms ADD COLUMN IF NOT EXISTS match_id text`,
    db`CREATE TABLE IF NOT EXISTS tekme_rewards (match_id text PRIMARY KEY, user_id text REFERENCES tekme_users(id) ON DELETE SET NULL, xp integer NOT NULL, coins integer NOT NULL, created_at timestamptz NOT NULL DEFAULT now())`,
+   db`ALTER TABLE tekme_rooms ADD COLUMN IF NOT EXISTS invited_user_id text REFERENCES tekme_users(id) ON DELETE CASCADE`,
+   db`CREATE TABLE IF NOT EXISTS tekme_friendships (
+      user_a text NOT NULL REFERENCES tekme_users(id) ON DELETE CASCADE,
+      user_b text NOT NULL REFERENCES tekme_users(id) ON DELETE CASCADE,
+      requested_by text NOT NULL REFERENCES tekme_users(id) ON DELETE CASCADE,
+      accepted boolean NOT NULL DEFAULT false, created_at timestamptz NOT NULL DEFAULT now(),
+      PRIMARY KEY (user_a,user_b), CHECK(user_a < user_b), CHECK(requested_by IN (user_a,user_b)))`,
+   db`CREATE INDEX IF NOT EXISTS tekme_friendships_by_b ON tekme_friendships(user_b)`,
+   db`CREATE INDEX IF NOT EXISTS tekme_users_friend_code ON tekme_users ((left(replace(id,'-',''),16)))`,
+   db`CREATE TABLE IF NOT EXISTS tekme_duel_invites (
+      id uuid PRIMARY KEY, room_code text NOT NULL UNIQUE REFERENCES tekme_rooms(code) ON DELETE CASCADE,
+      sender_id text NOT NULL REFERENCES tekme_users(id) ON DELETE CASCADE,
+      recipient_id text NOT NULL REFERENCES tekme_users(id) ON DELETE CASCADE,
+      status text NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','accepted','declined')),
+      created_at timestamptz NOT NULL DEFAULT now(), expires_at timestamptz NOT NULL DEFAULT now()+interval '2 minutes',
+      CHECK(sender_id <> recipient_id))`,
+   db`CREATE INDEX IF NOT EXISTS tekme_duel_invites_inbox ON tekme_duel_invites(recipient_id,status,expires_at)`,
+   db`CREATE INDEX IF NOT EXISTS tekme_duel_invites_outbox ON tekme_duel_invites(sender_id,expires_at)`,
   ]);
  })().catch(e=>{initializing=undefined;throw e;});
  await initializing;

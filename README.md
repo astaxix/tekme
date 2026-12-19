@@ -8,6 +8,12 @@ Der Quellcode ist hier öffentlich verfügbar. Das vollständige Spiel mit Anmel
 
 Mobile-first arcade fighter. Next.js 16 / React 19 / TypeScript. Seven playable characters and fourteen specials, drawn from the supplied references. Canvas renders the arena; React renders menus and the HUD. Self-hosted Barlow fonts are distributed under their font licenses in `public/fonts`.
 
+## Freunde & Duelle
+
+- Als eingeloggter Spieler unter **Dein Account → Freunde** den exakten Spielernamen oder den Freundescode eingeben. Die andere Person bestätigt die Anfrage.
+- Unter **Freunde herausfordern** einen bestätigten Freund zum Duell einladen. Solange TekMe geöffnet und der Freund angemeldet ist, erscheint nach wenigen Sekunden ein Popup zum Annehmen oder Ablehnen. Die Einladung verfällt nach zwei Minuten.
+- Für Gäste bleiben Training und private Runden mit Raumcode verfügbar.
+
 ## Run
 
 ```sh

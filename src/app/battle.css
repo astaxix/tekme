@@ -34,3 +34,18 @@
 @media(prefers-reduced-motion:reduce){.stick-thumb,.battle-controls button{transition:none!important}}
 
 .arena-loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:#100e18e6;z-index:7;color:#f8e9de;backdrop-filter:blur(8px);pointer-events:auto}.arena-loading strong{font-family:TekmeDisplay,sans-serif;font-style:italic;font-size:clamp(23px,3vw,36px);letter-spacing:.3px}.arena-loading span{font-size:11px;color:#a89c95}.arena-loading i{width:140px;height:2px;background:#ffffff20;position:relative;overflow:hidden;margin-top:8px}.arena-loading i:after{content:'';position:absolute;left:0;top:0;width:45%;height:100%;background:#f9af84;animation:load-arena 1.1s ease-in-out infinite alternate}@keyframes load-arena{to{transform:translateX(120%)}}
+
+/* Keep the actual left/right hit boxes inside the controls, away from iOS's
+   back-swipe edge. The 44px targets stay available even when scaled down. */
+.in-match,.match-screen{overscroll-behavior:none;}
+.thumbstick{left:max(30px,calc(var(--safe-left,0px) + 18px));min-width:104px;}
+.stick-left{left:0;}.stick-right{right:0;}.stick-up{top:0;}.stick-down{bottom:0;}
+.stick-direction{border:1px solid transparent;border-radius:13px;}
+.thumbstick[data-direction~=left] .stick-left,.thumbstick[data-direction~=right] .stick-right,.thumbstick[data-direction~=up] .stick-up,.thumbstick[data-direction~=down] .stick-down{
+ background:#f78c5526!important;border-color:#ffbf814b;color:#ffd4b1;
+}
+.combat-button,.ability-control{min-width:44px;min-height:44px;}
+@media(pointer:coarse){
+ .thumbstick{left:max(38px,calc(var(--safe-left,0px) + 19px));}
+ .combat-cluster{right:max(28px,calc(var(--safe-right,0px) + 18px));}
+}

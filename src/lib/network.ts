@@ -5,8 +5,8 @@ export class ArenaNetwork{
  socket:WebSocket|null=null;host=false;code='';closed=false;connected=false;token='';opened=false;attempt=0;
  retry:ReturnType<typeof setTimeout>|null=null;
  onMessage:(m:Message)=>void=()=>{};onStatus:(s:string)=>void=()=>{};onError:(s:string)=>void=()=>{};onOpen:()=>void=()=>{};
- async open(code?:string){
-  const r=await fetch('/api/rooms',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(code?{code}:{})});const data=await r.json();if(!r.ok)throw new Error(data.error||'Raum nicht verfügbar.');if(this.closed)return;
+ async open(code?:string,invitation?:{inviteTo:string}|{inviteId:string}){
+  const r=await fetch('/api/rooms',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(invitation??(code?{code}:{}))});const data=await r.json();if(!r.ok)throw new Error(data.error||'Raum nicht verfügbar.');if(this.closed)return;
   this.code=data.code;this.token=data.token;this.host=data.host;this.connect();
  }
  connect(){

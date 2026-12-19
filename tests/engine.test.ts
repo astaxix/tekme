@@ -18,3 +18,31 @@ test('inputs accept only boolean controls',()=>{assert.deepEqual(sanitizeInput({
 
 test('Karin: Käsiger Michael and the lover crew knock the enemy back',()=>{for(const second of [false,true]){const w=cast(5,second);assert.ok(w.players[1].hp<80);assert.ok(w.players[1].x>630);assert.equal(w.skills[0].kind,second?'lovers':'michael');}});
 test('Bettina: Attestpflicht poisons and 10er Skalpell deals combo damage',()=>{assert.ok(cast(6).players[1].poison>0);const w=cast(6,true);assert.ok(w.players[1].hp<=70);assert.equal(w.players[0].combo,3);});
+
+test('screen-left retreats regardless of facing and releases without sliding',()=>{
+ for(const opponentX of [420,790]){
+  const w=fight();w.players[0].x=610;w.players[1].x=opponentX;
+  w.players[0].input.left=true;advance(w,.2);
+  assert.ok(w.players[0].x<590);
+  const stopped=w.players[0].x;w.players[0].input.left=false;advance(w,.2);
+  assert.equal(w.players[0].x,stopped);
+ }
+});
+test('a diagonally held bottom-left stick still moves left on the ground',()=>{
+ const w=fight();w.players[0].input.left=true;w.players[0].input.down=true;advance(w,.2);
+ assert.ok(w.players[0].x<480);
+});
+test('the kick reaches farther than Dennis’s punch at the shown contact pose',()=>{
+ for(const kind of ['punch','kick'] as const){
+  const w=fight();w.players[1].x=660;w.players[0].input[kind]=true;advance(w,.28);
+  assert.equal(w.players[1].hp<100,kind==='kick');
+  if(kind==='kick')assert.ok(w.effects.some(e=>e.kind==='kick'&&e.x<w.players[1].x));
+ }
+});
+test('punch sees a whiff if the opponent jumps above contact height or ducks',()=>{
+ for(const action of ['jump','crouch'] as const){
+  const w=fight();w.players[0].input.punch=true;
+  if(action==='jump'){w.players[1].y=130;w.players[1].vy=100;}else w.players[1].input.down=true;
+  advance(w,.18);assert.equal(w.players[1].hp,100);
+ }
+});
