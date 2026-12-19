@@ -1,0 +1,14 @@
+node_modules/
+.next/
+.env*
+!.env.example
+test-results/
+.vercel/
+
+# Local tooling, private configuration and generated reports
+*.tsbuildinfo
+*.log
+.DS_Store
+coverage/
+playwright-report/
+.neon*
