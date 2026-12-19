@@ -2,11 +2,11 @@
 
 **[Jetzt spielen · tekme-two.vercel.app](https://tekme-two.vercel.app)**
 
-Mobiles 1-gegen-1-Fighting-Game im Querformat: sieben Fighter, 14 Specials, private Online-Duelle und Training. Einstieg als Gast oder mit Account. Online-Siege geben XP und virtuelle Münzen.
+Mobiles 1-gegen-1-Fighting-Game im Querformat: acht Fighter, 24 Specials, private Online-Duelle und Training. Einstieg als Gast oder mit Account. Online-Siege geben XP und virtuelle Münzen.
 
 Der Quellcode ist hier öffentlich verfügbar. Das vollständige Spiel mit Anmeldung und Online-Duellen läuft auf Vercel; GitHub Pages allein stellt die benötigten Backend-Funktionen nicht bereit.
 
-Mobile-first arcade fighter. Next.js 16 / React 19 / TypeScript. Seven playable characters and fourteen specials, drawn from the supplied references. Canvas renders the arena; React renders menus and the HUD. Self-hosted Barlow fonts are distributed under their font licenses in `public/fonts`.
+Mobile-first arcade fighter. Next.js 16 / React 19 / TypeScript. Eight playable characters and twenty-four specials, drawn from the supplied references. Canvas renders the arena; React renders menus and the HUD. Self-hosted Barlow fonts are distributed under their font licenses in `public/fonts`.
 
 ## Freunde & Duelle
 
@@ -24,7 +24,7 @@ npm run build
 npm start
 ```
 
-Open port 3000. Use a phone in landscape. Touch controls support concurrent pointer input. Desktop: WASD/arrows, J punch, K kick, L/space block, I/O specials. Account is optional for training and private duels.
+Open port 3000. Use a phone in landscape. Touch controls support concurrent pointer input. Desktop: WASD/arrows, J punch, K kick, L/space block, I/O/P specials. Account is optional for training and private duels.
 
 ## Hosting
 
@@ -59,7 +59,7 @@ Next.js local `next start` does not provide Vercel's WebSocket upgrade context. 
 
 The initial screen offers guest play, registration and login. Touch controls use a pointer-captured analog stick with diagonal directions plus independent multitouch attack keys. Control scale and opacity persist locally. The lobby footer is outside the scrolling content. Safe-area insets apply to the entry, menus, HUD and controls.
 
-Matches have no timeout: first to three KO-round wins. Both specials cost 50 PP. Seven 24-frame animation atlases, a 28-pose reaction atlas, a 14-pose special atlas and a 24-frame VFX atlas replace single-pose attacks. Runtime lossless WebP assets preserve original PNG pixels. Canvas backing resolution adapts to the display with a bounded DPR; camera tracking keeps fighters in view.
+Matches have no timeout: first to three KO-round wins. Each of the three specials per fighter costs 50 PP. Mobile players use three equal buttons in the top combat row; Special III sits directly above Kick. Seven 24-frame animation atlases, a 28-pose reaction atlas, a 14-pose special atlas and a 24-frame VFX atlas replace single-pose attacks. Runtime lossless WebP assets preserve original PNG pixels. Canvas backing resolution adapts to the display with a bounded DPR; the fixed camera keeps neutral movement visually stable.
 
 Winning authenticated users receive 100 XP and 40 virtual coins per online match. Level is 1 + floor(XP / 250). `tekme_rewards.match_id` and an atomic insert/update enforce one payout per match even after repeated end-state packets. Account identities are bound to room slots server-side. The existing host-authoritative private-match trust model remains; this is not a ranked or cash economy. Training does not award permanent XP. No shop purchases are enabled yet.
 

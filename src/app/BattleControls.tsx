@@ -3,7 +3,8 @@
 import {useCallback,useEffect,useRef,type CSSProperties,type RefObject} from 'react';
 import {CaretDown,CaretLeft,CaretRight,CaretUp,HandFist,Lightning,Shield,SneakerMove} from '@phosphor-icons/react';
 import {FIGHTERS} from '@/lib/fighters';
-import type {Input} from '@/lib/engine';
+import {SKILL_COST,type Input} from '@/lib/engine';
+import {THIRD} from '@/lib/special-three';
 
 type Props={input:RefObject<Input>;character:number;energy:number;scale:number;opacity:number;disabled:boolean};
 const directions=['left','right','up','down'] as const;
@@ -119,7 +120,7 @@ function ActionButton({input,control,label,className,ready=true,children,style}:
  const release=useCallback((e:{pointerId:number})=>{if(pointers.current.delete(e.pointerId))sync();},[sync]);
  const cancel=useCallback((e:{pointerId:number})=>{if(pointers.current.has(e.pointerId))clear();},[clear]);
  const rememberTap=useCallback(()=>{
-  if(control!=='punch')return;
+  if(control!=='punch'&&control!=='special'&&control!=='special2'&&control!=='special3')return;
   if(pulse.current!==null)clearTimeout(pulse.current);
   // A fast tap still reaches the local game loop and the 30 Hz online sender.
   pulse.current=setTimeout(()=>{pulse.current=null;sync();},112);
@@ -145,11 +146,12 @@ function ActionButton({input,control,label,className,ready=true,children,style}:
 
 export default function BattleControls({input,character,energy,scale,opacity,disabled}:Props){
  const fighter=FIGHTERS[character];
+ const specials=[{control:'special',name:fighter.special,key:'I',roman:'I'},{control:'special2',name:fighter.special2,key:'O',roman:'II'},{control:'special3',name:THIRD[character].name,key:'P',roman:'III'}] as const;
  const style={'--controls-scale':scale,'--controls-opacity':opacity} as CSSProperties;
  return <div className="battle-controls" style={style}>
   <Joystick input={input} disabled={disabled}/>
   <div className="combat-cluster" aria-label="Angriffssteuerung">
-   <div className="ability-pair">{[false,true].map(second=>{const cost=50,ready=!disabled&&energy>=cost,name=second?fighter.special2:fighter.special;return <ActionButton key={String(second)} input={input} control={second?'special2':'special'} label={second?'Spezialangriff 2':'Spezialangriff'} ready={ready} className={`ability-control ${ready?'is-ready':''}`} style={{'--charge':`${Math.min(1,energy/cost)*100}%`} as CSSProperties}><span className="ability-number"><Lightning weight="fill"/>{second?'II':'I'}</span><span className="ability-copy"><strong>{name}</strong><small>{ready?'BEREIT':`${cost} PP`}</small></span><kbd>{second?'O':'I'}</kbd></ActionButton>;})}</div>
+   <div className="ability-pair">{specials.map(({control,name,key,roman},index)=>{const cost=SKILL_COST[index],ready=!disabled&&energy>=cost;return <ActionButton key={control} input={input} control={control} label={index===0?'Spezialangriff':`Spezialangriff ${index+1}`} ready={ready} className={`ability-control ${ready?'is-ready':''}`} style={{'--charge':`${Math.min(1,energy/cost)*100}%`,'gridColumn':index+1} as CSSProperties}><span className="ability-number"><Lightning weight="fill"/>{roman}</span><span className="ability-copy"><strong title={name}>{name}</strong><small>{ready?'BEREIT':`${cost} PP`}</small></span><kbd>{key}</kbd></ActionButton>;})}</div>
    <div className="combat-actions">
    <ActionButton input={input} control="block" label="Blocken" ready={!disabled} className="combat-button guard-control"><Shield weight="duotone"/><span>BLOCK</span><kbd>L</kbd></ActionButton>
    <ActionButton input={input} control="punch" label="Schlagen" ready={!disabled} className="combat-button punch-control"><HandFist weight="fill"/><span>SCHLAG</span><kbd>J</kbd></ActionButton>

@@ -1,6 +1,6 @@
 'use client';
 import {useCallback,useEffect,useRef,useState} from 'react';
-import {ArrowRight,Check,Copy,Lightning,Medal,SignIn,Storefront,UserPlus,Users,X} from '@phosphor-icons/react';
+import {ArrowRight,Check,Copy,Lightning,SignIn,UserPlus,Users,X} from '@phosphor-icons/react';
 import type {Buddy,DuelInvite,SocialSnapshot} from '@/lib/social-types';
 import './social.css';
 
@@ -38,14 +38,13 @@ export async function socialAction(payload:Record<string,string>){
  return data as {message?:string};
 }
 type TrackProfile={xp:number;coins:number};
-export function ProfileQuickActions({profile,snapshot,onLevel,onFriends,onShop}:{profile:TrackProfile|null;snapshot:SocialSnapshot|null;onLevel:()=>void;onFriends:()=>void;onShop:()=>void}){
+export function ProfileQuickActions({snapshot,active,onLevel,onFriends,onShop}:{snapshot:SocialSnapshot|null;active:string|null;onLevel:()=>void;onFriends:()=>void;onShop:()=>void}){
  const requests=snapshot?.friends.filter(f=>!f.accepted&&!f.outgoing).length??0;
- const friends=snapshot?.friends.filter(f=>f.accepted).length??0;
- return <div className="social-hub" aria-label="Spielerfunktionen">
-  <button type="button" className="social-shortcut" aria-label="Mein Level" onClick={onLevel}><Medal weight="duotone"/><span><strong>Mein Level</strong><small>{profile?`Level ${Math.floor(profile.xp/250)+1}`:'Als Gast'}</small></span></button>
-  <button type="button" className="social-shortcut" aria-label="Freunde" onClick={onFriends}><Users weight="duotone"/><span><strong>Freunde</strong><small>{profile&&snapshot?`${friends} ${friends===1?'Freund':'Freunde'}`:profile?'Crew ansehen':'Mit Account'}</small></span>{requests>0&&<b className="social-count" aria-label={`${requests} neue Anfragen`}>{requests}</b>}</button>
-  <button type="button" className="social-shortcut" aria-label="Shop" onClick={onShop}><Storefront weight="duotone"/><span><strong>Shop</strong><small>{profile?`${profile.coins} Münzen`:'Bald mehr'}</small></span></button>
- </div>;
+ return <>
+  <button type="button" className={active==='level'?'active':undefined} aria-label="Mein Level" onClick={onLevel}>MEIN LEVEL</button>
+  <button type="button" className={active==='friends'?'active':undefined} aria-label="Freunde" onClick={onFriends}>FREUNDE{requests>0&&<span aria-label={`${requests} neue Anfragen`}>{requests}</span>}</button>
+  <button type="button" className={active==='shop'?'active':undefined} aria-label="Shop" onClick={onShop}>SHOP</button>
+ </>;
 }
 export function GuestSocialHint({kind,onSignIn}:{kind:'level'|'friends'|'duel';onSignIn:()=>void}){
  return <div className="social-guest-hint"><div>

@@ -39,7 +39,7 @@
  .combat-cluster{right:max(28px,calc(var(--safe-right,0px) + 18px));}
 }
 
-/* Separate right-hand grid; the two special buttons align over the outside tiles. */
+/* Separate right-hand grid: specials align directly above the three basic attacks. */
 .battle-controls {
  --pad-gap:clamp(5px,1.5cqh,9px);
  --pad-height:clamp(44px,calc(15cqh * var(--controls-scale)),78px);
@@ -81,15 +81,13 @@
  .battle-controls{--pad-edge:max(14px,calc(max(var(--safe-left,0px),var(--safe-right,0px)) + 8px))}
 }
 
-/* All five right-hand controls use the same square target. */
+/* All six right-hand controls use the same square target. */
 .battle-controls{--pad-tile:clamp(44px,calc(15cqh * var(--controls-scale)),80px);--pad-width:calc(var(--pad-tile)*3 + var(--pad-gap)*2)}
 .battle-controls .combat-cluster{width:var(--pad-width)}
 .battle-controls .ability-pair{grid-template-columns:repeat(3,minmax(0,1fr))}
 .battle-controls .combat-button,.battle-controls .ability-control{
  width:var(--pad-tile);height:var(--pad-tile);min-width:44px;min-height:44px;
 }
-.battle-controls .ability-pair>.ability-control:first-child{grid-column:1}
-.battle-controls .ability-pair>.ability-control:last-child{grid-column:3}
 .battle-controls .ability-control{
  flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:3px;
  border-radius:12px;padding:3px 4px 5px;
@@ -135,3 +133,5 @@
 .joystick-caption{position:absolute;bottom:-4px;left:-5px;right:-5px;pointer-events:none;text-align:center;white-space:nowrap;font-size:clamp(6px,1.8cqh,9px);letter-spacing:.13em;font-weight:800;color:#ffe1ca;text-shadow:0 1px 4px #180c19,0 1px 6px #160918;}
 .joystick-caption kbd{position:static;margin-left:4px;}
 @media (prefers-reduced-motion:reduce){.joystick-dial,.joystick-knob{transition:none;}}
+
+.battle-controls .ability-copy strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow-wrap:normal;line-height:1.02}

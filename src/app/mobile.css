@@ -94,3 +94,34 @@
 }
 .home-main .featured-sprite.menu-sprite{width:auto;object-fit:contain}
 .roster-section .fighter-card>.menu-sprite{width:auto}
+
+/* One visual language across navigation, including player features. */
+.app .topbar{column-gap:clamp(10px,2.1vw,32px)}
+.app .topbar>nav{display:flex;align-items:stretch;gap:clamp(10px,1.8vw,27px);min-width:0}
+.app .topbar>nav>button{display:block;flex:none;text-transform:uppercase}
+.app .topbar>nav>button:hover,.app .topbar>nav>button:focus-visible{color:#fff3ec}
+.app .topbar .top-actions .account-button{border:0;background:transparent;box-shadow:none}
+@media (orientation:portrait) and (max-width:900px){
+ .app .topbar{height:auto;min-height:0;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:48px auto;gap:0 10px}
+ .app .topbar>.top-actions{grid-row:1;grid-column:2;justify-self:end}
+ .app .topbar>nav{grid-row:2;grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 6px}
+ .app .topbar>nav>button{width:100%;height:auto;min-height:40px;padding:2px 0;font-size:10px}
+ .app .topbar>nav>button.active::after{height:2px}
+}
+@media (orientation:landscape) and (max-width:760px){
+ .app .topbar{column-gap:12px}
+ .app .topbar>nav{gap:clamp(7px,1.25vw,12px)}
+ .app .topbar>nav>button{font-size:clamp(7px,1.27vw,9px);letter-spacing:.55px}
+ .app .topbar>nav>button:nth-child(3){display:block}
+}
+@media (orientation:landscape) and (max-height:365px){
+ .app:not(.in-match){height:auto;min-height:100dvh;overflow-y:auto}
+ .app .topbar{height:46px;min-height:46px}
+ .app .home-main{min-height:172px;flex-shrink:0}
+ .app .hero-copy{padding:5px 0;max-width:85%}
+ .app .hero-copy>.eyebrow{margin-bottom:6px}
+ .app .hero-copy h1{font-size:clamp(26px,4.35vw,32px)}
+ .app .play-actions{margin-top:8px}
+ .app .play-online{min-height:44px;padding-block:6px}
+ .app .training-button{min-height:44px;padding-block:6px}
+}
