@@ -34,7 +34,7 @@ export function FighterSelection({inspected,selected,choose,training,online}:{in
   <section className="dossier-roster" aria-label="Charakterauswahl">
    {FIGHTERS.map(c=><button key={c.id} onClick={()=>choose(c.id)} className={c.id===inspected?'is-inspected':''} aria-label={`${c.name} auswählen`} aria-pressed={c.id===inspected} aria-current={c.id===selected?'true':undefined}><small>{String(c.id+1).padStart(2,'0')}</small><Portrait id={c.id}/><strong>{c.name}</strong>{c.id===selected&&<Check className="dossier-check" weight="bold"/>}</button>)}
   </section>
-  {f?<article className="dossier-sheet" ref={detail} aria-labelledby="dossier-name" key={f.id}>
+  {f?<article className="dossier-sheet" data-fighter-theme={f.id===7?'optic':undefined} ref={detail} aria-labelledby="dossier-name" key={f.id}>
    <div className="dossier-portrait"><span className="dossier-index" aria-hidden="true">{String(f.id+1).padStart(2,'0')}</span><Portrait id={f.id} large/><div className="dossier-name"><p>{f.style}</p><h2 id="dossier-name">{f.name}</h2><span>{f.title}</span></div></div>
    <div className="dossier-description">
     <h3>FÄHIGKEITEN <span>03 SPECIALS</span></h3>

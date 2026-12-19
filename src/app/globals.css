@@ -15,6 +15,6 @@ h1,.logo,.fighter-caption h2,.card-name strong,.modal h2,.result-panel h2,.round
 
 .notice{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:60;padding:14px 20px;background:#242025;border:1px solid #ff513777;max-width:90%;font-size:12px;box-shadow:0 6px 25px #0008}
 
-.harald-sprite{background-image:url('/animation/harald-card.webp');background-repeat:no-repeat;background-size:contain;background-position:bottom center}
+.harald-sprite{background-image:url('/animation/harald-card-optic.webp');background-repeat:no-repeat;background-size:contain;background-position:bottom center}
 .featured-sprite.harald-sprite{aspect-ratio:160/240}
 .modal .lobby-player>.harald-sprite{aspect-ratio:160/240}

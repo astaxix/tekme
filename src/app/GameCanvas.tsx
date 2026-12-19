@@ -40,13 +40,13 @@ export default function GameCanvas(props:Props){
   };
   renderer.onSpecial=kind=>{
    if(latest.current.muted||!audio||audio.state!=='running')return;
-   const cues:Record<string,number[]>={spy:[780,1040],footlick:[220,145],sigma:[160,260,420],smoke:[315,205],monkey:[480,620,285],royal:[392,523,659],tyson:[540,370],coffee:[395,510,640],money:[600,810,1050],sniper:[155,62]};
+   const cues:Record<string,number[]>={spy:[780,1040],footlick:[220,145],sigma:[160,260,420],smoke:[315,205],monkey:[480,620,285],royal:[392,523,659],tyson:[540,370],coffee:[395,510,640],money:[600,810,1050],sniper:[985,720,245]};
    const cue=cues[kind];
    if(!cue)return;
    try{const base=audio.currentTime;
     cue.forEach((hz,index)=>{
-     const at=base+index*.085,osc=audio!.createOscillator(),gain=audio!.createGain();
-     osc.type=kind==='spy'?'sine':'triangle';osc.frequency.setValueAtTime(hz,at);
+     const at=base+index*(kind==='sniper'?.027:.085),osc=audio!.createOscillator(),gain=audio!.createGain();
+     osc.type=kind==='spy'||kind==='sniper'&&index<2?'sine':'triangle';osc.frequency.setValueAtTime(hz,at);
      osc.frequency.exponentialRampToValueAtTime(hz*(kind==='spy'?1.06:.68),at+.095);
      gain.gain.setValueAtTime(.001,at);gain.gain.exponentialRampToValueAtTime(.075,at+.013);gain.gain.exponentialRampToValueAtTime(.001,at+.12);
      osc.connect(gain);gain.connect(audio!.destination);osc.start(at);osc.stop(at+.13);

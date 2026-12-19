@@ -74,6 +74,11 @@ export class BattleRenderer{
  frameFor(p:Player,age:number,stride=0){
   const loop=Math.floor(age*7)%6;
   if((p.action==='special'||p.action==='special2')&&p.actionTime>.08&&p.actionTime<.86)return p.character===7?{sheet:'harald-specials',index:p.action==='special2'?1:0}:{sheet:'specials',index:(p.action==='special2'?7:0)+p.character};
+  if(p.character===7&&p.action==='special3'){
+   const t=p.actionTime,fire=THIRD[7].active;
+   if(t>.06&&t<.22)return{sheet:'harald-specials',index:0};
+   if(t>=.22&&t<fire+.105)return{sheet:'harald-poses',index:1};
+  }
   if(p.action==='walk')return{sheet:names[p.character],index:6+(Math.floor(stride/21)%6+6)%6};
   if(p.action==='punch'){const index=p.actionTime<.025?0:p.actionTime<.07?1:p.actionTime<fullExtension.punch?2:p.actionTime<.19?3:p.actionTime<.26?4:5;return{sheet:names[p.character],index:12+index};}
   if(p.action==='airKick'||p.action==='spinKick'){
@@ -136,7 +141,15 @@ export class BattleRenderer{
   else if(p.action==='hit'){c.translate(-Math.sin(Math.min(1,p.actionTime/.26)*Math.PI)*11,0);c.rotate(-.045*Math.sin(p.actionTime*12));}
   if(a.buff>.02&&this.quality>.85){c.shadowColor='#ffbf73';c.shadowBlur=10*a.buff;}
   if(p.action==='special'||p.action==='special2'){const wind=Math.sin(clamp(p.actionTime/.65,0,1)*Math.PI);c.rotate(-wind*.025);}
-  if(p.action==='special3'){const t=Math.min(1,p.actionTime/THIRD[p.character].active);c.rotate((p.character===7?-.09:-.055)*Math.sin(t*Math.PI));}
+  if(p.action==='special3'){
+   const timing=THIRD[p.character],t=clamp(p.actionTime/timing.active,0,1);
+   if(p.character===7){
+    const recovery=clamp((p.actionTime-timing.active)/(timing.duration-timing.active),0,1);
+    const brace=ease(t*2.4)*(1-ease(recovery)),pop=p.actionTime>=timing.active?Math.max(0,1-recovery*5):0;
+    c.translate(-11*brace-(this.reduced?0:14*pop),0);c.rotate(-.038*brace);
+    if(!this.reduced)c.scale(1+.033*brace,1-.085*brace);
+   }else c.rotate(-.055*Math.sin(t*Math.PI));
+  }
   const frame=this.frameFor(p,a.age,a.stride),buzzSheet=frame.sheet==='florian'?'florian-buzzed':frame.sheet==='poses'?'florian-buzzed-poses':frame.sheet==='specials'?'florian-buzzed-specials':null;
   // Keep the original bottle pose until he swallows, then reveal his actual
   // alternate sprite. The frame weight changes, not his world-space height.
@@ -201,7 +214,7 @@ export class BattleRenderer{
  skill(e:SkillEffect,w:World){
   const c=this.ctx,progress=clamp(1-e.t/e.duration,0,1),owner=w.players[e.owner],target=w.players[e.target],direction=e.targetX>=e.sourceX?1:-1,fade=Math.sin(progress*Math.PI),sx=this.actors[e.owner]?.x??e.sourceX,tx=this.actors[e.target]?.x??e.targetX;
   const third=THIRD.find(t=>t.kind===e.kind);
-  if(third){aftermath(c,third.kind,progress,sx,e.hit?tx:e.targetX,FLOOR-owner.y,direction,e.hit===true,e.locked===true,this.reduced);return;}
+  if(third){aftermath(c,third.kind,progress,sx,e.hit?tx:e.targetX,FLOOR-owner.y,direction,e.hit===true,e.locked===true,this.reduced,e.kind==='sniper'&&w.effects.some(f=>f.id===e.cue&&f.block),e.kind==='sniper'&&e.hit?target.y-owner.y:0);return;}
   if(e.kind==='spy'){
    const sy=FLOOR-235-owner.y,ty=FLOOR-175-target.y;
    const locked=e.locked===true&&target.holdUntil>w.time;

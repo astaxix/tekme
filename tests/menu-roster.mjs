@@ -46,7 +46,7 @@ try{
   await expect(fighterTab).toHaveAttribute('aria-current','page');
   await expect(page.locator('.dossier-roster button')).toHaveCount(8);
   await expect(page.locator('.dossier-sheet')).toHaveCount(0);
-  const atlas=await page.evaluate(async()=>{const image=new Image();image.src='/animation/menu-fighters.webp';await image.decode();
+  const atlas=await page.evaluate(async()=>{const image=new Image();image.src='/animation/menu-fighters-optic.webp';await image.decode();
    const c=document.createElement('canvas');c.width=image.width;c.height=image.height;const x=c.getContext('2d');x.drawImage(image,0,0);
    return Array.from({length:8},(_,i)=>{const a=x.getImageData(i*180,0,180,256).data;let top=256,bottom=-1;
     for(let n=3;n<a.length;n+=4)if(a[n]>=18){const y=Math.floor((n-3)/(4*180));top=Math.min(top,y);bottom=Math.max(bottom,y);}return [top,bottom];});

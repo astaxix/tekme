@@ -40,7 +40,7 @@
 .dossier-roster button:is(:hover,.is-inspected){border-color:#ff8c70}
 .dossier-roster .is-inspected{background:#552e33;box-shadow:inset 0 -3px #ff785e}
 .dossier-check{display:block;position:absolute;top:4px;right:5px;width:13px;height:13px;color:#ffc8a4}
-.dossier-sprite{width:auto;aspect-ratio:180/256;background:url('/animation/menu-fighters.webp') no-repeat;background-size:800% 100%;image-rendering:pixelated}
+.dossier-sprite{width:auto;aspect-ratio:180/256;background:url('/animation/menu-fighters-optic.webp') no-repeat;background-size:800% 100%;image-rendering:pixelated}
 .dossier-sheet{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);min-width:0;margin-top:10px;border:1px solid var(--menu-line);border-radius:10px;overflow:hidden;background:var(--menu-panel)}
 .dossier-portrait{display:flex;justify-content:center;align-items:end;position:relative;isolation:isolate;min-height:230px;background:linear-gradient(145deg,#623d3d,#261e2b 82%);overflow:hidden}
 .dossier-index{position:absolute;top:5%;left:10%;color:#e5a6823e;font-family:TekmeDisplay,sans-serif;font-style:italic;font-size:clamp(72px,19vw,194px);line-height:1;z-index:-2}
@@ -197,4 +197,17 @@
 }
 @media (orientation:landscape) and (max-width:720px){
  .arena-nav .fullscreen-btn{display:none}
+}
+
+/* Harald's dossier uses the same teal palette as his arcade optic. */
+.dossier-sheet[data-fighter-theme="optic"] .dossier-portrait{
+ background:radial-gradient(ellipse at 68% 30%,#3d706f 0%,#263d43 47%,#191d2c 82%);
+}
+.dossier-sheet[data-fighter-theme="optic"] .dossier-portrait::before{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:-2;
+ opacity:.24;background:repeating-linear-gradient(0deg,transparent 0 7px,#9dd9d0 8px,transparent 9px 16px);
+ mask-image:radial-gradient(ellipse at 65% 38%,#000,transparent 70%);
+}
+.dossier-sheet[data-fighter-theme="optic"] .dossier-moves li:last-child .move-badge{
+ color:#b0f2e7;border-color:#70b4ac;background:#254147;
 }
