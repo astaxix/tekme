@@ -9,6 +9,7 @@ import GameCanvas from './GameCanvas';
 import {ARENAS,DEFAULT_ARENA,parseArena,type ArenaId} from '@/lib/arenas';
 import BattleControls from './BattleControls';
 import BattleHUD from './BattleHUD';
+import DuelVoice from './DuelVoice';
 import GameEntry from './GameEntry';
 import ShopPanel from './ShopPanel';
 import {ArenaMenu,FighterSelection} from './ArenaMenu';
@@ -56,6 +57,8 @@ export default function Home(){
   document.addEventListener('keydown',onKey);
   return()=>{document.removeEventListener('keydown',onKey);if(trigger?.isConnected)trigger.focus({preventScroll:true});};
  },[modal]);
+ const voiceReceiver=useRef<((message:Message)=>void)|null>(null);
+ const sendVoice=useCallback((message:Message)=>network.current?.send(message),[]);
  const f=FIGHTERS[selected];
  useEffect(()=>{
   mounted.current=true;setEntered(sessionStorage.getItem('tekme-entered')==='true');setControlScale(Number(localStorage.getItem('tekme-control-scale')||1));setControlOpacity(Number(localStorage.getItem('tekme-control-opacity')||.68));const saved=Number(localStorage.getItem('tekme-fighter')||0);if(validChar(saved))setSelected(saved);setMuted(localStorage.getItem('tekme-muted')==='true');
@@ -82,7 +85,8 @@ export default function Home(){
  const startTraining=()=>{setInvitedFriend(null);setEarned(null);network.current?.close();network.current=null;setRoomOpen(false);setModal(null);setHUD(null);resetInput();setPaused(false);setNetworkError('');setMatch({id:Date.now(),mode:'training',characters:[selected,(selected+1)%FIGHTERS.length],host:true,arena,names:[profile?.username||'DU','TRAININGS-KI']});};
  const launchOnline=useCallback((chars:[number,number],names:[string,string],host:boolean,arena:ArenaId)=>{worldRef.current=createWorld(...chars);setEarned(null);setHUD(null);resetInput();setPaused(false);setNetworkError('');setModal(null);setMatch({id:Date.now(),mode:'online',characters:chars,host,names,arena});},[resetInput]);
  const onMessage=useCallback((msg:Message)=>{
-  const net=network.current;if(!net)return;lastPacketAt.current=performance.now();
+  const net=network.current;if(!net)return;if(msg.type==='voice'){voiceReceiver.current?.(msg);return;}
+  lastPacketAt.current=performance.now();
   if(msg.type==='reward'&&msg.userId===profileRef.current?.id&&typeof msg.totalXP==='number'&&typeof msg.totalCoins==='number'){setProfile(p=>p?{...p,xp:msg.totalXP as number,coins:msg.totalCoins as number}:p);setEarned({xp:100,coins:40,level:Math.floor((msg.totalXP as number)/250)+1});return;}
   if(msg.type==='ping'){net.send({type:'pong',sent:msg.sent});return;}
   if(msg.type==='pong'&&typeof msg.sent==='number'){setPing(Math.max(0,Date.now()-msg.sent));return;}
@@ -156,7 +160,7 @@ export default function Home(){
   </>}
   {match&&<section className="match-screen">
    <GameCanvas key={match.id} characters={match.characters} arena={match.arena} mode={match.mode} host={match.host} network={network.current} input={input} worldRef={worldRef} remoteInput={remoteInput} paused={(paused&&match.mode==='training')||Boolean(networkError)} muted={muted} onHUD={setHUD}/>
-   <div className="match-top"><button className="icon-button" onClick={()=>{if(match.mode==='training'){setPaused(true);resetInput();}else {setPaused(true);resetInput();}}} aria-label="Kampfmenü"><Pause weight="fill"/></button><span>{match.mode==='training'?'TRAINING GEGEN KI':`PRIVATES DUELL${ping!==null?' · '+ping+' MS':''}`}</span><button className="icon-button" onClick={fullscreen} aria-label="Vollbild"><ArrowsOut/></button><button className="icon-button" onClick={()=>setMuted(v=>!v)} aria-label={muted?'Ton einschalten':'Ton ausschalten'}>{muted?<SpeakerSlash/>:<SpeakerHigh/>}</button></div>
+   <div className="match-top"><button className="icon-button" onClick={()=>{if(match.mode==='training'){setPaused(true);resetInput();}else {setPaused(true);resetInput();}}} aria-label="Kampfmenü"><Pause weight="fill"/></button><span>{match.mode==='training'?'TRAINING GEGEN KI':`PRIVATES DUELL${ping!==null?' · '+ping+' MS':''}`}</span>{match.mode==='online'&&!networkError&&hud?.phase!=='over'&&<DuelVoice key={match.id} host={match.host} send={sendVoice} receiver={voiceReceiver}/>}<button className="icon-button" onClick={fullscreen} aria-label="Vollbild"><ArrowsOut/></button><button className="icon-button" onClick={()=>setMuted(v=>!v)} aria-label={muted?'Ton einschalten':'Ton ausschalten'}>{muted?<SpeakerSlash/>:<SpeakerHigh/>}</button></div>
    <BattleHUD characters={match.characters} names={match.names} localSlot={localSlot} world={hud}/>
    {hud?.phase==='intro'&&<div className="round-call"><small>RUNDE {hud.round}</small><strong>{hud.phaseTime>.9?'BEREIT?':'FIGHT!'}</strong></div>}
    {hud?.phase==='roundover'&&<div className="round-call"><small>{winner<0?'UNENTSCHIEDEN':match.names[winner]}</small><strong>{winner<0?'DRAW':hud.players.some(p=>p.hp<=0)?'K.O.':'TIME UP'}</strong></div>}

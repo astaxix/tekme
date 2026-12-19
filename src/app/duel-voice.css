@@ -1,0 +1,9 @@
+.match-top>.duel-voice{position:relative;display:flex;align-items:center;pointer-events:auto}
+.duel-voice>.duel-mic{width:44px;height:44px;min-width:44px;padding:11px;display:grid;place-items:center;border:1px solid #ffc49555;border-radius:12px;background:#1f1621e8;color:#ffe9d6}
+.duel-voice[data-voice="live"]>.duel-mic{color:#1f1621;background:#ffc495}
+.duel-voice[data-voice="waiting"]>.duel-mic,.duel-voice[data-voice="connecting"]>.duel-mic{color:#ffc495}
+.duel-voice audio{display:none}
+.duel-voice .voice-status,.duel-voice .voice-play{position:absolute;top:calc(100% + 6px);right:0;max-width:min(235px,75vw);width:max-content;padding:6px 9px;border-radius:6px;border:1px solid #ffc49555;background:#211820ef;color:#fff0df;line-height:1.35;font-size:11px;letter-spacing:0;z-index:5}
+.duel-voice .voice-status{pointer-events:none}
+.duel-voice[data-voice="off"]:not(:focus-within):not(:hover) .voice-status,.duel-voice[data-voice="live"]:not(:focus-within):not(:hover) .voice-status,.duel-voice[data-voice="play"] .voice-status{width:1px;height:1px;overflow:hidden;padding:0;border:0;clip-path:inset(50%)}
+.duel-voice .voice-play{display:flex;align-items:center;gap:6px;min-height:44px}

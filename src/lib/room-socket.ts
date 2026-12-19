@@ -1,10 +1,12 @@
 import {Client} from 'pg';
 import type WebSocket from 'ws';
 import {randomUUID} from 'node:crypto';
+import {readVoiceSignal} from './duel-voice-signal';
 import {FIGHTERS} from './fighters';
 import {hash} from './db';
 import {saveMatchHistory,settledRounds} from './match-history';
 import type {LobbyPlayer,Message} from './network';
+const currentlyFighting=(status:unknown)=>status==='fight';
 const validPlayer=(p:unknown):p is LobbyPlayer=>Boolean(p&&typeof p==='object'&&typeof (p as LobbyPlayer).name==='string'&&(p as LobbyPlayer).name.length<=20&&Number.isInteger((p as LobbyPlayer).character)&&(p as LobbyPlayer).character>=0&&(p as LobbyPlayer).character<FIGHTERS.length&&typeof (p as LobbyPlayer).ready==='boolean');
 export function directDatabaseUrl(){
  const u=new URL(process.env.DATABASE_URL_UNPOOLED||process.env.POSTGRES_URL_NON_POOLING||process.env.DATABASE_URL!);
@@ -39,7 +41,8 @@ export async function serveRoomSocket(ws:WebSocket,code:string,token:string){
   if(!room||![room.host_hash,room.guest_hash].includes(hash(token))){ws.close(1008,'invalid room');await db.end();return;}
   host=room.host_hash===hash(token);
   await db.query(`LISTEN ${channel}`);
-  db.on('notification',event=>{if(!event.payload)return;try{const data=JSON.parse(event.payload);if(data.nonce===nonce||data.from===(host?'host':'guest'))return;send(data.message);}catch{}});
+  let voiceMatch=currentlyFighting(room.status),voiceRate=0,voiceSecond=0;
+  db.on('notification',event=>{if(!event.payload)return;try{const data=JSON.parse(event.payload);if(data.nonce===nonce||data.from===(host?'host':'guest'))return;if(data.message?.type==='start')voiceMatch=true;if(data.message?.type==='rematch'||data.message?.type==='peer-left')voiceMatch=false;send(data.message);}catch{}});
   const field=host?'host_socket':'guest_socket';const updated=await db.query(`UPDATE tekme_rooms SET ${field}=$2 WHERE code=$1 RETURNING *`,[code,nonce]);joined=true;
   const current=updated.rows[0];send({type:'welcome',host,code,peerConnected:Boolean(host?current.guest_socket:current.host_socket)});
   await publish({type:'connected'},'presence');
@@ -54,6 +57,14 @@ export async function serveRoomSocket(ws:WebSocket,code:string,token:string){
    if((m.type==='state'||m.type==='input')&&pending>=2)return;
    pending++;queue=queue.then(async()=>{
     if(closed)return;
+    if(m.type==='voice'){
+     if(!voiceMatch)return;
+     const second=Math.floor(Date.now()/1000);
+     if(second!==voiceSecond){voiceSecond=second;voiceRate=0;}
+     if(++voiceRate>20)return;
+     const packet=readVoiceSignal(m,host);if(packet)await publish(packet);
+     return;
+    }
     const allowed=host?['lobby','state','start','ping','pong','rematch']:['hello','input','ping','pong','rematch'];if(!allowed.includes(m.type))return;
     if(m.type==='hello'&&!validPlayer(m.player))return;
     if(m.type==='lobby'){
@@ -63,7 +74,7 @@ export async function serveRoomSocket(ws:WebSocket,code:string,token:string){
     if(m.type==='start'){
      if(!Array.isArray(m.characters)||m.characters.length!==2||!m.characters.every(c=>Number.isInteger(c)&&c>=0&&c<FIGHTERS.length)||!Array.isArray(m.names)||m.names.length!==2||!m.names.every(n=>typeof n==='string'&&n.length<=20))return;
      const check=await db.query('SELECT players,guest_socket FROM tekme_rooms WHERE code=$1',[code]);if(!check.rows[0]?.guest_socket||!check.rows[0].players.every((p:LobbyPlayer)=>validPlayer(p)&&p.ready))return;
-     activeMatchId=randomUUID();awardChecked=false;
+     activeMatchId=randomUUID();awardChecked=false;voiceMatch=true;
      await db.query("UPDATE tekme_rooms SET status='fight',match_id=$2 WHERE code=$1",[code,activeMatchId]);
     }
     if(m.type==='state'&&!awardChecked&&activeMatchId){
@@ -86,7 +97,7 @@ export async function serveRoomSocket(ws:WebSocket,code:string,token:string){
      }
     }
     if(m.type==='state'&&Date.now()-lastSave>1000){lastSave=Date.now();await db.query('UPDATE tekme_rooms SET world=$2::jsonb WHERE code=$1',[code,JSON.stringify(m.world)]);}
-    if(m.type==='rematch')await db.query("UPDATE tekme_rooms SET status='lobby',world=NULL WHERE code=$1",[code]);
+    if(m.type==='rematch'){voiceMatch=false;await db.query("UPDATE tekme_rooms SET status='lobby',world=NULL WHERE code=$1",[code]);}
     await publish(m);
    }).catch(()=>{send({type:'server-error',error:'Die Verbindung wurde unterbrochen.'});ws.close(1011);}).finally(()=>{pending--;});
   });
