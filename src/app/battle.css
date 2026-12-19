@@ -135,3 +135,28 @@
 @media (prefers-reduced-motion:reduce){.joystick-dial,.joystick-knob{transition:none;}}
 
 .battle-controls .ability-copy strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow-wrap:normal;line-height:1.02}
+
+/* Crisp arcade faceplates. Avoid live backdrop blur over the moving canvas. */
+.match-screen .match-top>.icon-button,
+.match-screen .thumbstick,
+.match-screen .battle-controls button{
+ backdrop-filter:none;
+ -webkit-backdrop-filter:none;
+}
+.match-screen .battle-controls{--control-border:#ffc8a858;--control-text:#fff2df}
+.match-screen .combat-button,.match-screen .ability-control{
+ background:linear-gradient(155deg,#ffcaa819 0%,#ffb28e00 58%),var(--control-fill);
+ box-shadow:inset 0 1px 0 #fff0d646,0 3px 0 #130c16c9;
+}
+.match-screen .combat-button:active,.match-screen .ability-control:active{
+ border-color:#ffd0a2;background:#794e43;
+}
+.match-screen .ability-control.is-ready{border-color:#ffbc83;background:linear-gradient(150deg,#b77a4a,#513040);}
+.match-screen .health-track,.match-screen .player-1 .health-track{height:8px;background:#1a1020df;box-shadow:0 1px 0 #ffd2ad50,0 2px 6px #100a17b0;}
+.match-screen .health-track>div:not(.bonus-health){background:linear-gradient(#fff0cc,#e7a97e);box-shadow:none}
+.match-screen .player-1 .health-track>div:not(.bonus-health){background:linear-gradient(#f2e7ff,#bfb0e4)}
+.match-screen .critical .health-track>div:not(.bonus-health){background:linear-gradient(#ffaa83,#ef5c50)}
+.match-screen .round-call strong{text-shadow:0 2px 0 #ae5637,0 5px 0 #5c2631,0 10px 22px #120b1dd9;color:#fff4dc}
+.round-call .round-pop{animation:arcade-round-pop .28s cubic-bezier(.15,.83,.3,1) both}
+@keyframes arcade-round-pop{from{transform:translateY(7px) scale(.91);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){.round-call .round-pop{animation:none}}

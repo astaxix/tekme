@@ -5,21 +5,27 @@ import type {ArenaId} from '@/lib/arenas';
 import {BattleRenderer} from '@/lib/battle-renderer';
 import type {ArenaNetwork} from '@/lib/network';
 
+const PHYSICS_STEP=1/60,SEND_STEP=1/30,HUD_STEP=1/15;
+
 type Props={arena:ArenaId;characters:[number,number];mode:'training'|'online';host:boolean;network:ArenaNetwork|null;input:React.RefObject<Input>;worldRef:React.RefObject<World|null>;remoteInput:React.RefObject<{input:Input;time:number}>;paused:boolean;muted:boolean;onHUD:(w:World)=>void};
 export default function GameCanvas(props:Props){
  const [loading,setLoading]=useState(true);
  const canvas=useRef<HTMLCanvasElement>(null),latest=useRef(props);latest.current=props;
  useEffect(()=>{
   const p=latest.current,renderer=new BattleRenderer(canvas.current!,p.characters,p.arena);if(p.mode==='training'||p.host)p.worldRef.current=createWorld(...p.characters);
-  let frame=0,last=0,clock=0,sendClock=0,hudClock=0,alive=true,loaded=false,audio:AudioContext|undefined;
+  let frame=0,last=0,clock=0,simulation=0,sendClock=0,hudClock=0,alive=true,loaded=false,audio:AudioContext|undefined,impactNoise:AudioBuffer|undefined;
+  let wasPaused=false,frames=0,slowFrames=0,steadyWindows=0,qualityIndex=0,lastHUDTick=-1,lastHUDWorld:World|null=null;
+  const qualities=[1,.85,.72] as const;
+  const desktop=!matchMedia('(pointer:coarse)').matches;
   const observer=new ResizeObserver(()=>renderer.resize());observer.observe(canvas.current!);
-  renderer.ready.then(()=>{loaded=true;if(alive)setLoading(false);});
+  renderer.ready.then(()=>{loaded=true;if(alive){renderer.renderStage();setLoading(false);}});
   const unlock=()=>{try{audio??=new AudioContext();if(audio.state==='suspended')void audio.resume();}catch{}};
   window.addEventListener('pointerdown',unlock);window.addEventListener('keydown',unlock);
   renderer.onImpact=(block,kick)=>{
    if(latest.current.muted||!audio)return;
    try{const t=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain();osc.type='sine';osc.frequency.setValueAtTime(block?220:kick?91:134,t);osc.frequency.exponentialRampToValueAtTime(35,t+.11);gain.gain.setValueAtTime(block?.08:.18,t);gain.gain.exponentialRampToValueAtTime(.001,t+.16);osc.connect(gain);gain.connect(audio.destination);osc.start(t);osc.stop(t+.17);
-    const buffer=audio.createBuffer(1,Math.floor(audio.sampleRate*.06),audio.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*Math.exp(-i/(data.length*.2));const noise=audio.createBufferSource(),filter=audio.createBiquadFilter(),ng=audio.createGain();noise.buffer=buffer;filter.type='highpass';filter.frequency.value=block?2300:1100;ng.gain.value=block?.035:.065;noise.connect(filter);filter.connect(ng);ng.connect(audio.destination);noise.start(t);
+    if(!impactNoise){impactNoise=audio.createBuffer(1,Math.floor(audio.sampleRate*.06),audio.sampleRate);const data=impactNoise.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*Math.exp(-i/(data.length*.2));}
+    const noise=audio.createBufferSource(),filter=audio.createBiquadFilter(),ng=audio.createGain();noise.buffer=impactNoise;filter.type='highpass';filter.frequency.value=block?2300:1100;ng.gain.value=block?.035:.065;noise.connect(filter);filter.connect(ng);ng.connect(audio.destination);noise.start(t);
    }catch{}
   };
   renderer.onSpecial=kind=>{
@@ -37,15 +43,52 @@ export default function GameCanvas(props:Props){
     });
    }catch{}
   };
-  function loop(ms:number){if(!alive)return;const dt=last?Math.min(.04,(ms-last)/1000):1/60;last=ms;clock+=dt;const v=latest.current,w=v.worldRef.current;
-   if(w){if(!v.paused&&(v.mode==='training'||v.host)&&(loaded||clock>8)){
-    w.players[0].input={...v.input.current};w.players[1].input=v.mode==='training'?aiInput(w,clock):performance.now()-v.remoteInput.current.time<500?v.remoteInput.current.input:blankInput();step(w,dt);
-   }
-   if(!v.paused&&v.mode==='online'){sendClock+=dt;if(sendClock>=1/30){sendClock=0;if(v.host)v.network?.send({type:'state',world:w});else v.network?.send({type:'input',input:v.input.current});}}
-   hudClock+=dt;if(hudClock>.08){hudClock=0;if(process.env.NODE_ENV==='development'&&canvas.current){const fighter=w.players[v.mode==='online'&&!v.host?1:0];canvas.current.dataset.fighterX=fighter.x.toFixed(2);canvas.current.dataset.fightPhase=w.phase;}v.onHUD({...w,players:[{...w.players[0]},{...w.players[1]}]});}
-   renderer.draw(w,v.paused?0:dt);
+  function loop(ms:number){
+   if(!alive)return;
+   const elapsed=last?Math.max(0,(ms-last)/1000):PHYSICS_STEP;last=ms;
+   const dt=Math.min(.05,elapsed),v=latest.current,w=v.worldRef.current;
+   if(w){
+    if(!v.paused&&(v.mode==='training'||v.host)&&(loaded||clock>8)){
+     simulation+=dt;
+     let steps=0;
+     const own={...v.input.current},remote=ms-v.remoteInput.current.time<500?v.remoteInput.current.input:blankInput();
+     while(simulation+1e-8>=PHYSICS_STEP&&steps<3){
+      simulation=Math.max(0,simulation-PHYSICS_STEP);steps++;
+      w.players[0].input=own;
+      w.players[1].input=v.mode==='training'?aiInput(w,clock):remote;
+      step(w,PHYSICS_STEP);
+     }
+    }else simulation=0;
+    clock+=dt;
+    if(!v.paused&&v.mode==='online'){
+     sendClock+=dt;
+     if(sendClock+1e-8>=SEND_STEP){
+      sendClock=Math.max(0,sendClock-SEND_STEP)%SEND_STEP;
+      if(v.host)v.network?.send({type:'state',world:w});
+      else v.network?.send({type:'input',input:v.input.current});
+     }
+    }else sendClock=0;
+    hudClock+=dt;
+    if(hudClock>=HUD_STEP&&(lastHUDTick!==w.tick||lastHUDWorld!==w)){
+     hudClock%=HUD_STEP;lastHUDTick=w.tick;lastHUDWorld=w;
+     if(process.env.NODE_ENV==='development'&&canvas.current){const fighter=w.players[v.mode==='online'&&!v.host?1:0];canvas.current.dataset.fighterX=fighter.x.toFixed(2);canvas.current.dataset.fightPhase=w.phase;}
+     v.onHUD({...w,players:[{...w.players[0]},{...w.players[1]}]});
+    }
+    if(!v.paused||!wasPaused||renderer.stageDirty)renderer.draw(w,v.paused?0:dt);
+    wasPaused=v.paused;
+    if(loaded&&!v.paused&&w.phase==='fight'&&document.visibilityState==='visible'&&elapsed<.12){
+     frames++;if(elapsed>.027)slowFrames++;
+     if(frames>=90){
+      if(slowFrames>30&&qualityIndex<qualities.length-1){renderer.setQuality(qualities[++qualityIndex]);steadyWindows=0;}
+      else if(slowFrames<6&&desktop&&qualityIndex>0){
+       if(++steadyWindows>=5){renderer.setQuality(qualities[--qualityIndex]);steadyWindows=0;}
+      }else steadyWindows=0;
+      frames=0;slowFrames=0;
+     }
+    }
+   }else clock+=dt;
+   frame=requestAnimationFrame(loop);
   }
-  frame=requestAnimationFrame(loop);}
   frame=requestAnimationFrame(loop);
   return()=>{alive=false;cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('pointerdown',unlock);window.removeEventListener('keydown',unlock);void audio?.close();};
  },[]);

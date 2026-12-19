@@ -44,7 +44,7 @@ try {
  const group=await Promise.all([block,punch,kick].map(button=>button.boundingBox()));
  expect(group.every(box=>box&&Math.abs(box.width-group[0].width)<1&&Math.abs(box.height-group[0].height)<1&&Math.abs(box.y-group[0].y)<1)).toBe(true);
  const tiles=await page.locator('.combat-cluster button').evaluateAll(nodes=>nodes.map(node=>{const r=node.getBoundingClientRect();return [r.width,r.height];}));
- expect(tiles.length).toBe(5);
+ expect(tiles.length).toBe(6);
  expect(new Set(tiles.map(v=>v.map(Math.round).join('x'))).size).toBe(1);
  expect(box.x).toBeGreaterThanOrEqual(60);
  // A real thumb contact in the upper-right of the control starts neutral.
