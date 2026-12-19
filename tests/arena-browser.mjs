@@ -23,7 +23,7 @@ try{
   ws.send(JSON.stringify({type:'welcome',peerConnected:true}));
   setTimeout(()=>ws.send(JSON.stringify({type:'start',characters:[0,1],names:['Host','Gast'],arena:'bridge'})),200);
  });
- await page.getByRole('button',{name:/freunde herausfordern/i}).click();
+ await page.getByRole('button',{name:/mit freund spielen/i}).click();
  await page.getByRole('textbox',{name:'Raumcode'}).fill('ABCDEFGH');
  await page.getByRole('button',{name:/raum beitreten/i}).click();
  await expect(page.locator('.game-canvas')).toHaveAttribute('data-arena','salon');

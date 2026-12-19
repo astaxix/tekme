@@ -2,7 +2,7 @@
 
 **[Jetzt spielen · tekme-two.vercel.app](https://tekme-two.vercel.app)**
 
-Mobiles 1-gegen-1-Fighting-Game im Querformat: acht Fighter, 24 Specials, private Online-Duelle und Training. Einstieg als Gast oder mit Account. Online-Siege geben XP und virtuelle Münzen.
+Mobiles 1-gegen-1-Fighting-Game im Querformat: acht Fighter, 24 Specials, private Online-Duelle und Training. Einstieg als Gast oder mit Account. Im Startmenü findest du Freundesduell, Training und Profil; über „Weiter“ öffnest du die Fighter mit Bild und allen drei Fähigkeitsbeschreibungen. Online-Siege geben XP und virtuelle Münzen.
 
 Der Quellcode ist hier öffentlich verfügbar. Das vollständige Spiel mit Anmeldung und Online-Duellen läuft auf Vercel; GitHub Pages allein stellt die benötigten Backend-Funktionen nicht bereit.
 

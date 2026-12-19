@@ -7,7 +7,7 @@ await page.goto(base);await expect(page.getByRole('button',{name:'ALS GAST SPIEL
 await page.getByRole('button',{name:'ALS GAST SPIELEN',exact:false}).click();
 await page.addStyleTag({content:':root{--safe-left:47px;--safe-right:0px;--safe-bottom:21px}'});
 await page.waitForTimeout(500);await page.screenshot({path:'test-results/v2-home.png'});
-await page.getByRole('button',{name:'ROBIN auswählen',exact:true}).click();await page.getByRole('button',{name:'ERST MAL TRAINIEREN'}).click();await page.waitForTimeout(5000);
+await page.getByRole('button',{name:'Weiter',exact:true}).click();await page.getByRole('button',{name:'ROBIN auswählen',exact:true}).click();await page.getByRole('button',{name:/mit robin trainieren/i}).click();await page.waitForTimeout(5000);
 const stick=await page.getByRole('button',{name:'Nach rechts',exact:true}).boundingBox(),punch=await page.getByRole('button',{name:'Schlagen',exact:true}).boundingBox();
 if(stick.width<43||punch.width<44)throw Error('Touch target below minimum size');
 const session=await c.newCDPSession(page);await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:stick.x+stick.width/2,y:stick.y+stick.height/2,id:1},{x:punch.x+punch.width/2,y:punch.y+punch.height/2,id:2}]});
@@ -17,7 +17,7 @@ await page.getByRole('button',{name:'Kampfmenü',exact:true}).click();await expe
 // Mock only transport to isolate mobile lobby layout; real networking is tested separately on Vercel.
 await page.route('**/api/rooms',r=>r.fulfill({json:{code:'ABCDEFGH',token:'a'.repeat(64),host:true}}));
 await page.routeWebSocket('**/api/live?room=*',ws=>{ws.send(JSON.stringify({type:'welcome',peerConnected:true}));setTimeout(()=>ws.send(JSON.stringify({type:'hello',player:{name:'FREUND',character:0,ready:true}})),100);});
-await page.getByRole('button',{name:'FREUNDE HERAUSFORDERN',exact:false}).click();await page.getByRole('button',{name:'RAUM ERSTELLEN',exact:true}).click();await expect(page.getByRole('button',{name:'ICH BIN BEREIT',exact:true})).toBeVisible();
+await page.getByRole('button',{name:'Mit Freund spielen',exact:false}).click();await page.getByRole('button',{name:'RAUM ERSTELLEN',exact:true}).click();await expect(page.getByRole('button',{name:'ICH BIN BEREIT',exact:true})).toBeVisible();
 for(const size of [{width:844,height:390},{width:667,height:375},{width:640,height:320},{width:390,height:844}]){
  await page.setViewportSize(size);await page.waitForTimeout(150);const ready=await page.getByRole('button',{name:'ICH BIN BEREIT',exact:true}).boundingBox(),start=await page.getByRole('button',{name:'KAMPF STARTEN',exact:true}).boundingBox();
  if(!ready||!start||ready.y+ready.height>size.height-15||start.y+start.height>size.height-15)throw Error('Lobby actions clipped at '+JSON.stringify(size));

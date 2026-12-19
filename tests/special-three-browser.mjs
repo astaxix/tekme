@@ -9,20 +9,12 @@ try{
   const page=await ctx.newPage();page.setDefaultTimeout(7500);page.on('pageerror',e=>errors.push(e.message));
   await Promise.all([page.waitForResponse(r=>r.url().endsWith("/api/auth"),{timeout:60000}),page.goto(base,{waitUntil:"domcontentloaded",timeout:60000})]);
   await page.getByRole('button',{name:/als gast spielen/i}).click();
-  const nav=page.getByRole('navigation',{name:'Hauptnavigation'});
-  const menu=nav.getByRole('button');
-  await expect(menu).toHaveCount(6);
-  for(const name of ['SPIELEN','FIGHTER','SO SPIELST DU','Mein Level','Freunde','Shop']){
-   const tab=nav.getByRole('button',{name});await expect(tab).toBeVisible();
-   const b=await tab.boundingBox();expect(b.x>=0&&b.x+b.width<=width).toBe(true);
-  }
-  for(const panel of [['Mein Level','Mein Level'],['Freunde','Deine Freunde'],['Shop','Shop']]){
-   await nav.getByRole('button',{name:panel[0]}).click();await expect(page.getByRole('dialog',{name:panel[1]})).toBeVisible();
-   await page.getByRole('button',{name:'Schließen',exact:true}).click();
-  }
-  if(height>width){await ctx.close();console.log(width+"×"+height+": sechs Tabs in der Startansicht erreichbar.");continue;}
+  await expect(page.getByRole('button',{name:'Weiter',exact:true})).toBeVisible();
+  await expect(page.locator('.dossier-roster')).toHaveCount(0);
+  if(height>width){await ctx.close();console.log(width+"×"+height+": Startmenü separat erreichbar.");continue;}
+  await page.getByRole('button',{name:'Weiter',exact:true}).click();
   await page.getByRole('button',{name:'ROBIN auswählen'}).click();
-  await page.getByRole('button',{name:'ERST MAL TRAINIEREN'}).click();
+  await page.getByRole('button',{name:/mit robin trainieren/i}).click();
   const all=page.locator('.combat-cluster button');
   await expect(all).toHaveCount(6);
   const buttons=await all.evaluateAll(xs=>xs.map(el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,text:el.innerText};}));

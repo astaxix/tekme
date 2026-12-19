@@ -6,7 +6,7 @@ const host=await c1.newPage(),guest=await c2.newPage();
 const errors=[];for(const p of [host,guest]){
 p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error'||m.text().startsWith('RTC'))console.log('console',m.text().slice(0,200));});p.on('requestfailed',r=>console.log('failed request',r.url(),r.failure()?.errorText));}
 try{
- await host.goto(base);await host.getByRole('button',{name:'ALS GAST SPIELEN',exact:false}).click();await host.getByRole('button',{name:'FREUNDE HERAUSFORDERN',exact:false}).click();await host.getByRole('button',{name:'RAUM ERSTELLEN',exact:true}).click();
+ await host.goto(base);await host.getByRole('button',{name:'ALS GAST SPIELEN',exact:false}).click();await host.getByRole('button',{name:'Mit Freund spielen',exact:false}).click();await host.getByRole('button',{name:'RAUM ERSTELLEN',exact:true}).click();
  await expect(host.locator('.invite-bar strong')).toBeVisible({timeout:30000});
  const code=await host.locator('.invite-bar strong').innerText();console.log('host room opened',code);
  await guest.goto(base+'/?room='+code);await guest.getByRole('button',{name:'ALS GAST SPIELEN',exact:false}).click();await guest.getByRole('button',{name:'RAUM BEITRETEN',exact:true}).click();

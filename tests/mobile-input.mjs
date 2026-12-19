@@ -127,7 +127,7 @@ try {
   ws.send(JSON.stringify({type:'welcome',peerConnected:true}));
   setTimeout(()=>ws.send(JSON.stringify({type:'hello',player:{name:'FREUND',character:0,ready:true}})),100);
  });
- await page.getByRole('button',{name:/freunde herausfordern/i}).click();
+ await page.getByRole('button',{name:/mit freund spielen/i}).click();
  await page.getByRole('button',{name:'RAUM ERSTELLEN',exact:true}).click();
  for(const size of [{width:844,height:390},{width:667,height:375},{width:640,height:320},{width:390,height:844}]){
   await page.setViewportSize(size);

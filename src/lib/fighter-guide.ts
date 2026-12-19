@@ -1,0 +1,30 @@
+import {FIGHTERS} from './fighters';
+import {THIRD} from './special-three';
+
+const originals = {
+ influencer:'Drei Fans stürmen heran, treffen den Gegner und stoßen ihn zurück.',
+ breath:'Der Atem trifft auf kurze Distanz und verursacht bei einem sauberen Treffer 4 Sekunden Giftschaden.',
+ perfume:'Das Parfüm benebelt den Gegner für 3 Sekunden, verlangsamt ihn und unterbricht ihn kurz.',
+ hack:'Der Hack hält den Gegner kurz auf und zieht ihm danach 3 Sekunden lang Leben ab.',
+ maniac:'Florians Ausbruch verursacht Schaden und betäubt einen ungeschützten Gegner kurz.',
+ rage:'Ein Bier macht Florian für 6 Sekunden stärker. Dazu bekommt er bis zu 25 temporäre Lebenspunkte.',
+ coaching:'Eine saubere Ansage verursacht Schaden und betäubt den Gegner für 1,8 Sekunden.',
+ flex:'Beim Flexen wird Backennecker für 8 Sekunden größer und stärker, mit bis zu 25 Extra-Lebenspunkten.',
+ slash:'Laura setzt aus der Nähe eine schnelle Dreierkombo an.',
+ fart:'Eine Wolke vergiftet den Gegner für 4 Sekunden und verlangsamt ihn kurz.',
+ michael:'Michael rennt quer durch die Arena, trifft den Gegner und stößt ihn zurück.',
+ lovers:'Michael, Florian und der Typ in Arbeitshose stürmen gemeinsam auf den Gegner zu und stoßen ihn zurück.',
+ pills:'Die Tabletten verursachen nach dem Treffer 4 Sekunden Giftschaden.',
+ scalpel:'Bettina trifft aus kurzer Distanz mit einer schnellen Dreierkombo.',
+ spy:'Fixiert einen ungeschützten Gegner 2 Sekunden lang. Kein Schaden.',
+ footlick:'Trifft aus nächster Nähe, verursacht 18 Schaden und hält einen ungeschützten Gegner kurz fest.',
+} satisfies Record<typeof FIGHTERS[number]['skill1'|'skill2'],string>;
+
+export function fighterGuide(id:number){
+ const f=FIGHTERS[id],third=THIRD[id];
+ return [
+  {name:f.special,description:originals[f.skill1],key:'I',roman:'I'},
+  {name:f.special2,description:originals[f.skill2],key:'O',roman:'II'},
+  {name:third.name,description:third.description,key:'P',roman:'III'},
+ ] as const;
+}

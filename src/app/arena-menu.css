@@ -1,0 +1,126 @@
+.app:has(>.arena-nav){--menu-coral:#ff634d;--menu-cream:#fff0df;--menu-muted:#ceb9b6;--menu-line:#f8bf9a3b;--menu-panel:#211820e8;min-height:100dvh;height:auto;overflow:clip}
+.app .arena-nav{height:70px;min-height:70px;gap:clamp(12px,2.2vw,30px)}
+.app .arena-nav>nav{display:flex;grid-area:auto;gap:clamp(10px,2vw,26px)}
+.arena-nav .arena-nav-actions{margin-left:auto;justify-content:flex-end;gap:7px;min-width:0}
+.app .arena-nav .menu-next{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:0 15px;border:1px solid #ffc3998b;border-radius:6px;background:#ffc495;color:#251615;font-weight:800;font-size:12px;letter-spacing:.045em;white-space:nowrap}
+.arena-nav .menu-next svg{width:15px;height:15px}
+.app .arena-nav .menu-back{background:#281b25;border-color:var(--menu-line);color:var(--menu-cream)}
+.command-menu,.dossier-view{width:min(100%,1080px);margin-inline:auto}
+.command-menu{padding:clamp(26px,8vh,92px) 0 clamp(20px,7vh,65px);margin-block:auto}
+.command-hero{display:grid;grid-template-columns:1fr minmax(270px,.68fr);gap:clamp(16px,6.7vw,100px);align-items:end}
+.menu-kicker{display:flex;align-items:center;gap:9px;color:#ffb08d;font-weight:800;font-size:10px;letter-spacing:.17em}
+.menu-kicker i{width:7px;height:7px;background:var(--menu-coral);box-shadow:0 0 11px #ff785c77}
+.menu-kicker b{border-left:1px solid var(--menu-line);margin-left:4px;padding-left:9px;color:#e0c2ae;font-size:9px}
+.command-hero h1,.dossier-head h1{font-style:italic;letter-spacing:-.02em;color:var(--menu-cream);line-height:.96;text-shadow:0 3px 14px #150b14bb}
+.command-hero h1{font-size:clamp(44px,7.8vw,106px);margin-top:14px}
+.command-hero h1 em,.dossier-head h1 em{color:var(--menu-coral);font-style:inherit}
+.command-subtitle{color:#ead3c2;margin-top:12px;font-size:clamp(12px,2vw,16px)}
+.command-play{display:grid;gap:9px;width:100%}
+.command-play button,.command-hub button{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 15px;text-align:left;border-radius:8px;min-height:58px}
+.command-play button strong,.command-hub button strong{display:block;color:inherit;font-weight:800;line-height:1.04;font-size:clamp(13px,1.9vw,18px)}
+.command-play button small,.command-hub button small{display:flex;align-items:center;gap:3px;margin-top:4px;font-size:11px;line-height:1.18}
+.command-cta{background:#ffc398;border:1px solid #ffd4af;color:#261719;box-shadow:0 6px 24px #15070c8f}
+.command-cta small{color:#59342d}
+.command-train,.command-hub button{background:var(--menu-panel);border:1px solid var(--menu-line);color:var(--menu-cream)}
+.command-train small,.command-hub small{color:var(--menu-muted)}
+.command-hub{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:clamp(16px,5vh,38px)}
+.command-hub button>svg:first-child,.command-train>svg:first-child{color:#ffb690}
+.command-play button>svg:last-child,.command-hub button .hub-arrow{width:17px;height:17px}
+.command-hub small svg{width:12px;height:12px}
+.dossier-view{padding:clamp(13px,3.8vh,35px) 0 24px;min-height:0}
+.dossier-head{display:flex;justify-content:space-between;align-items:end;gap:10px;margin-bottom:clamp(10px,2vh,20px)}
+.dossier-head>p{color:#e1cfc2;max-width:215px;font-size:12px;text-align:right}
+.dossier-head h1{font-size:clamp(30px,5.2vw,72px);margin-top:8px;white-space:normal;outline:none}
+.dossier-roster{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;min-width:0}
+.dossier-roster button{position:relative;min-width:0;min-height:56px;height:clamp(56px,12vh,102px);display:flex;align-items:end;justify-content:flex-start;background:#231821e8;border:1px solid var(--menu-line);border-radius:7px;overflow:hidden;padding:0 5px 5px;text-align:left;isolation:isolate}
+.dossier-roster button:before{content:'';position:absolute;inset:30% 0 0;z-index:-1;background:linear-gradient(0deg,#1b141ef6,transparent)}
+.dossier-roster .dossier-sprite{position:absolute;height:135%;right:0;bottom:-50%;z-index:-2}
+.dossier-roster button>small{position:absolute;top:6px;left:6px;color:#e7ad89;font-size:8px;font-weight:700}
+.dossier-roster button>strong{font-style:italic;font-size:clamp(8px,1.25vw,15px);line-height:1;color:#fff4e8}
+.dossier-roster button:is(:hover,.is-inspected){border-color:#ff8c70}
+.dossier-roster .is-inspected{background:#552e33;box-shadow:inset 0 -3px #ff785e}
+.dossier-check{display:block;position:absolute;top:4px;right:5px;width:13px;height:13px;color:#ffc8a4}
+.dossier-sprite{width:auto;aspect-ratio:180/256;background:url('/animation/menu-fighters.webp') no-repeat;background-size:800% 100%;image-rendering:pixelated}
+.dossier-sheet{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);min-width:0;margin-top:10px;border:1px solid var(--menu-line);border-radius:10px;overflow:hidden;background:var(--menu-panel)}
+.dossier-portrait{display:flex;justify-content:center;align-items:end;position:relative;isolation:isolate;min-height:230px;background:linear-gradient(145deg,#623d3d,#261e2b 82%);overflow:hidden}
+.dossier-index{position:absolute;top:5%;left:10%;color:#e5a6823e;font-family:TekmeDisplay,sans-serif;font-style:italic;font-size:clamp(72px,19vw,194px);line-height:1;z-index:-2}
+.dossier-large{position:absolute;height:100%;max-height:350px;bottom:0;right:6%;z-index:-1;filter:drop-shadow(0 10px 12px #160c17)}
+.dossier-name{padding:45px 12px 14px;width:100%;background:linear-gradient(0deg,#171019f5,transparent);color:var(--menu-cream)}
+.dossier-name p{color:#ffc096;font-size:9px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.dossier-name h2{font-family:TekmeDisplay,sans-serif;font-size:clamp(22px,4vw,47px);font-style:italic;line-height:1;overflow-wrap:anywhere}
+.dossier-name>span{display:block;margin-top:5px;color:#e5cbc3;font-size:12px}
+.dossier-description{padding:clamp(9px,2vh,20px) clamp(9px,2vw,20px);min-width:0}
+.dossier-description>h3{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--menu-cream)}
+.dossier-description>h3 span{color:#bda29d;font-size:9px}
+.dossier-moves{list-style:none;padding:0;margin:6px 0}
+.dossier-moves>li{display:grid;grid-template-columns:29px minmax(0,1fr) auto;gap:7px;padding:8px 0;border-bottom:1px solid #f8bf9a25;align-items:start}
+.move-badge{display:flex;justify-content:center;align-items:center;min-height:30px;gap:1px;color:#ffc39c;background:#65403580;border-radius:4px;font-weight:800;font-size:10px}
+.move-badge svg{width:10px;height:11px}
+.dossier-moves h4{margin:0;color:#ffefe0;font-size:11px;line-height:1.15;letter-spacing:.034em}
+.dossier-moves p{margin:3px 0 0;color:#d9c0bd;font-size:11px;line-height:1.26}
+.move-cost{display:grid;gap:4px;justify-items:end;color:#ffc39c;font-size:9px;white-space:nowrap}
+.move-cost kbd{font:inherit;color:#dcc1ba;border:1px solid #e4b7a742;border-radius:3px;padding:0 3px}
+.dossier-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.dossier-actions button{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:4px 8px;min-height:44px;min-width:0;border-radius:5px;font-weight:800;font-size:11px;text-align:left}
+.dossier-actions svg{width:14px;height:14px}
+.dossier-fight{background:#ffc49c;color:#261718}
+.dossier-duel{border:1px solid var(--menu-line);color:var(--menu-cream)}
+.dossier-empty{display:flex;gap:10px;align-items:center;border:1px dashed var(--menu-line);border-radius:8px;padding:17px;margin-top:11px;background:#271c258c;color:var(--menu-cream)}
+.dossier-empty svg{color:#ffc097}
+.dossier-empty p{color:var(--menu-muted);font-size:12px}
+@media (orientation:portrait) and (max-width:900px){
+ .app .arena-nav{display:flex;align-items:center;min-height:57px;height:57px;line-height:1;column-gap:8px;padding-bottom:0}
+ .app .arena-nav>nav{display:none}
+ .command-hero{grid-template-columns:1fr;gap:17px}
+ .command-subtitle{margin-top:8px}
+ .command-menu{padding:32px 0 22px}
+ .command-hub{gap:5px;margin-top:12px}
+ .command-hub button{grid-template-columns:1fr;justify-items:start;gap:6px;padding:8px;line-height:1;min-height:74px}
+ .command-hub button small{font-size:10px;line-height:1.15}
+ .command-hub button .hub-arrow,.arena-nav .fullscreen-btn{display:none}
+ .dossier-head>p{display:none}
+ .dossier-roster{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .dossier-roster button>strong{font-size:clamp(8px,2.7vw,12px)}
+ .dossier-sheet{grid-template-columns:1fr}
+ .dossier-portrait{min-height:190px}
+ .dossier-name h2{font-size:clamp(26px,8vw,45px)}
+ .dossier-description{padding:12px}
+}
+@media (orientation:landscape) and (max-height:500px){
+ .app .arena-nav{height:49px;min-height:49px}
+ .command-menu{padding:15px 0;margin-block:auto}
+ .command-hero{align-items:center;gap:20px;grid-template-columns:1fr minmax(205px,.8fr)}
+ .command-hero h1{font-size:clamp(34px,6.8vw,74px)}
+ .command-subtitle{font-size:11px}
+ .command-hub{margin-top:12px}
+ .command-play button,.command-hub button{min-height:48px;padding:7px 10px;gap:7px}
+ .command-play button small,.command-hub button small{font-size:9px}
+ .dossier-head h1{font-size:clamp(25px,4.35vw,47px)}
+ .dossier-head>p{font-size:10px}
+ .dossier-roster button{height:58px}
+ .dossier-sheet{grid-template-columns:minmax(0,.64fr) minmax(0,1.36fr)}
+ .dossier-portrait{min-height:190px}
+ .dossier-moves>li{padding-block:5px}
+ .dossier-actions{margin-top:5px}
+}
+@media (orientation:portrait) and (max-width:900px){
+ .app .arena-nav>nav{display:flex;flex:0 1 auto;min-width:0}
+ .app .arena-nav>nav>button:first-child{display:none}
+ .app .arena-nav>nav>button:last-child{padding:0 1px;min-height:44px;width:auto;font-size:clamp(7px,2.1vw,10px);letter-spacing:.04em}
+ .app .arena-nav .arena-nav-actions{gap:1px}
+ .app .arena-nav .menu-next{gap:5px;padding-inline:8px}
+ .app .arena-nav .menu-next svg{width:12px}
+}
+@media (orientation:portrait) and (max-width:900px){
+ .app .arena-nav{position:sticky;top:0;z-index:4;background:#211821f4}
+ .dossier-sheet{scroll-margin:65px 0 12px}
+}
+.dossier-roster button:nth-child(4)>strong{font-size:clamp(7px,1vw,12px)}
+.dossier-large{height:clamp(224px,36vh,330px)}
+@media (orientation:portrait) and (max-width:900px){
+ .dossier-roster button:nth-child(4)>strong{font-size:clamp(7px,2.1vw,10px)}
+ .dossier-large{height:190px}
+}
+@media (orientation:landscape) and (max-height:500px){
+ .dossier-large{height:185px}
+}

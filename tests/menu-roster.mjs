@@ -1,35 +1,60 @@
 import {chromium,expect} from '@playwright/test';
 const base=process.env.TEST_URL||'http://localhost:4557';
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||chromium.executablePath(),headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
-const names=['DENNIS','ROBIN','FLORIAN','BACKENNECKER','LAURA','KARIN','BETTINA','HARALD'];
+const names=['DENO','ROBIN','FLORIAN','BACKENNECKER','LAURA','KARIN','BETTINA','HARALD'];
+const third=['SIGMA','EINEN RAUCHEN','AFFEN RUFEN','KÖNIGLICH','TYSON RUFEN','KAFFEE TRINKEN','REICHTUM','SNIPER'];
 try{
- for(const [width,height,isMobile] of [[390,844,true],[844,390,true],[1440,900,false]]){
+ for(const [width,height,isMobile] of [[320,568,true],[390,844,true],[667,320,true],[844,390,true],[1440,900,false]]){
   const context=await browser.newContext({viewport:{width,height},hasTouch:isMobile,isMobile,reducedMotion:'reduce'});
-  const page=await context.newPage(),errors=[];page.on('pageerror',err=>errors.push(err.message));
-  await Promise.all([page.waitForResponse(r=>r.url().endsWith('/api/auth')),page.goto(base)]);
+  const page=await context.newPage(),errors=[];page.on('pageerror',err=>errors.push(err.message));page.setDefaultTimeout(7500);
+  await Promise.all([page.waitForResponse(r=>r.url().endsWith('/api/auth'),{timeout:60000}),page.goto(base,{waitUntil:'domcontentloaded',timeout:60000})]);
   await page.getByRole('button',{name:/als gast spielen/i}).click();
-  await expect(page.locator('.roster .menu-sprite')).toHaveCount(8);
-  const asset=await page.evaluate(async()=>{const image=new Image();image.src='/animation/menu-fighters.webp';await image.decode();
+  await expect(page.getByRole('heading',{name:/bereit fürs duell/i})).toBeVisible();
+  await expect(page.getByRole('button',{name:/mit freund spielen/i})).toBeVisible();
+  for(const [name,dialog] of [['Mein Level','Mein Level'],['Freunde','Deine Freunde'],['Shop','Shop']]){
+   const btn=page.getByRole('region',{name:'Dein Profil'}).getByRole('button',{name:new RegExp(name,'i')});
+   await expect(btn).toBeVisible();await btn.click();await expect(page.getByRole('dialog',{name:dialog})).toBeVisible();
+   await page.getByRole('button',{name:'Schließen',exact:true}).click();
+  }
+  await expect(page.getByRole('button',{name:'DENO auswählen'})).toHaveCount(0);
+  const next=page.getByRole('button',{name:'Weiter',exact:true});const nextBox=await next.boundingBox();
+  expect(nextBox.x+nextBox.width<=width&&nextBox.height>=44).toBe(true);
+  if(width===844||width===390)await page.screenshot({path:`/tmp/tekme-lobby-menu-${width}.png`});
+  await next.click();
+  await expect(page.locator('.dossier-roster button')).toHaveCount(8);
+  await expect(page.locator('.dossier-sheet')).toHaveCount(0);
+  const atlas=await page.evaluate(async()=>{const image=new Image();image.src='/animation/menu-fighters.webp';await image.decode();
    const c=document.createElement('canvas');c.width=image.width;c.height=image.height;const x=c.getContext('2d');x.drawImage(image,0,0);
    return Array.from({length:8},(_,i)=>{const a=x.getImageData(i*180,0,180,256).data;let top=256,bottom=-1;
-    for(let n=3;n<a.length;n+=4)if(a[n]>=18){const y=Math.floor((n-3)/(4*180));top=Math.min(top,y);bottom=Math.max(bottom,y);}
-    return [top,bottom];
-   });
+    for(let n=3;n<a.length;n+=4)if(a[n]>=18){const y=Math.floor((n-3)/(4*180));top=Math.min(top,y);bottom=Math.max(bottom,y);}return [top,bottom];});
   });
-  expect(asset.every(([top,bottom])=>top===16&&bottom===239)).toBe(true);
-  const cards=await page.locator('.roster .menu-sprite').evaluateAll(nodes=>nodes.map(node=>{const b=node.getBoundingClientRect();return [Math.round(b.width),Math.round(b.height),Math.round(b.bottom-node.parentElement.getBoundingClientRect().bottom)];}));
-  expect(new Set(cards.map(v=>v.join('/'))).size).toBe(1);
-  const heroSizes=[];
+  expect(atlas.every(([top,bottom])=>top===16&&bottom===239)).toBe(true);
+  const portraits=[];
   for(const [id,name] of names.entries()){
-   await page.getByRole('button',{name:name+' auswählen',exact:true}).click();
-   await expect(page.locator('.featured-sprite.menu-sprite')).toHaveAttribute('data-menu-fighter',String(id));
-   const b=await page.locator('.featured-sprite.menu-sprite').evaluate(node=>{const s=node.getBoundingClientRect(),p=node.parentElement.getBoundingClientRect();return [Math.round(s.width),Math.round(s.height),Math.round(s.bottom-p.bottom)];});
-   heroSizes.push(b);
+   const button=page.getByRole('button',{name:name+' auswählen',exact:true});await button.click();
+   await expect(button).toHaveAttribute('aria-pressed','true');
+   await expect(page.getByRole('heading',{name,exact:true})).toBeVisible();
+   const img=page.getByRole('img',{name:`Charakterbild: ${name}`});await expect(img).toBeVisible();
+   await expect(img).toHaveAttribute('data-menu-fighter',String(id));portraits.push((await img.boundingBox()).height);
+   await expect(page.locator('.dossier-moves li')).toHaveCount(3);
+   await expect(page.locator('.dossier-moves li').nth(2)).toContainText(third[id]);
+   expect(await page.locator('.dossier-moves p').evaluateAll(ps=>ps.every(p=>p.textContent.length>=24))).toBe(true);
+   await expect(page.locator('.dossier-moves li').last()).toContainText('50 PP');
+   if(id===1&&[390,844,1440].includes(width))await page.screenshot({path:`/tmp/tekme-lobby-profile-${width}.png`,fullPage:true});
   }
-  expect(new Set(heroSizes.map(v=>v.join('/'))).size).toBe(1);
-  if(errors.length)throw Error(errors.join('\n'));
-  if(isMobile&&width===844)await page.screenshot({path:'/tmp/tekme-roster-mobile.png'});
-  console.log(width+'×'+height+': alle 8 Fighter gleich hoch und gleiche Standlinie, groß und als Karte.');
+  expect(Math.max(...portraits)-Math.min(...portraits)).toBeLessThan(12);
+  await page.getByRole('button',{name:'Zurück',exact:true}).click();
+  await expect(page.locator('.dossier-roster')).toHaveCount(0);
+  await page.getByRole('button',{name:/mit freund spielen/i}).click();
+  await expect(page.getByRole('dialog',{name:'Freunde herausfordern'})).toBeVisible();
+  await page.getByRole('button',{name:'Schließen',exact:true}).click();
+  if(height<width){
+   await page.getByRole('button',{name:'Weiter',exact:true}).click();
+   await page.getByRole('button',{name:'DENO auswählen'}).click();
+   await page.getByRole('button',{name:/mit deno trainieren/i}).click();
+   await expect(page.locator('.player-0 .health-names strong')).toHaveText('DENO');
+  }
+  expect(errors).toEqual([]);console.log(`${width}×${height}: Startmenü getrennt, 8 Profile mit 24 Beschreibungen, Deno, Online-Einstieg.`);
   await context.close();
  }
 }finally{await browser.close();}

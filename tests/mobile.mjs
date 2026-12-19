@@ -4,11 +4,11 @@ const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless
 const c=await browser.newContext({viewport:{width:844,height:390},hasTouch:true,isMobile:true});
 const page=await c.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.goto(base);await page.getByRole('button',{name:'ALS GAST SPIELEN',exact:false}).click();
-for(const name of ['DENNIS','ROBIN','FLORIAN','BACKENNECKER','LAURA','KARIN','BETTINA']){
- await page.getByRole('button',{name:name+' auswählen',exact:true}).click();await expect(page.locator('.fighter-caption h2')).toContainText(name);
+await page.getByRole('button',{name:'Weiter',exact:true}).click();for(const name of ['DENO','ROBIN','FLORIAN','BACKENNECKER','LAURA','KARIN','BETTINA']){
+ await page.getByRole('button',{name:name+' auswählen',exact:true}).click();await expect(page.locator('.dossier-name h2')).toContainText(name);
 }
 await page.waitForTimeout(500);await page.screenshot({path:'test-results/bettina-mobile.png'});
-await page.getByRole('button',{name:'KARIN auswählen',exact:true}).click();await page.getByRole('button',{name:'ERST MAL TRAINIEREN'}).click();await page.waitForTimeout(2700);
+await page.getByRole('button',{name:'KARIN auswählen',exact:true}).click();await page.getByRole('button',{name:/mit karin trainieren/i}).click();await page.waitForTimeout(2700);
 const dpad=await page.getByRole('button',{name:'Nach rechts',exact:true}).boundingBox();
 const punch=await page.getByRole('button',{name:'Schlagen',exact:true}).boundingBox();
 const session=await c.newCDPSession(page);
