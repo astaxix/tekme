@@ -7,7 +7,7 @@ try{
  const page=await context.newPage();page.on('pageerror',error=>errors.push(error.message));
  await Promise.all([page.waitForResponse(r=>r.url().endsWith('/api/auth')),page.goto(base)]);
  await page.getByRole('button',{name:/als gast spielen/i}).click();
- await page.getByRole('button',{name:'ERST MAL TRAINIEREN'}).click();
+ await page.getByRole('button',{name:'Training',exact:true}).click();
  const canvas=page.locator('.game-canvas');
  await expect(canvas).toHaveAttribute('data-fight-phase','fight',{timeout:30000});
  const hp=page.getByRole('meter',{name:'TRAININGS-KI Lebenspunkte'});

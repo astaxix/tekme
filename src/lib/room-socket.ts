@@ -3,7 +3,7 @@ import type WebSocket from 'ws';
 import {randomUUID} from 'node:crypto';
 import {FIGHTERS} from './fighters';
 import {hash} from './db';
-import type {World} from './engine';
+import {saveMatchHistory,settledRounds} from './match-history';
 import type {LobbyPlayer,Message} from './network';
 const validPlayer=(p:unknown):p is LobbyPlayer=>Boolean(p&&typeof p==='object'&&typeof (p as LobbyPlayer).name==='string'&&(p as LobbyPlayer).name.length<=20&&Number.isInteger((p as LobbyPlayer).character)&&(p as LobbyPlayer).character>=0&&(p as LobbyPlayer).character<FIGHTERS.length&&typeof (p as LobbyPlayer).ready==='boolean');
 export function directDatabaseUrl(){
@@ -67,11 +67,18 @@ export async function serveRoomSocket(ws:WebSocket,code:string,token:string){
      await db.query("UPDATE tekme_rooms SET status='fight',match_id=$2 WHERE code=$1",[code,activeMatchId]);
     }
     if(m.type==='state'&&!awardChecked&&activeMatchId){
-     const w=m.world as World;
-     if(w?.phase==='over'&&Array.isArray(w.players)&&w.players.length===2){
-      const a=w.players[0].wins,b=w.players[1].wins,winner=Number.isInteger(a)&&Number.isInteger(b)&&a===3&&b>=0&&b<3?0:Number.isInteger(a)&&Number.isInteger(b)&&b===3&&a>=0&&a<3?1:-1;
-      if(winner>=0){awardChecked=true;const roomResult=await db.query('SELECT host_user_id,guest_user_id,match_id FROM tekme_rooms WHERE code=$1',[code]),r=roomResult.rows[0],userId=winner===0?r?.host_user_id:r?.guest_user_id;
-       if(userId&&r.host_user_id!==r.guest_user_id&&r.match_id===activeMatchId){
+     const result=settledRounds(m.world);
+     if(result){
+      const [a,b]=result,winner=a===b?-1:a>b?0:1;
+      const roomResult=await db.query("SELECT host_user_id,guest_user_id FROM tekme_rooms WHERE code=$1 AND match_id=$2 AND status='fight' AND host_socket=$3",[code,activeMatchId,nonce]),r=roomResult.rows[0];
+      if(r){
+       // History is additive and idempotent. A history write error cannot take
+       // the current fight or its existing one-time reward path down.
+       try{await db.query(saveMatchHistory,[code,activeMatchId,a,b,nonce]);}
+       catch(error){console.error('TekMe history write:',error instanceof Error?error.name:'unknown');}
+       awardChecked=true;
+       const userId=winner===0?r.host_user_id:winner===1?r.guest_user_id:null;
+       if(userId&&r.host_user_id!==r.guest_user_id){
         const result=await db.query('WITH awarded AS (INSERT INTO tekme_rewards(match_id,user_id,xp,coins) VALUES($1,$2,100,40) ON CONFLICT(match_id) DO NOTHING RETURNING user_id) UPDATE tekme_users u SET xp=u.xp+100,coins=u.coins+40 FROM awarded WHERE u.id=awarded.user_id RETURNING u.id,u.xp,u.coins',[activeMatchId,userId]);
         if(result.rows[0]){const data=result.rows[0],reward={type:'reward',userId:data.id,xp:100,coins:40,totalXP:data.xp,totalCoins:data.coins,level:Math.floor(data.xp/250)+1};send(reward);await publish(reward);}
        }

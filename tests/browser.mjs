@@ -9,12 +9,12 @@ const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message)
 await page.goto(base);await page.getByRole('button',{name:'ALS GAST SPIELEN',exact:false}).click();await page.locator('.featured-sprite').waitFor();await page.waitForTimeout(500);await page.screenshot({path:'test-results/home-desktop.png'});
 console.log('desktop loaded',await page.title());
 await page.getByRole('button',{name:'Weiter',exact:true}).click();await page.getByRole('button',{name:'ROBIN auswählen',exact:true}).click();await page.locator('.dossier-name h2').filter({hasText:'ROBIN'}).waitFor();
-await page.getByRole('button',{name:/mit robin trainieren/i}).click();await page.locator('canvas').waitFor();await page.waitForTimeout(3600);
+await page.getByRole('button',{name:'Training',exact:true}).click();await page.locator('canvas').waitFor();await page.waitForTimeout(3600);
 await page.keyboard.down('d');await page.waitForTimeout(500);await page.keyboard.up('d');await page.keyboard.down('j');await page.waitForTimeout(700);await page.keyboard.up('j');await page.keyboard.down('k');await page.waitForTimeout(600);await page.keyboard.up('k');
 await page.screenshot({path:'test-results/fight-desktop.png'});console.log('fight HP',await page.locator('.health-track>div').evaluateAll(ds=>ds.map(d=>d.style.width)),'PP',await page.locator('.health-bottom small').allTextContents());
 await page.getByRole('button',{name:'Kampfmenü',exact:true}).click();await page.getByRole('button',{name:'KAMPF VERLASSEN',exact:true}).click();
 await page.setViewportSize({width:844,height:390});await page.waitForTimeout(500);await page.screenshot({path:'test-results/home-mobile.png'});
-await page.getByRole('button',{name:'ERST MAL TRAINIEREN'}).click();await page.waitForTimeout(3500);const box=await page.getByRole('button',{name:'Nach rechts',exact:true}).boundingBox();await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();await page.waitForTimeout(500);await page.mouse.up();await page.screenshot({path:'test-results/fight-mobile.png'});
+await page.getByRole('button',{name:'Training',exact:true}).click();await page.waitForTimeout(3500);const box=await page.getByRole('button',{name:'Nach rechts',exact:true}).boundingBox();await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();await page.waitForTimeout(500);await page.mouse.up();await page.screenshot({path:'test-results/fight-mobile.png'});
 await page.setViewportSize({width:390,height:844});if(!await page.locator('.rotate-screen').isVisible())throw new Error('Rotate hint missing');
 console.log('portrait hint present');
 console.log('page errors',errors);if(errors.length)throw Error(errors.join('\n'));

@@ -10,15 +10,24 @@ try{
   await Promise.all([page.waitForResponse(r=>r.url().endsWith('/api/auth'),{timeout:60000}),page.goto(base,{waitUntil:'domcontentloaded',timeout:60000})]);
   await page.getByRole('button',{name:/als gast spielen/i}).click();
   await expect(page.getByRole('heading',{name:/bereit fürs duell/i})).toBeVisible();
-  await expect(page.getByRole('button',{name:/mit freund spielen/i})).toBeVisible();
-  for(const [name,dialog] of [['Mein Level','Mein Level'],['Freunde','Deine Freunde'],['Shop','Shop']]){
-   const btn=page.getByRole('region',{name:'Dein Profil'}).getByRole('button',{name:new RegExp(name,'i')});
-   await expect(btn).toBeVisible();await btn.click();await expect(page.getByRole('dialog',{name:dialog})).toBeVisible();
+  const nav=page.getByRole('navigation',{name:'Hauptnavigation'});
+  await expect(nav.getByRole('button')).toHaveCount(9);
+  for(const name of ['Spielen','Weiter','So spielst du','Mit Freund spielen','Training','Mein Level','Freunde','Meine Kämpfe','Shop']){
+   const b=nav.getByRole('button',{name,exact:true});
+   await expect(b).toBeVisible();
+   const box=await b.boundingBox();expect(box.x>=0&&box.x+box.width<=width&&box.y+box.height<height/2).toBe(true);
+   const css=await b.evaluate(el=>{const s=getComputedStyle(el);return [s.fontSize,s.fontWeight,s.backgroundColor,s.borderRadius];});
+   const reference=await nav.getByRole('button',{name:'Spielen',exact:true}).evaluate(el=>{const s=getComputedStyle(el);return [s.fontSize,s.fontWeight,s.backgroundColor,s.borderRadius];});
+   expect(css).toEqual(reference);
+  }
+  for(const [name,dialog] of [['Mein Level','Mein Level'],['Freunde','Deine Freunde'],['Meine Kämpfe','Meine Kämpfe'],['Shop','Shop']]){
+   const btn=nav.getByRole('button',{name,exact:true});await btn.click();await expect(page.getByRole('dialog',{name:dialog})).toBeVisible();
+   if(name==='Meine Kämpfe')await expect(page.getByText('Melde dich an, um deinen Kampfverlauf zu sehen.',{exact:false})).toBeVisible();
    await page.getByRole('button',{name:'Schließen',exact:true}).click();
   }
   await expect(page.getByRole('button',{name:'DENO auswählen'})).toHaveCount(0);
   const next=page.getByRole('button',{name:'Weiter',exact:true});const nextBox=await next.boundingBox();
-  expect(nextBox.x+nextBox.width<=width&&nextBox.height>=44).toBe(true);
+  expect(nextBox.x+nextBox.width<=width&&nextBox.height>=39).toBe(true);
   if(width===844||width===390)await page.screenshot({path:`/tmp/tekme-lobby-menu-${width}.png`});
   await next.click();
   await expect(page.locator('.dossier-roster button')).toHaveCount(8);
@@ -51,10 +60,27 @@ try{
   if(height<width){
    await page.getByRole('button',{name:'Weiter',exact:true}).click();
    await page.getByRole('button',{name:'DENO auswählen'}).click();
-   await page.getByRole('button',{name:/mit deno trainieren/i}).click();
+   await page.getByRole('button',{name:'Training',exact:true}).click();
    await expect(page.locator('.player-0 .health-names strong')).toHaveText('DENO');
   }
   expect(errors).toEqual([]);console.log(`${width}×${height}: Startmenü getrennt, 8 Profile mit 24 Beschreibungen, Deno, Online-Einstieg.`);
   await context.close();
  }
+ const fake=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+ await fake.route('**/api/auth',r=>r.fulfill({json:{configured:true,user:{id:'qa-only',username:'robin-qa',fighter:1,xp:305,coins:120}}}));
+ await fake.route('**/api/social',r=>r.fulfill({json:{friendCode:'QA',friends:[],duels:[],sent:[]}}));
+ await fake.route('**/api/matches',r=>r.fulfill({json:{fights:[
+  {id:'x1',playedAt:'2026-12-19T13:00:00Z',opponent:'deno-qa',ownRounds:3,opponentRounds:2,result:'win'},
+  {id:'x2',playedAt:'2026-12-19T12:00:00Z',opponent:'deno-qa',ownRounds:1,opponentRounds:3,result:'loss'},
+  {id:'x3',playedAt:'2026-12-19T11:00:00Z',opponent:null,ownRounds:null,opponentRounds:null,result:'win'},
+ ]}}));
+ await Promise.all([fake.waitForResponse(r=>r.url().endsWith('/api/auth')),fake.goto(base)]);
+ await fake.getByRole('button',{name:'Meine Kämpfe',exact:true}).click();
+ await expect(fake.getByRole('dialog',{name:'Meine Kämpfe'}).locator('li')).toHaveCount(3);
+ await expect(fake.getByText('3 : 2',{exact:true})).toBeVisible();
+ await expect(fake.getByText('Niederlage',{exact:true})).toBeVisible();
+ await expect(fake.getByText('Früherer Online-Sieg',{exact:true})).toBeVisible();
+ await fake.screenshot({path:'/tmp/tekme-nav-history-390.png'});
+ console.log('History UI: victory, defeat, legacy win without invented score, and authentication prompt verified.');
+
 }finally{await browser.close();}

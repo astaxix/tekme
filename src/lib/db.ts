@@ -1,6 +1,7 @@
 import {neon} from '@neondatabase/serverless';
 import {createHash,randomBytes,scrypt,timingSafeEqual} from 'node:crypto';
 import {cookies} from 'next/headers';
+import {matchHistoryDDL,matchHistoryIndex} from './match-history';
 export const configured=()=>Boolean(process.env.DATABASE_URL);
 export const sql=()=>neon(process.env.DATABASE_URL!);
 let initializing:Promise<void>|undefined;
@@ -20,6 +21,8 @@ export async function initDB(){
    db`ALTER TABLE tekme_rooms ADD COLUMN IF NOT EXISTS guest_user_id text REFERENCES tekme_users(id) ON DELETE SET NULL`,
    db`ALTER TABLE tekme_rooms ADD COLUMN IF NOT EXISTS match_id text`,
    db`CREATE TABLE IF NOT EXISTS tekme_rewards (match_id text PRIMARY KEY, user_id text REFERENCES tekme_users(id) ON DELETE SET NULL, xp integer NOT NULL, coins integer NOT NULL, created_at timestamptz NOT NULL DEFAULT now())`,
+   db.query(matchHistoryDDL),
+   db.query(matchHistoryIndex),
    db`ALTER TABLE tekme_rooms ADD COLUMN IF NOT EXISTS invited_user_id text REFERENCES tekme_users(id) ON DELETE CASCADE`,
    db`CREATE TABLE IF NOT EXISTS tekme_friendships (
       user_a text NOT NULL REFERENCES tekme_users(id) ON DELETE CASCADE,

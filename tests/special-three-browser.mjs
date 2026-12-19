@@ -14,7 +14,7 @@ try{
   if(height>width){await ctx.close();console.log(width+"×"+height+": Startmenü separat erreichbar.");continue;}
   await page.getByRole('button',{name:'Weiter',exact:true}).click();
   await page.getByRole('button',{name:'ROBIN auswählen'}).click();
-  await page.getByRole('button',{name:/mit robin trainieren/i}).click();
+  await page.getByRole('button',{name:'Training',exact:true}).click();
   const all=page.locator('.combat-cluster button');
   await expect(all).toHaveCount(6);
   const buttons=await all.evaluateAll(xs=>xs.map(el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,text:el.innerText};}));
