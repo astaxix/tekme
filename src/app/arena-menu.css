@@ -160,11 +160,11 @@
 }
 @media (max-width:535px){
  .app .arena-all-tabs>nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:0 4px}
- .app .arena-all-tabs>nav>button:nth-child(n){font-size:10px;min-height:39px}
+ .app .arena-all-tabs>nav>button:nth-child(n){font-size:10px;min-height:44px}
  .command-menu{margin-block:0;padding-top:clamp(35px,10vh,90px)}
- .dossier-sheet{scroll-margin:174px 0 12px}
+ .dossier-sheet{scroll-margin:184px 0 12px}
 }
 @media (orientation:landscape) and (max-height:365px){
- .app .arena-all-tabs>nav>button:nth-child(n){min-height:38px}
+ .app .arena-all-tabs>nav>button:nth-child(n){min-height:44px}
  .command-menu{padding-block:14px}
 }

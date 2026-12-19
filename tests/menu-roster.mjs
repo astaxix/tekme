@@ -27,7 +27,7 @@ try{
   }
   await expect(page.getByRole('button',{name:'DENO auswählen'})).toHaveCount(0);
   const next=page.getByRole('button',{name:'Weiter',exact:true});const nextBox=await next.boundingBox();
-  expect(nextBox.x+nextBox.width<=width&&nextBox.height>=39).toBe(true);
+  expect(nextBox.x+nextBox.width<=width&&nextBox.height>=44).toBe(true);
   if(width===844||width===390)await page.screenshot({path:`/tmp/tekme-lobby-menu-${width}.png`});
   await next.click();
   await expect(page.locator('.dossier-roster button')).toHaveCount(8);
