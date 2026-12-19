@@ -121,6 +121,7 @@ export default function Home(){
     <button className="brand-button" onClick={showMenu} aria-label="TekMe Startseite"><Logo/></button>
     <nav aria-label="Hauptnavigation">
      <button className={view==='menu'&&!modal?'active':undefined} onClick={showMenu}>Start</button>
+     <button className={view==='fighters'&&!modal?'active':undefined} aria-current={view==='fighters'&&!modal?'page':undefined} onClick={view==='fighters'&&!modal?undefined:showFighters}>Kämpfer</button>
      <button className={modal==='help'?'active':undefined} onClick={()=>setModal('help')}>So spielst du</button>
     </nav>
     <div className="top-actions arena-nav-actions">

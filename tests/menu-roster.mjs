@@ -24,7 +24,13 @@ try{
   const next=page.getByRole('button',{name:'Weiter',exact:true});const nextBox=await next.boundingBox();
   expect(nextBox.x+nextBox.width<=width&&nextBox.height>=44).toBe(true);
   if(width===844||width===390)await page.screenshot({path:`/tmp/tekme-lobby-menu-${width}.png`});
-  await next.click();
+  const nav=page.getByRole('navigation',{name:'Hauptnavigation'});
+  const fighterTab=nav.getByRole('button',{name:'Kämpfer',exact:true});
+  const helpTab=nav.getByRole('button',{name:'So spielst du',exact:true});
+  const fb=await fighterTab.boundingBox(),hb=await helpTab.boundingBox();
+  expect(fb!==null&&hb!==null&&fb.x<hb.x&&fb.y+fb.height<=height).toBe(true);
+  await fighterTab.click();
+  await expect(fighterTab).toHaveAttribute('aria-current','page');
   await expect(page.locator('.dossier-roster button')).toHaveCount(8);
   await expect(page.locator('.dossier-sheet')).toHaveCount(0);
   const atlas=await page.evaluate(async()=>{const image=new Image();image.src='/animation/menu-fighters.webp';await image.decode();

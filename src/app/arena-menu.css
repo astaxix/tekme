@@ -162,3 +162,13 @@
 @media (orientation:landscape) and (max-height:500px){
  .command-hub button{gap:7px;padding-inline:8px}
 }
+
+/* The fighter tab sits next to Help, with its own rail on narrow portrait screens. */
+@media (orientation:portrait) and (max-width:900px){
+ .app .arena-nav{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:52px auto;height:auto;min-height:0}
+ .app .arena-nav>.arena-nav-actions{grid-area:1/2/2/3}
+ .app .arena-nav>nav{grid-area:2/1/3/3;height:auto;justify-content:flex-start;gap:21px}
+ .app .arena-nav>nav>button:nth-child(n){display:block;width:auto;height:auto;min-height:44px;padding:0 3px;font-size:10px;letter-spacing:.065em}
+ .app .arena-nav>nav>button.active::after{bottom:0}
+ .dossier-sheet{scroll-margin:106px 0 12px}
+}
