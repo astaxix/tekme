@@ -128,12 +128,13 @@ export class BattleRenderer{
  }
  draw(world:World,dt:number){
   this.clock+=dt;const c=this.ctx;this.freeze=Math.max(0,this.freeze-dt);const drawDt=this.freeze>0?0:dt;
-  const center=(world.players[0].x+world.players[1].x)/2,distance=Math.abs(world.players[0].x-world.players[1].x),targetZoom=clamp(1180/(distance+650),.86,1.04)*(world.players.some(p=>p.character===3&&p.buff>0)? .88:1);
-  this.cameraX+=(clamp(center,260,1020)-this.cameraX)*(1-Math.exp(-dt*5));this.zoom+=(targetZoom-this.zoom)*(1-Math.exp(-dt*3));
+  // A fixed horizontal stage keeps a stationary fighter stationary on screen
+  // when the opponent moves. Only confirmed impacts briefly shake the camera.
+  this.cameraX=640;this.zoom=1.04;
   c.setTransform(this.dpr,0,0,this.dpr,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.imageSmoothingEnabled=true;c.fillStyle='#19131c';c.fillRect(0,0,this.w,this.h);
   if(this.bg.complete&&this.bg.naturalWidth){const scale=Math.max(this.w/this.bg.width,this.h/this.bg.height)*1.045,bw=this.bg.width*scale,bh=this.bg.height*scale;c.drawImage(this.bg,(this.w-bw)/2+(640-this.cameraX)*.022,(this.h-bh)*.48,bw,bh);}
   c.fillStyle='#15101a12';c.fillRect(0,0,this.w,this.h);
-  const unit=this.h/720*this.zoom,shake=this.reduced?0:this.shake;this.shake*=Math.exp(-dt*23);
+  const unit=Math.min(this.h/720*this.zoom,this.w/1340),shake=this.reduced?0:this.shake;this.shake*=Math.exp(-dt*23);
   c.save();c.translate(this.w/2-this.cameraX*unit+Math.sin(this.clock*95)*shake*unit,this.h*.805-FLOOR*unit+Math.cos(this.clock*112)*shake*.25*unit);c.scale(unit,unit);c.imageSmoothingEnabled=false;
   for(const p of world.players){c.save();c.globalAlpha=.5;c.translate(p.x,FLOOR+5);c.scale(1,.12);const shadow=c.createRadialGradient(0,0,10,0,0,100);shadow.addColorStop(0,'#100d17d0');shadow.addColorStop(1,'#100d1700');c.fillStyle=shadow;c.beginPath();c.arc(0,0,100,0,Math.PI*2);c.fill();c.restore();}
   world.players.forEach((p,i)=>this.actor(p,i,drawDt));

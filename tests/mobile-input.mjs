@@ -27,42 +27,59 @@ try {
  await page.getByRole('button',{name:'ERST MAL TRAINIEREN'}).click();
  await expect(page.getByText('Fighter und Animationen werden geladen …')).toBeHidden({timeout:30000});
  const left=page.getByRole('button',{name:'Nach links',exact:true}),right=page.getByRole('button',{name:'Nach rechts',exact:true}),punch=page.getByRole('button',{name:'Schlagen',exact:true});
- const stick=page.locator('.thumbstick');
+ const pad=page.locator('.direction-pad');
+ const canvas=page.locator('.game-canvas');
+ await expect(canvas).toHaveAttribute('data-fight-phase','fight',{timeout:10000});
+ const position=async()=>Number(await canvas.getAttribute('data-fighter-x'));
+ const idle=await position();
+ await page.waitForTimeout(210);
+ expect(await position()).toBe(idle);
  const center=async(locator,id)=>{const box=await locator.boundingBox();if(!box||box.width<44||box.height<44)throw Error('44px input target missing');return {x:Math.round(box.x+box.width/2),y:Math.round(box.y+box.height/2),id};};
  const l=await center(left,1),r=await center(right,2),a=await center(punch,3),session=await context.newCDPSession(page);
  const touch=(type,touchPoints=[])=>session.send('Input.dispatchTouchEvent',{type,touchPoints});
+ const block=page.getByRole('button',{name:'Blocken',exact:true}),kick=page.getByRole('button',{name:'Treten',exact:true});
+ const group=await Promise.all([block,punch,kick].map(button=>button.boundingBox()));
+ expect(group.every(box=>box&&Math.abs(box.width-group[0].width)<1&&Math.abs(box.height-group[0].height)<1&&Math.abs(box.y-group[0].y)<1)).toBe(true);
+ expect(l.y).toBe(r.y);
+ await touch('touchStart',[r]);
+ await expect(pad).toHaveAttribute('data-direction','right');
+ await expect.poll(position).toBeGreaterThan(idle+6);
+ await touch('touchEnd');
+ await expect(pad).toHaveAttribute('data-direction','');
+ await page.waitForTimeout(100);
+ const stopped=await position();
+ await page.waitForTimeout(120);
+ expect(await position()).toBe(stopped);
  await touch('touchStart',[l]);
- await expect(stick).toHaveAttribute('data-direction','left');
- // An unrelated pointer cancelling on the stick must not stop the held left arrow.
- await stick.dispatchEvent('pointercancel',{pointerId:91,pointerType:'touch'});
- await expect(stick).toHaveAttribute('data-direction','left');
+ await expect(pad).toHaveAttribute('data-direction','left');
+ await expect.poll(position).toBeLessThan(stopped-6);
+ await pad.dispatchEvent('pointercancel',{pointerId:91,pointerType:'touch'});
+ await expect(pad).toHaveAttribute('data-direction','left');
  await touch('touchStart',[l,a]);
- await expect(stick).toHaveAttribute('data-direction','left');
- await expect(punch).toHaveAttribute('data-pressed','true');
- // A lost second finger must release only the attack, not the movement.
- await punch.dispatchEvent('lostpointercapture',{pointerId:91,pointerType:'touch'});
- await expect(stick).toHaveAttribute('data-direction','left');
+ await expect(pad).toHaveAttribute('data-direction','left');
  await expect(punch).toHaveAttribute('data-pressed','true');
  await touch('touchEnd');
- await expect(stick).toHaveAttribute('data-direction','');
+ await expect(pad).toHaveAttribute('data-direction','');
  await expect(punch).toHaveAttribute('data-pressed','false');
  await touch('touchStart',[r]);
- await expect(stick).toHaveAttribute('data-direction','right');
+ await expect(pad).toHaveAttribute('data-direction','right');
+ // A second finger pressing left overrides right. Releasing both must not
+ // revive the old horizontal press.
+ await touch('touchStart',[r,l]);
+ await expect(pad).toHaveAttribute('data-direction','left');
  await touch('touchCancel');
- await expect(stick).toHaveAttribute('data-direction','');
- const stickBox=await stick.boundingBox(),mid={id:4,x:Math.round(stickBox.x+stickBox.width/2),y:Math.round(stickBox.y+stickBox.height/2)};
- await touch('touchStart',[mid]);
- await touch('touchMove',[{...mid,x:mid.x-28}]);
- await expect(stick).toHaveAttribute('data-direction','left');
- await touch('touchMove',[{...mid,x:mid.x+28}]);
- await expect(stick).toHaveAttribute('data-direction','right');
+ await expect(pad).toHaveAttribute('data-direction','');
+ const neutral={id:4,x:Math.round((l.x+r.x)/2),y:l.y};
+ await touch('touchStart',[neutral]);
+ await expect(pad).toHaveAttribute('data-direction','');
+ await touch('touchMove',[{...neutral,x:r.x}]);
+ await expect(pad).toHaveAttribute('data-direction','');
  await touch('touchEnd');
- await expect(stick).toHaveAttribute('data-direction','');
  // Force an untrusted pointer, for which setPointerCapture can throw.
- await left.dispatchEvent('pointerdown',{button:0,pointerId:100,pointerType:'touch'});
- await expect(stick).toHaveAttribute('data-direction','left');
+ await left.dispatchEvent('pointerdown',{button:0,pointerId:100,pointerType:'touch',clientX:l.x,clientY:l.y});
+ await expect(pad).toHaveAttribute('data-direction','left');
  await page.locator('body').dispatchEvent('pointerup',{button:0,pointerId:100,pointerType:'touch'});
- await expect(stick).toHaveAttribute('data-direction','');
+ await expect(pad).toHaveAttribute('data-direction','');
  await page.screenshot({path:'test-results/training-touch.png'});
  await page.getByRole('button',{name:'Kampfmenü',exact:true}).click();
  await page.getByRole('button',{name:'KAMPF VERLASSEN',exact:true}).click();
@@ -85,5 +102,5 @@ try {
   }
  }
  if(errors.length)throw Error(errors.join('\n'));
- console.log('Passed: four mobile entry sizes; safe-area arrows; left/right; left+punch multitouch; cancellation; analog slide and release; Ready/Start on four phone sizes (Chromium).');
+ console.log('Passed: four mobile entry sizes; safe-area arrows; left/right; left+punch multitouch; cancellation; actual fighter position with both directions and release; neutral pad gap; symmetric buttons; Ready/Start on four phone sizes (Chromium).');
 }finally{await browser.close();}

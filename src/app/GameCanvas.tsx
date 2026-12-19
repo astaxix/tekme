@@ -26,7 +26,7 @@ export default function GameCanvas(props:Props){
     w.players[0].input={...v.input.current};w.players[1].input=v.mode==='training'?aiInput(w,clock):performance.now()-v.remoteInput.current.time<500?v.remoteInput.current.input:blankInput();step(w,dt);
    }
    if(!v.paused&&v.mode==='online'){sendClock+=dt;if(sendClock>=1/30){sendClock=0;if(v.host)v.network?.send({type:'state',world:w});else v.network?.send({type:'input',input:v.input.current});}}
-   hudClock+=dt;if(hudClock>.08){hudClock=0;v.onHUD({...w,players:[{...w.players[0]},{...w.players[1]}]});}
+   hudClock+=dt;if(hudClock>.08){hudClock=0;if(process.env.NODE_ENV==='development'&&canvas.current){const fighter=w.players[v.mode==='online'&&!v.host?1:0];canvas.current.dataset.fighterX=fighter.x.toFixed(2);canvas.current.dataset.fightPhase=w.phase;}v.onHUD({...w,players:[{...w.players[0]},{...w.players[1]}]});}
    renderer.draw(w,v.paused?0:dt);
   }
   frame=requestAnimationFrame(loop);}
