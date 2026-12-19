@@ -8,36 +8,56 @@ import type {Input} from '@/lib/engine';
 type Props={input:RefObject<Input>;character:number;energy:number;scale:number;opacity:number;disabled:boolean};
 const directions=['left','right','up','down'] as const;
 
-type Direction = typeof directions[number];
-const horizontal=(d:Direction)=>d==='left'||d==='right';
+type AxialDirection=-1|0|1;
+type Gesture={id:number;touch:boolean;x:number;y:number;radius:number;horizontal:AxialDirection;vertical:AxialDirection};
 
-function capture(target: HTMLElement,id:number){try{target.setPointerCapture(id);}catch{}}
+function capture(target:HTMLElement,id:number){try{target.setPointerCapture(id);}catch{}}
 
-function Pad({input,disabled}:{input:RefObject<Input>;disabled:boolean}){
+function axis(value:number,previous:AxialDirection,enter:number,exit:number):AxialDirection{
+ if(value>=enter)return 1;
+ if(value<=-enter)return -1;
+ if(previous===1&&value>exit)return 1;
+ if(previous===-1&&value<-exit)return -1;
+ return 0;
+}
+
+function Joystick({input,disabled}:{input:RefObject<Input>;disabled:boolean}){
  const root=useRef<HTMLDivElement>(null);
- const pointers=useRef(new Map<number,{direction:Direction;touch:boolean}>());
- const keys=useRef(new Set<Direction>());
- const sync=useCallback(()=>{
-  const held=new Set([...Array.from(pointers.current.values(),p=>p.direction),...keys.current]);
-  // Opposite inputs cancel. An overlapping finger is never read as analog drift.
-  const active=directions.filter(d=>held.has(d)&&
-   !(horizontal(d)&&held.has('left')&&held.has('right'))&&
-   !(!horizontal(d)&&held.has('up')&&held.has('down')));
-  for(const d of directions)input.current[d]=active.includes(d);
-  if(root.current)root.current.dataset.direction=active.join(' ');
+ const owner=useRef<Gesture|null>(null);
+ const publish=useCallback((h:AxialDirection,v:AxialDirection)=>{
+  input.current.left=h===-1;input.current.right=h===1;
+  input.current.up=v===-1;input.current.down=v===1;
+  if(root.current)root.current.dataset.direction=directions.filter(d=>input.current[d]).join(' ');
  },[input]);
- const clear=useCallback(()=>{pointers.current.clear();keys.current.clear();sync();},[sync]);
- const release=useCallback((e:{pointerId:number})=>{if(pointers.current.delete(e.pointerId))sync();},[sync]);
- const clearLastTouch=useCallback((e:TouchEvent)=>{
-  // Fallback when Safari cancels/loses pointer capture during a system gesture.
-  if(e.touches.length!==0)return;
-  let changed=false;
-  for(const [id,p] of pointers.current){if(p.touch){pointers.current.delete(id);changed=true;}}
-  if(changed)sync();
- },[sync]);
+ const clear=useCallback(()=>{
+  if(!owner.current)return;
+  owner.current=null;
+  publish(0,0);
+  const el=root.current;
+  if(el){
+   el.dataset.active='false';
+   el.style.removeProperty('--stick-origin-x');el.style.removeProperty('--stick-origin-y');
+   el.style.removeProperty('--stick-x');el.style.removeProperty('--stick-y');
+  }
+ },[publish]);
+ const release=useCallback((e:{pointerId:number})=>{if(owner.current?.id===e.pointerId)clear();},[clear]);
+ const move=useCallback((e:PointerEvent)=>{
+  const held=owner.current,el=root.current;
+  if(!held||!el||e.pointerId!==held.id)return;
+  const dx=e.clientX-held.x,dy=e.clientY-held.y;
+  held.horizontal=axis(dx/held.radius,held.horizontal,.29,.15);
+  held.vertical=axis(dy/held.radius,held.vertical,.42,.25);
+  publish(held.horizontal,held.vertical);
+  const factor=Math.min(1,held.radius/(Math.hypot(dx,dy)||1));
+  el.style.setProperty('--stick-x',`${dx*factor}px`);
+  el.style.setProperty('--stick-y',`${dy*factor}px`);
+ },[publish]);
+ const clearLastTouch=useCallback((e:TouchEvent)=>{if(owner.current?.touch&&!e.touches.length)clear();},[clear]);
  useEffect(()=>{
   window.addEventListener('blur',clear);
   window.addEventListener('pagehide',clear);
+  // Window listeners also receive moves/releases when WebKit denies capture.
+  window.addEventListener('pointermove',move,true);
   window.addEventListener('pointerup',release,true);
   window.addEventListener('pointercancel',release,true);
   window.addEventListener('touchend',clearLastTouch,true);
@@ -47,6 +67,7 @@ function Pad({input,disabled}:{input:RefObject<Input>;disabled:boolean}){
   return()=>{
    window.removeEventListener('blur',clear);
    window.removeEventListener('pagehide',clear);
+   window.removeEventListener('pointermove',move,true);
    window.removeEventListener('pointerup',release,true);
    window.removeEventListener('pointercancel',release,true);
    window.removeEventListener('touchend',clearLastTouch,true);
@@ -54,38 +75,33 @@ function Pad({input,disabled}:{input:RefObject<Input>;disabled:boolean}){
    document.removeEventListener('visibilitychange',onHide);
    clear();
   };
- },[clear,clearLastTouch,release]);
+ },[clear,clearLastTouch,move,release]);
  useEffect(()=>{if(disabled)clear();},[disabled,clear]);
- const start=(e:React.PointerEvent<HTMLButtonElement>,direction:Direction)=>{
-  e.stopPropagation();
-  if(disabled||(e.pointerType==='mouse'&&e.button!==0))return;
-  const rect=e.currentTarget.getBoundingClientRect();
-  // Some mobile browsers retarget a tap in the gap to a nearby button.
-  // Never start movement unless the actual contact is inside that button.
-  if(e.clientX<rect.left||e.clientX>=rect.right||e.clientY<rect.top||e.clientY>=rect.bottom)return;
-  e.preventDefault();
-  // A new horizontal press supersedes the last one: releasing Left must
-  // never resume a stale Right press from another finger.
-  if(horizontal(direction)){
-   for(const [id,p] of pointers.current){if(horizontal(p.direction))pointers.current.delete(id);}
-  }
-  pointers.current.set(e.pointerId,{direction,touch:e.pointerType==='touch'});
-  sync();capture(e.currentTarget,e.pointerId);
+ const start=(e:React.PointerEvent<HTMLDivElement>)=>{
+  if(disabled||owner.current||(e.pointerType==='mouse'&&e.button!==0))return;
+  const el=e.currentTarget,rect=el.getBoundingClientRect();
+  if(rect.width<=0||rect.height<=0||e.clientX<rect.left||e.clientX>=rect.right||e.clientY<rect.top||e.clientY>=rect.bottom)return;
+  e.preventDefault();e.stopPropagation();
+  const diameter=Math.min(rect.width,rect.height),radius=Math.max(26,Math.min(43,diameter*.25));
+  owner.current={id:e.pointerId,touch:e.pointerType==='touch',x:e.clientX,y:e.clientY,radius,horizontal:0,vertical:0};
+  // Every grab starts neutral, even on an edge. Clamp only the artwork so it
+  // stays legible; game direction always measures from the actual contact.
+  const inset=diameter*.37;
+  const clamp=(n:number,max:number)=>Math.max(inset,Math.min(max-inset,n));
+  el.style.setProperty('--stick-origin-x',`${clamp(e.clientX-rect.left,rect.width)}px`);
+  el.style.setProperty('--stick-origin-y',`${clamp(e.clientY-rect.top,rect.height)}px`);
+  el.dataset.active='true';publish(0,0);capture(el,e.pointerId);
  };
- const move=(e:React.PointerEvent<HTMLDivElement>)=>{
-  const held=pointers.current.get(e.pointerId);
-  if(!held)return;
-  const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-move]');
-  if(!target||target.getAttribute('data-move')!==held.direction)release(e);
- };
- const button=(key:Direction,label:string,caption:string,Icon:typeof CaretUp)=><button type="button" className={`pad-button pad-${key}`} data-move={key} aria-label={label} disabled={disabled} onPointerDown={e=>start(e,key)} onKeyDown={e=>{
-  if(e.key===' '||e.key==='Enter'){e.preventDefault();e.stopPropagation();if(!disabled){keys.current.add(key);sync();}}
- }} onKeyUp={e=>{
-  if(e.key===' '||e.key==='Enter'){e.preventDefault();e.stopPropagation();keys.current.delete(key);sync();}
- }} onBlur={()=>{if(keys.current.delete(key))sync();}}><Icon weight="bold"/><span>{caption}</span></button>;
- return <div className="direction-pad" ref={root} aria-label="Bewegungssteuerung" onContextMenu={e=>e.preventDefault()} onPointerMove={move} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}>
-  {button('up','Springen','SPRUNG',CaretUp)}{button('down','Ducken','DUCKEN',CaretDown)}
-  {button('left','Nach links','LINKS',CaretLeft)}{button('right','Nach rechts','RECHTS',CaretRight)}
+ return <div className="fight-joystick" ref={root} role="group" aria-label="Joystick für Bewegung"
+  data-active="false" data-direction="" aria-disabled={disabled}
+  onContextMenu={e=>e.preventDefault()} onPointerDown={start} onLostPointerCapture={release}>
+  <div className="joystick-dial" aria-hidden="true">
+   <div className="joystick-track"/>
+   <CaretUp className="joystick-up" weight="bold"/><CaretRight className="joystick-right" weight="bold"/>
+   <CaretDown className="joystick-down" weight="bold"/><CaretLeft className="joystick-left" weight="bold"/>
+   <div className="joystick-knob"><i/></div>
+  </div>
+  <span className="joystick-caption">ZIEHEN ZUM BEWEGEN <kbd>W A S D</kbd></span>
  </div>;
 }
 
@@ -96,11 +112,12 @@ function ActionButton({input,control,label,className,ready=true,children,style}:
  const release=useCallback((e:{pointerId:number})=>{if(pointers.current.delete(e.pointerId))sync();},[sync]);
  useEffect(()=>{
   window.addEventListener('blur',clear);
+  window.addEventListener('pagehide',clear);
   window.addEventListener('pointerup',release,true);
   window.addEventListener('pointercancel',release,true);
   const onHide=()=>{if(document.hidden)clear();};
   document.addEventListener('visibilitychange',onHide);
-  return()=>{window.removeEventListener('blur',clear);window.removeEventListener('pointerup',release,true);window.removeEventListener('pointercancel',release,true);document.removeEventListener('visibilitychange',onHide);clear();};
+  return()=>{window.removeEventListener('blur',clear);window.removeEventListener('pagehide',clear);window.removeEventListener('pointerup',release,true);window.removeEventListener('pointercancel',release,true);document.removeEventListener('visibilitychange',onHide);clear();};
  },[clear,release]);
  useEffect(()=>{if(!ready)clear();},[ready,clear]);
  return <button ref={button} type="button" aria-label={label} aria-disabled={!ready} data-ready={ready} data-pressed="false" className={className} style={style} onContextMenu={e=>e.preventDefault()} onPointerDown={e=>{
@@ -116,7 +133,7 @@ export default function BattleControls({input,character,energy,scale,opacity,dis
  const fighter=FIGHTERS[character];
  const style={'--controls-scale':scale,'--controls-opacity':opacity} as CSSProperties;
  return <div className="battle-controls" style={style}>
-  <Pad input={input} disabled={disabled}/>
+  <Joystick input={input} disabled={disabled}/>
   <div className="combat-cluster" aria-label="Angriffssteuerung">
    <div className="ability-pair">{[false,true].map(second=>{const cost=50,ready=!disabled&&energy>=cost,name=second?fighter.special2:fighter.special;return <ActionButton key={String(second)} input={input} control={second?'special2':'special'} label={second?'Spezialangriff 2':'Spezialangriff'} ready={ready} className={`ability-control ${ready?'is-ready':''}`} style={{'--charge':`${Math.min(1,energy/cost)*100}%`} as CSSProperties}><span className="ability-number"><Lightning weight="fill"/>{second?'II':'I'}</span><span className="ability-copy"><strong>{name}</strong><small>{ready?'BEREIT':`${cost} PP`}</small></span><kbd>{second?'O':'I'}</kbd></ActionButton>;})}</div>
    <div className="combat-actions">

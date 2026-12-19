@@ -80,3 +80,35 @@ test('Harald: Fußlecker cannot grab an airborne, blocking or distant fighter',(
   advance(w,.35);assert.equal(q.holdUntil,0);assert.equal(q.hp,defense==='guard'?97:100);
  }
 });
+
+test('punch can connect after the first active frame, and one swing only hits once',()=>{
+ const w=fight();w.players[1].x=666;w.players[0].input.punch=true;
+ advance(w,.145);assert.equal(w.players[1].hp,100);
+ w.players[1].x=648;
+ advance(w,.06);const hp=w.players[1].hp;assert.ok(hp<100);
+ w.players[0].input.punch=false;w.players[1].x=648;
+ advance(w,.12);assert.equal(w.players[1].hp,hp);
+});
+test('jump and kick together trigger an airborne whirlwind kick',()=>{
+ const w=fight();w.players[0].input.up=true;w.players[0].input.kick=true;
+ step(w,1/60);
+ assert.equal(w.players[0].action,'airKick');assert.ok(w.players[0].y>0);
+ w.players[0].input=blankInput();
+ advance(w,.21);assert.ok(w.players[1].hp<90);assert.equal(w.effects[0].kind,'airKick');
+});
+test('kick while already airborne uses the same whirlwind, not a second jump',()=>{
+ const w=fight();w.players[0].input.up=true;advance(w,.12);
+ w.players[0].input={...blankInput(),kick:true};
+ step(w,1/60);
+ assert.equal(w.players[0].action,'airKick');assert.ok(w.players[0].vy<590);
+});
+test('down and kick produce a low spin that hits a crouching opponent but not a jumper',()=>{
+ for(const jumping of [false,true]){
+  const w=fight();const q=w.players[1];
+  if(jumping){q.y=90;q.vy=220;}else q.input.down=true;
+  w.players[0].input={...blankInput(),down:true,kick:true};
+  step(w,1/60);assert.equal(w.players[0].action,'spinKick');assert.equal(w.players[0].y,0);
+  advance(w,.24);assert.equal(q.hp<90,!jumping);
+  if(!jumping)assert.equal(w.effects[0].kind,'spinKick');
+ }
+});

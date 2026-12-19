@@ -2,7 +2,7 @@ import {ARENAS,type ArenaId} from './arenas';
 import atlasData from './animation-atlas.json';
 import haraldAtlas from './harald-atlas.json';
 import {FIGHTERS} from './fighters';
-import {FLOOR,WIDTH,type Player,type SkillEffect,type World} from './engine';
+import {FLOOR,WIDTH,STRIKE_TIMING,type Player,type SkillEffect,type World} from './engine';
 
 type Frame={x:number;y:number;w:number;h:number;anchor:number;baseline:number};
 type Sheet={src:string;width:number;height:number;cols:number;rows:number;frames:Frame[];heightRef:number};
@@ -42,6 +42,11 @@ export class BattleRenderer{
   if((p.action==='special'||p.action==='special2')&&p.actionTime>.08&&p.actionTime<.86)return p.character===7?{sheet:'harald-specials',index:p.action==='special2'?1:0}:{sheet:'specials',index:(p.action==='special2'?7:0)+p.character};
   if(p.action==='walk')return{sheet:names[p.character],index:6+(Math.floor(stride/21)%6+6)%6};
   if(p.action==='punch'){const index=p.actionTime<.025?0:p.actionTime<.07?1:p.actionTime<fullExtension.punch?2:p.actionTime<.19?3:p.actionTime<.26?4:5;return{sheet:names[p.character],index:12+index};}
+  if(p.action==='airKick'||p.action==='spinKick'){
+   const t=STRIKE_TIMING[p.action],time=p.actionTime;
+   const index=time<t.active*.48?1:time<t.active?2:time<=t.activeEnd?3:time<t.duration*.87?4:5;
+   return{sheet:names[p.character],index:18+index};
+  }
   if(p.action==='kick'){const index=p.actionTime<.065?0:p.actionTime<.13?1:p.actionTime<fullExtension.kick?2:p.actionTime<.34?3:p.actionTime<.43?4:5;return{sheet:names[p.character],index:18+index};}
   const row=p.action==='crouch'?0:p.action==='block'?1:p.action==='jump'?2:p.action==='hit'||p.action==='ko'?3:-1;
   if(row>=0)return p.character===7?{sheet:'harald-poses',index:row}:{sheet:'poses',index:row*7+p.character};
@@ -56,7 +61,7 @@ export class BattleRenderer{
   c.save();c.translate(x,y);c.rotate(rotation);c.globalAlpha=clamp(alpha,0,1);c.imageSmoothingEnabled=true;c.drawImage(stamp,-size/2,-size/2,size,size);c.restore();}
 
  emit(x:number,y:number,block:boolean,kind:string){
-  this.shake=Math.max(this.shake,block?2:kind==='kick'?6:4);this.freeze=block?0:.036;this.flash=block?0:.07;this.onImpact?.(block,kind==='kick');
+  const kick=kind==='kick'||kind==='airKick'||kind==='spinKick';this.shake=Math.max(this.shake,block?2:kick?6:4);this.freeze=block?0:.036;this.flash=block?0:.07;this.onImpact?.(block,kick);
   for(let i=0;i<(block?8:17);i++){const angle=i*2.39996+this.clock,speed=75+(i%5)*48;this.particles.push({x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed-70,life:.2+(i%4)*.06,max:.4,size:1.5+i%3,warm:!block,dust:false});}
  }
  ground(x:number,size=1){if(this.reduced)return;for(let i=0;i<3;i++)this.particles.push({x:x+(i-1)*15,y:FLOOR-2,vx:(i-1)*30,vy:-12-i*5,life:.28,max:.3,size:5*size,warm:true,dust:true});}
@@ -69,6 +74,16 @@ export class BattleRenderer{
   const grow=p.character===3?1+a.buff*.24:1,buzzed=p.character===2&&a.buff>.20,buzzWobble=buzzed&&!this.reduced&&['walk','idle','special2'].includes(p.action)?Math.sin(this.clock*9+slot)*.047*a.buff:0;
   c.save();c.translate(a.x,FLOOR-a.y);c.scale(p.facing*grow,grow);
   if(buzzWobble)c.rotate(buzzWobble);
+  if(p.action==='airKick'||p.action==='spinKick'){
+   const timing=STRIKE_TIMING[p.action],air=p.action==='airKick';
+   const windEnd=timing.active*.92,phase=clamp(p.actionTime/windEnd,0,1);
+   const turn=this.reduced?1:Math.cos(phase*2*Math.PI);
+   const silhouette=Math.sign(turn||1)*Math.max(.32,Math.abs(turn));
+   const tuck=Math.sin(clamp(p.actionTime/timing.duration,0,1)*Math.PI);
+   c.translate(0,-95);if(!this.reduced)c.rotate((air?(p.actionTime<timing.active?-.12:.34):.43)*tuck);
+   c.scale(silhouette,air?1:1-.34*tuck);
+   c.translate(0,95);
+  }
   if(p.character===7&&p.action==='special2'){
    const pose=p.actionTime<.32?ease(p.actionTime/.32):clamp((1.05-p.actionTime)/.45,0,1);
    c.translate(25*pose,0);c.rotate(.17*pose);c.scale(1,.63+.37*(1-pose));
@@ -86,6 +101,13 @@ export class BattleRenderer{
   if(bigBellyPose)this.sprite(p.character,'cameos',5,342);
   else this.sprite(p.character,buzzed&&buzzSheet&&atlas[buzzSheet]?buzzSheet:frame.sheet,frame.index,342);
   c.restore();
+  if(p.action==='airKick'||p.action==='spinKick'){
+   const air=p.action==='airKick',t=STRIKE_TIMING[p.action],progress=clamp(p.actionTime/t.duration,0,1);
+   c.save();c.translate(a.x+p.facing*(air?63:76),FLOOR-a.y-(air?126:58));c.scale(p.facing,1);
+   const sweep=(progress*.97-.18)*2*Math.PI,opacity=Math.min(1,progress*7,(1-progress)*5);
+   for(let i=0;i<3;i++){c.globalAlpha=opacity*(.52-i*.105);c.strokeStyle=air?['#cafeff','#72dff0','#87a4ff'][i]:['#fff1c0','#ffc679','#f9815c'][i];c.lineWidth=5-i;c.beginPath();c.ellipse(0,i*8,air?100+i*9:114+i*10,air?68+i*4:20+i*4,air?-.18:-.06,sweep-i*.12,sweep+1.68-i*.1);c.stroke();}
+   c.restore();
+  }
   if(p.action==='walk'&&Math.floor(a.stride/63)!==Math.floor(previousStride/63))this.ground(a.x-(a.x-oldX>0?25:-25),.65);
   if(p.buff>0){c.save();c.translate(a.x,FLOOR+4);c.scale(1,.17);c.strokeStyle=`rgba(255,201,133,${.35*a.buff})`;c.lineWidth=3;c.beginPath();c.arc(0,0,100*grow,0,Math.PI*2);c.stroke();c.restore();}
   if(p.poison>0||p.haze>0){const row=p.poison>0?3:2;this.vfx(row,(this.clock*.6+slot*.3)%1,a.x,FLOOR-140-a.y,230,.38);}
@@ -181,7 +203,9 @@ export class BattleRenderer{
   world.players.forEach((p,i)=>this.actor(p,i,drawDt));
   world.players.forEach((p,i)=>{if((p.action==='special'||p.action==='special2')&&!p.hit&&p.actionTime<.3){const fighter=FIGHTERS[p.character],kind=p.action==='special'?fighter.skill1:fighter.skill2;if(kind==='influencer'||kind==='michael'||kind==='lovers'){const q=world.players[1-i];this.crew(kind,this.actors[i]?.x??p.x,this.actors[1-i]?.x??q.x,p.facing,p.actionTime);}}});
   for(const e of world.skills){if(e.cue!==undefined&&!this.seenSpecials.has(e.cue)){if(this.seenSpecials.size>128)this.seenSpecials.clear();this.seenSpecials.add(e.cue);this.onSpecial?.(e.kind);}this.skill(e,world);}
-  for(const e of world.effects){const id=e.id??Math.floor(world.tick/15)*2;if(!this.seen.has(id)){this.seen.add(id);this.emit(e.x,e.y,e.block,e.kind||'punch');if(this.seen.size>512)this.seen.clear();}const t=clamp(1-e.t/.22,0,1);this.vfx(e.kind==='kick'?1:0,t,e.x,e.y,e.block?100:180,e.block?.55:1);}
+  for(const e of world.effects){const id=e.id??Math.floor(world.tick/15)*2;if(!this.seen.has(id)){this.seen.add(id);this.emit(e.x,e.y,e.block,e.kind||'punch');if(this.seen.size>512)this.seen.clear();}const t=clamp(1-e.t/.22,0,1);this.vfx(['kick','airKick','spinKick'].includes(e.kind)?1:0,t,e.x,e.y,e.block?100:180,e.block?.55:1);
+   if(e.block||e.damage){c.save();c.globalAlpha=(1-t)*.94;c.textAlign='center';c.fillStyle=e.block?'#f7e5cd':'#fff3d4';c.shadowColor='#531b19';c.shadowBlur=6;c.font='700 18px Tekme, sans-serif';c.fillText(e.block?'BLOCK':'−'+e.damage,e.x,e.y-27-(this.reduced?0:t*26));c.restore();}
+}
   this.particles=this.particles.filter(p=>{p.life-=dt;if(p.life<=0)return false;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.dust?-8:440;p.vx*=Math.exp(-dt*2);c.save();c.globalAlpha=clamp(p.life/p.max,0,1)*(p.dust?.12:1);c.fillStyle=p.warm?'#ffcf9c':'#d1eaf2';if(p.dust){c.beginPath();c.ellipse(p.x,p.y,p.size*(2-p.life/p.max),p.size*.45,0,0,Math.PI*2);c.fill();}else{c.translate(p.x,p.y);c.rotate(Math.atan2(p.vy,p.vx));c.fillRect(-p.size*2,0,p.size*4,1.3);}c.restore();return true;}).slice(-200);
   c.restore();c.imageSmoothingEnabled=true;c.drawImage(this.vignette,0,0,this.w,this.h);
   const active=world.skills.at(-1);if(active){const p=1-active.t/active.duration;if(p<.74){const name=FIGHTERS[world.players[active.owner].character],label=active.kind===name.skill1?name.special:name.special2;c.save();c.globalAlpha=clamp(p*10,0,1)*clamp((.74-p)*9,0,1);c.textAlign='center';c.shadowColor='#100a14';c.shadowBlur=9;c.fillStyle='#ffe2c4';c.font=`700 ${clamp(this.h*.026,10,18)}px Tekme, sans-serif`;c.fillText(label,this.w/2,this.h*.26);c.restore();}}

@@ -1,14 +1,21 @@
 import {FIGHTERS} from './fighters';
 export type Input={left:boolean;right:boolean;up:boolean;down:boolean;punch:boolean;kick:boolean;block:boolean;special:boolean;special2:boolean};
 export const blankInput=():Input=>({left:false,right:false,up:false,down:false,punch:false,kick:false,block:false,special:false,special2:false});
-export type Action='idle'|'walk'|'jump'|'crouch'|'punch'|'kick'|'special'|'special2'|'block'|'hit'|'ko';
+export type Action='idle'|'walk'|'jump'|'crouch'|'punch'|'kick'|'airKick'|'spinKick'|'special'|'special2'|'block'|'hit'|'ko';
 export type Player={character:number;x:number;y:number;vx:number;vy:number;hp:number;energy:number;wins:number;action:Action;actionTime:number;cooldown:number;facing:number;hit:boolean;combo:number;lastHit:number;input:Input;poison:number;hacked:number;stun:number;holdUntil:number;haze:number;buff:number;tempHp:number};
 export type SkillEffect={kind:string;owner:number;target:number;sourceX:number;targetX:number;t:number;duration:number;locked?:boolean;cue?:number};
-export type World={players:[Player,Player];time:number;round:number;phase:'intro'|'fight'|'roundover'|'over';phaseTime:number;winner:number;tick:number;effects:{id:number;kind:string;x:number;y:number;t:number;block:boolean}[];skills:SkillEffect[]};
+export type World={players:[Player,Player];time:number;round:number;phase:'intro'|'fight'|'roundover'|'over';phaseTime:number;winner:number;tick:number;effects:{id:number;kind:string;x:number;y:number;t:number;block:boolean;damage?:number}[];skills:SkillEffect[]};
 export const WIDTH=1280,HEIGHT=720,FLOOR=588;
 const makePlayer=(c:number,x:number,facing:number):Player=>({character:c,x,y:0,vx:0,vy:0,hp:100,energy:0,wins:0,action:'idle',actionTime:0,cooldown:0,facing,hit:false,combo:0,lastHit:-10,input:blankInput(),poison:0,hacked:0,stun:0,holdUntil:0,haze:0,buff:0,tempHp:0});
 export function createWorld(a:number,b:number):World{return{players:[makePlayer(a,420,1),makePlayer(b,860,-1)],time:0,round:1,phase:'intro',phaseTime:2.4,winner:-1,tick:0,effects:[],skills:[]};}
-const attacks={punch:{duration:.3,active:.12,damage:7,cooldown:.34},kick:{duration:.48,active:.23,damage:11,cooldown:.54},special:{duration:1.05,active:.3,damage:10,cooldown:1.2},special2:{duration:1.05,active:.3,damage:10,cooldown:1.2}};
+type Strike='punch'|'kick'|'airKick'|'spinKick';
+export const STRIKE_TIMING={
+ punch:{duration:.30,active:.12,activeEnd:.19,damage:7,cooldown:.34},
+ kick:{duration:.48,active:.23,activeEnd:.34,damage:11,cooldown:.54},
+ airKick:{duration:.54,active:.18,activeEnd:.34,damage:13,cooldown:.65},
+ spinKick:{duration:.54,active:.20,activeEnd:.36,damage:12,cooldown:.62},
+} as const;
+const attacks={...STRIKE_TIMING,special:{duration:1.05,active:.3,cooldown:1.2},special2:{duration:1.05,active:.3,cooldown:1.2}};
 export const SKILL_COST=[50,50] as const;
 // World-space distance from the fighter's planted anchor through the visible
 // contact pose, plus a small allowance for the opposing torso.
@@ -82,27 +89,33 @@ export function step(w:World,dt:number){
   if(p.action==='hit'&&p.actionTime<.26){p.vx=0;continue;}
   const attack=attacks[p.action as keyof typeof attacks];
   if(attack&&p.actionTime<attack.duration){
-   if(!p.hit&&p.actionTime>=attack.active){p.hit=true;
-    if(p.action==='special'||p.action==='special2'){skill(w,slot,p.action==='special2');continue;}
-    const kind=p.action as 'punch'|'kick';
-    const forward=(q.x-p.x)*p.facing,reach=CONTACT_REACH[kind][p.character];
-    const duck=q.action==='crouch'&&kind==='punch';
-    const heightDiff=Math.abs(p.y-q.y);
-    if(forward>0&&forward<=reach&&heightDiff<(kind==='punch'?72:94)&&!duck&&q.action!=='ko'){
+   if(!p.hit&&p.actionTime>=attack.active){
+    if(p.action==='special'||p.action==='special2'){p.hit=true;skill(w,slot,p.action==='special2');continue;}
+    const kind=p.action as Strike,timing=STRIKE_TIMING[kind];
+    const punch=kind==='punch',air=kind==='airKick',spin=kind==='spinKick';
+    const forward=(q.x-p.x)*p.facing;
+    const reach=CONTACT_REACH[punch?'punch':'kick'][p.character]+(air?18:spin?14:4);
+    const height=air?p.y>18&&p.y-q.y<=146&&q.y-p.y<70:spin?p.y<12&&q.y<62:Math.abs(p.y-q.y)<(punch?88:109);
+    const duck=q.action==='crouch'&&punch;
+    if(p.actionTime<=timing.activeEnd+1e-8&&forward>0&&forward<=reach&&height&&!duck&&q.action!=='ko'&&q.hp>0){
+     // Scan the visible contact window. A whiff on the first frame does not
+     // consume the hit, but confirmed contact can only damage once per strike.
+     p.hit=true;
      const blocked=q.action==='block'&&q.y===0;
-     hurt(q,attack.damage*f.damage*(p.buff>0?1.4:1)*(blocked?.13:1));p.energy=Math.min(100,p.energy+(blocked?6:p.action==='kick'?16:12));
+     const healthBefore=q.hp+q.tempHp;
+     hurt(q,timing.damage*f.damage*(p.buff>0?1.4:1)*(blocked?.13:1));p.energy=Math.min(100,p.energy+(blocked?6:punch?12:16));
      const contactX=p.x+p.facing*Math.max(55,forward-(blocked?24:28));
-     const contactY=FLOOR-(kind==='punch'?203:171)-(p.y+q.y)/2+(q.action==='crouch'?42:0);
+     const contactY=FLOOR-(spin?68:punch?203:air?135:171)-(air?q.y:(p.y+q.y)/2)+(q.action==='crouch'&&!spin?42:0);
      if(q.holdUntil<=w.time)q.x=Math.max(STAGE_MIN,Math.min(STAGE_MAX,q.x+p.facing*(blocked?12:37)));if(!blocked){q.vx=0;q.action='hit';q.actionTime=0;p.combo++;p.lastHit=0;}
-     w.effects.push({id:w.tick*2+slot,kind,x:contactX,y:contactY,t:.22,block:blocked});
+     w.effects.push({id:w.tick*2+slot,kind,x:contactX,y:contactY,t:.22,block:blocked,damage:Math.ceil(healthBefore-q.hp-q.tempHp)});
     }
    }
    continue;
   }
   const input=p.input;
   if(p.cooldown<=0&&!input.block){let type:keyof typeof attacks|undefined;
-   if(input.special2&&p.energy>=SKILL_COST[1])type='special2';else if(input.special&&p.energy>=SKILL_COST[0])type='special';else if(input.kick)type='kick';else if(input.punch)type='punch';
-   if(type){p.vx=0;p.action=type;p.actionTime=0;p.hit=false;p.cooldown=Math.max(attacks[type].duration,attacks[type].cooldown/f.speedFactor);if(type==='special')p.energy-=SKILL_COST[0];if(type==='special2')p.energy-=SKILL_COST[1];continue;}
+   if(input.special2&&p.energy>=SKILL_COST[1])type='special2';else if(input.special&&p.energy>=SKILL_COST[0])type='special';else if(input.kick)type=p.y>0||input.up?'airKick':input.down?'spinKick':'kick';else if(input.punch)type='punch';
+   if(type){if(type==='airKick'&&p.y===0){p.vy=590;p.y=1;}p.vx=0;p.action=type;p.actionTime=0;p.hit=false;p.cooldown=Math.max(attacks[type].duration,attacks[type].cooldown/f.speedFactor);if(type==='special')p.energy-=SKILL_COST[0];if(type==='special2')p.energy-=SKILL_COST[1];continue;}
   }
   if(input.block&&p.y===0){p.vx=0;p.action='block';continue;}
   if(input.up&&p.y===0){p.vy=590;p.y=1;}
@@ -121,5 +134,5 @@ export function step(w:World,dt:number){
  }
  if(w.players.some(p=>p.hp<=0)){const[a,b]=w.players;const winner=a.hp===b.hp?-1:a.hp>b.hp?0:1;w.winner=winner;if(winner===0||winner===1)w.players[winner].wins++;else{a.wins++;b.wins++;}if(a.hp<=0)a.action='ko';if(b.hp<=0)b.action='ko';w.phase=a.wins>=3||b.wins>=3?'over':'roundover';w.phaseTime=3;}
 }
-export function aiInput(w:World,clock:number):Input{const p=w.players[1],q=w.players[0],distance=Math.abs(p.x-q.x),i=blankInput(),cycle=Math.floor(clock*3.1)%11;if(distance>CONTACT_REACH.kick[p.character]-9){i.left=q.x<p.x;i.right=q.x>p.x;}else{i.block=(q.action==='punch'||q.action==='kick')&&cycle<4;i.punch=cycle===4||cycle===8;i.kick=cycle===6;i.special=p.energy>=50&&cycle===9;i.special2=p.energy>=50&&cycle===7;i.up=cycle===10&&q.action==='kick';}return i;}
+export function aiInput(w:World,clock:number):Input{const p=w.players[1],q=w.players[0],distance=Math.abs(p.x-q.x),i=blankInput(),cycle=Math.floor(clock*3.1)%11;if(distance>CONTACT_REACH.kick[p.character]-9){i.left=q.x<p.x;i.right=q.x>p.x;}else{i.block=(q.action==='punch'||q.action==='kick'||q.action==='airKick'||q.action==='spinKick')&&cycle<4;i.punch=cycle===4||cycle===8;i.kick=cycle===6;i.special=p.energy>=50&&cycle===9;i.special2=p.energy>=50&&cycle===7;i.up=cycle===10&&q.action==='kick';}return i;}
 export function sanitizeInput(value:unknown):Input{const input=blankInput();if(value&&typeof value==='object')for(const key of Object.keys(input)as(keyof Input)[])input[key]=(value as Record<string,unknown>)[key]===true;return input;}
