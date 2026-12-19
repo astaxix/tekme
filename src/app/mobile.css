@@ -19,7 +19,7 @@
 .launch-art{position:fixed;inset:0;z-index:-1;pointer-events:none;background:
  linear-gradient(90deg,rgba(17,9,19,.98),rgba(17,9,19,.6) 40%,rgba(17,9,19,.26) 70%,rgba(17,9,19,.72)),
  linear-gradient(0deg,#130b17 1%,transparent 42%,#130b1760 78%,#130b17cf),
- url('/arena.png') center 53%/cover no-repeat;}
+ url('/arena-wohnzimmer.webp') center 53%/cover no-repeat;}
 .launch-header,.launch-footer,.launch-body{width:min(1120px,100%);margin-inline:auto;}
 .launch-header,.launch-footer{display:flex;justify-content:space-between;align-items:center;gap:14px;}
 .launch-header{min-height:44px;padding-bottom:12px;border-bottom:1px solid #ffd1ab4a;}
@@ -49,7 +49,7 @@
 .launch-footer>span:last-child{text-align:right;}
 @media (orientation:portrait) and (max-width:800px){
  .launch-screen{padding:calc(var(--safe-top) + 15px) max(21px,calc(var(--safe-right) + 15px)) calc(var(--safe-bottom) + 12px) max(21px,calc(var(--safe-left) + 15px));}
- .launch-art{background:linear-gradient(0deg,#130b17 10%,#130b17dd 34%,#130b1745 71%,#130b17dc),url('/arena.png') 58% center/cover no-repeat;}
+ .launch-art{background:linear-gradient(0deg,#130b17 10%,#130b17dd 34%,#130b1745 71%,#130b17dc),url('/arena-wohnzimmer.webp') 58% center/cover no-repeat;}
  .launch-body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-content:center;gap:clamp(18px,4vh,48px);padding:clamp(19px,5vh,58px) 0;}
  .launch-copy h1{font-size:clamp(49px,15vw,108px);}
  .launch-copy p{margin-top:16px;}
@@ -83,3 +83,14 @@
  .play-actions .play-online small{color:#4f2636;font-weight:700;}
  .roster .fighter-card.selected{border-color:#ffb08b;box-shadow:inset 0 0 0 1px #ffb08b55;}
 }
+
+/* Only the home fighter picker uses this equal-height atlas. Never scale the
+   actual combat frames or use the legacy per-sheet menu offsets here. */
+.home-main .sprite.menu-sprite,.roster-section .sprite.menu-sprite{
+ background-image:url('/animation/menu-fighters.webp');
+ background-size:800% 100%;
+ background-repeat:no-repeat;
+ aspect-ratio:180/256;
+}
+.home-main .featured-sprite.menu-sprite{width:auto;object-fit:contain}
+.roster-section .fighter-card>.menu-sprite{width:auto}

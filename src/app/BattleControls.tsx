@@ -101,7 +101,6 @@ function Joystick({input,disabled}:{input:RefObject<Input>;disabled:boolean}){
    <CaretDown className="joystick-down" weight="bold"/><CaretLeft className="joystick-left" weight="bold"/>
    <div className="joystick-knob"><i/></div>
   </div>
-  <span className="joystick-caption">ZIEHEN ZUM BEWEGEN <kbd>W A S D</kbd></span>
  </div>;
 }
 

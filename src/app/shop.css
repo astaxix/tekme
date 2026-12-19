@@ -1,0 +1,16 @@
+.shop-panel{display:grid;gap:12px}
+.shop-panel>.eyebrow{margin-bottom:0}
+.shop-wallet,.shop-empty{
+ display:flex;align-items:center;gap:14px;padding:13px;border:1px solid #fff2;border-radius:12px;background:#1f1822;
+}
+.shop-wallet{background:linear-gradient(103deg,#5b3226,#22181f 80%);border-color:#f5ae7860}
+.shop-wallet-icon{width:42px;height:42px;display:grid;place-items:center;flex:none;border:1px solid #ffc99870;border-radius:11px;color:#ffd3a0;background:#fca55720}
+.shop-wallet-icon svg,.shop-empty>svg{width:26px;height:26px;flex-shrink:0;color:#ffbe8e}
+.shop-wallet small{display:block;color:#ffceab;font-size:9px;font-weight:800;letter-spacing:1.4px;margin-bottom:4px}
+.shop-wallet strong{font-size:clamp(16px,4vw,25px);color:#fff1df;line-height:1.15}
+.shop-empty h3{font-size:14px}
+.shop-empty p{font-size:12px;color:#d0bab3;margin-top:3px}
+.shop-login{width:100%;min-height:44px}
+@media (orientation:landscape) and (max-height:430px){
+ .shop-panel{gap:8px}.shop-panel .shop-wallet,.shop-empty{padding:9px}.shop-wallet-icon{width:35px;height:35px}
+}

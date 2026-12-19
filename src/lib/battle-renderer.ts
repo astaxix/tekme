@@ -1,4 +1,4 @@
-import {ARENAS,type ArenaId} from './arenas';
+import {ARENAS,DEFAULT_ARENA,type ArenaId} from './arenas';
 import atlasData from './animation-atlas.json';
 import haraldAtlas from './harald-atlas.json';
 import {FIGHTERS} from './fighters';
@@ -23,7 +23,7 @@ export class BattleRenderer{
  bg:HTMLImageElement;ready:Promise<unknown>;reduced:boolean;vignette:HTMLCanvasElement;effectFrames=new Map<number,HTMLCanvasElement>();seenSpecials=new Set<number>();
  onImpact:((block:boolean,kick:boolean)=>void)|undefined;
  onSpecial:((kind:string)=>void)|undefined;
- constructor(public canvas:HTMLCanvasElement,characters:[number,number],arena:ArenaId='bridge'){
+ constructor(public canvas:HTMLCanvasElement,characters:[number,number],arena:ArenaId=DEFAULT_ARENA){
   this.bg=load(ARENAS[arena].asset);
   this.ctx=canvas.getContext('2d',{alpha:false})!;this.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const needed=new Set(characters);if(needed.has(5))needed.add(2);
