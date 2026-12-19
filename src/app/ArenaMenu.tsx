@@ -1,13 +1,12 @@
 'use client';
 import {useEffect,useRef} from 'react';
-import {ArrowRight,Check,Coins,GameController,Lightning,Medal,ClockCounterClockwise,Storefront,Users} from '@phosphor-icons/react';
+import {ArrowRight,Check,GameController,Lightning,Users} from '@phosphor-icons/react';
 import {FIGHTERS} from '@/lib/fighters';
 import {fighterGuide} from '@/lib/fighter-guide';
 import {SKILL_COST} from '@/lib/engine';
 import './arena-menu.css';
 
-type Progress={xp:number;coins:number};
-export function ArenaMenu({profile,friends,online,training,level,crew,history,shop}:{profile:Progress|null;friends:number|null;online:()=>void;training:()=>void;level:()=>void;crew:()=>void;history:()=>void;shop:()=>void}){
+export function ArenaMenu({online,training}:{online:()=>void;training:()=>void}){
  return <section className="command-menu" aria-labelledby="command-title">
   <div className="command-hero">
    <div><p className="menu-kicker"><i/> TEKME ARCADE <b>01 / 02</b></p><h1 id="command-title">BEREIT FÜRS<br/><em>DUELL?</em></h1><p className="command-subtitle">Spiel gegen einen Freund oder übe erst mal gegen die KI.</p></div>
@@ -15,12 +14,6 @@ export function ArenaMenu({profile,friends,online,training,level,crew,history,sh
     <button className="command-cta" onClick={online}><Users weight="bold"/><span><strong>Mit Freund spielen</strong><small>Privates Duell · 1 gegen 1</small></span><ArrowRight/></button>
     <button className="command-train" onClick={training}><GameController weight="duotone"/><span><strong>Erst mal trainieren</strong><small>Allein gegen die KI</small></span><ArrowRight/></button>
    </div>
-  </div>
-  <div className="command-hub" role="region" aria-label="Dein Profil">
-   <button onClick={level}><Medal weight="duotone"/><span><strong>Mein Level</strong><small>{profile?`Level ${Math.floor(profile.xp/250)+1} · ${profile.xp} XP`:'Fortschritt mit Account'}</small></span><ArrowRight className="hub-arrow"/></button>
-   <button onClick={crew}><Users weight="duotone"/><span><strong>Freunde</strong><small>{profile?(friends===null?'Freundesliste ansehen':`${friends} ${friends===1?'Freund':'Freunde'}`):'Hinzufügen & einladen'}</small></span><ArrowRight className="hub-arrow"/></button>
-   <button onClick={history}><ClockCounterClockwise weight="duotone"/><span><strong>Meine Kämpfe</strong><small>Dein Online-Verlauf</small></span><ArrowRight className="hub-arrow"/></button>
-   <button onClick={shop}><Storefront weight="duotone"/><span><strong>Shop</strong><small>{profile?<><Coins/> {profile.coins} Münzen</>:'Münzen & Shop'}</small></span><ArrowRight className="hub-arrow"/></button>
   </div>
  </section>;
 }

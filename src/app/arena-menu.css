@@ -172,3 +172,29 @@
  .app .arena-nav>nav>button.active::after{bottom:0}
  .dossier-sheet{scroll-margin:106px 0 12px}
 }
+
+/* Lobby utilities: the start screen keeps only its two play actions. */
+.arena-nav .nav-friends{position:relative;flex:0 0 44px;width:44px;height:44px;color:var(--menu-cream)}
+.arena-nav .nav-friends svg{width:24px;height:24px}
+.arena-nav .nav-friends[aria-expanded=true]{color:#ffc495}
+.arena-nav .friend-count{position:absolute;top:3px;right:2px;min-width:16px;padding:2px 3px;border-radius:20px;background:#ffc495;color:#251615;font-size:9px;font-weight:900;line-height:12px}
+.arena-nav .nav-level{display:flex;align-items:center;justify-content:center;flex:none;gap:7px;min-width:64px;height:44px;padding:0 8px;border:1px solid #ffc69b44;border-radius:6px;background:#271c26ed;color:#fff0df;line-height:1;text-align:left}
+.arena-nav .nav-level>svg{width:20px;height:20px;color:#ffc495}
+.arena-nav .nav-level>span{display:grid;gap:3px}
+.arena-nav .nav-level small{font-size:8px;letter-spacing:.09em;text-transform:uppercase;color:#ffd2b5}
+.arena-nav .nav-level strong{font-size:14px}
+.arena-nav .nav-level:hover{border-color:#ffc69b9c}
+.arena-nav .nav-level:focus-visible,.arena-nav .nav-friends:focus-visible{outline:2px solid #ffc495;outline-offset:2px}
+@media (orientation:portrait) and (max-width:900px){
+ .app .arena-nav>nav{gap:clamp(10px,4vw,21px)}
+ .app .arena-nav .arena-nav-actions{gap:2px}
+}
+@media (max-width:375px){
+ .app .arena-nav .logo{font-size:23px}
+ .app .arena-nav .arena-nav-actions>.icon-button:not(.nav-friends){width:34px}
+ .app .arena-nav .nav-level{min-width:53px;padding:0 5px;gap:4px}
+ .app .arena-nav .nav-level>svg{width:16px}
+}
+@media (orientation:landscape) and (max-width:720px){
+ .arena-nav .fullscreen-btn{display:none}
+}

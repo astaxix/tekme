@@ -38,14 +38,6 @@ export async function socialAction(payload:Record<string,string>){
  return data as {message?:string};
 }
 type TrackProfile={xp:number;coins:number};
-export function ProfileQuickActions({snapshot,active,onLevel,onFriends,onShop}:{snapshot:SocialSnapshot|null;active:string|null;onLevel:()=>void;onFriends:()=>void;onShop:()=>void}){
- const requests=snapshot?.friends.filter(f=>!f.accepted&&!f.outgoing).length??0;
- return <>
-  <button type="button" className={active==='level'?'active':undefined} aria-label="Mein Level" onClick={onLevel}>MEIN LEVEL</button>
-  <button type="button" className={active==='friends'?'active':undefined} aria-label="Freunde" onClick={onFriends}>FREUNDE{requests>0&&<span aria-label={`${requests} neue Anfragen`}>{requests}</span>}</button>
-  <button type="button" className={active==='shop'?'active':undefined} aria-label="Shop" onClick={onShop}>SHOP</button>
- </>;
-}
 export function GuestSocialHint({kind,onSignIn}:{kind:'level'|'friends'|'duel';onSignIn:()=>void}){
  return <div className="social-guest-hint"><div>
   <strong>{kind==='level'?'Dein Fortschritt braucht einen Account.':'Freunde hinzufügen und direkt einladen'}</strong>
@@ -61,8 +53,8 @@ export function ProgressPanel({profile}:{profile:TrackProfile}){
   <p>Online-Sieg: <strong>+100 XP · +40 Münzen</strong>. Training bringt keine XP.</p>
  </section>;
 }
-type PanelProps={snapshot:SocialSnapshot|null;refresh:()=>Promise<void>;issue?:string;invite?:(friend:Buddy)=>void;inviting?:boolean};
-export function SocialPanel({snapshot,refresh,issue,invite,inviting}:PanelProps){
+type PanelProps={snapshot:SocialSnapshot|null;refresh:()=>Promise<void>;issue?:string;invite?:(friend:Buddy)=>void;inviting?:boolean;drawer?:boolean};
+export function SocialPanel({snapshot,refresh,issue,invite,inviting,drawer}:PanelProps){
  const [lookup,setLookup]=useState(''),[feedback,setFeedback]=useState(''),[working,setWorking]=useState(false),[copied,setCopied]=useState(false);
  const act=async(payload:Record<string,string>)=>{
   setWorking(true);setFeedback('');
@@ -73,10 +65,7 @@ export function SocialPanel({snapshot,refresh,issue,invite,inviting}:PanelProps)
   }catch(error){setFeedback(error instanceof Error?error.message:'Bitte versuche es erneut.');}
   finally{setWorking(false);}
  };
- return <section className="social-panel" aria-label="Deine Freunde">
-  <div className="social-heading"><Users size={24} weight="duotone"/><div><h3>Freunde hinzufügen</h3><span>Nach exaktem Spielernamen oder Freundescode</span></div></div>
-  {!snapshot&&!issue&&<p className="social-empty" role="status">Freundescode und Freundesliste werden geladen …</p>}
-  {issue&&<div className="social-share"><p className="social-feedback" role="status">{issue}</p><button type="button" className="secondary" onClick={()=>void refresh()}>Neu laden</button></div>}
+ const addForm=<>  {!drawer&&<div className="social-heading"><Users size={24} weight="duotone"/><div><h3>Freunde hinzufügen</h3><span>Nach exaktem Spielernamen oder Freundescode</span></div></div>}
   {snapshot&&<div className="social-share"><span>DEIN FREUNDESCODE <strong>{snapshot.friendCode}</strong></span><button type="button" className="secondary" aria-label="Freundescode kopieren" onClick={async()=>{try{await navigator.clipboard.writeText(snapshot.friendCode);setCopied(true);}catch{setFeedback('Der Code steht oben und kann manuell kopiert werden.');}}}>{copied?<Check/>:<Copy/>}</button></div>}
   <form className="social-add" onSubmit={e=>{e.preventDefault();if(!working&&lookup.trim())void act({action:'friend-request',lookup});}}>
    <label className="social-sr" htmlFor={invite?'fight-friend-lookup':'account-friend-lookup'}>Spielername oder Freundescode</label>
@@ -84,12 +73,19 @@ export function SocialPanel({snapshot,refresh,issue,invite,inviting}:PanelProps)
    <button type="submit" className="secondary" disabled={working||!lookup.trim()}><UserPlus/> Hinzufügen</button>
   </form>
   {feedback&&<p className="social-feedback" role="status">{feedback}</p>}
+</>;
+ return <section className="social-panel" aria-label="Deine Freunde">
+  {!snapshot&&!issue&&<p className="social-empty" role="status">Freundesliste wird geladen …</p>}
+  {issue&&<div className="social-share"><p className="social-feedback" role="status">{issue}</p><button type="button" className="secondary" onClick={()=>void refresh()}>Neu laden</button></div>}
+  {drawer&&snapshot&&<div className="crew-list-title"><span>Freundesliste</span><strong>{snapshot.friends.filter(friend=>friend.accepted).length}</strong></div>}
+  {!drawer&&addForm}
   {snapshot?.friends.length===0&&<p className="social-empty">Noch keine Freunde. Füge jemanden hinzu, um Duelle zu starten.</p>}
   {!!snapshot?.friends.length&&<ul className="social-friends">{snapshot.friends.map(friend=><li key={friend.id}>
    <span><strong>{friend.username}</strong><small>{friend.accepted?'Freund':friend.outgoing?'Anfrage gesendet':'Möchte dich hinzufügen'}</small></span>
    {friend.accepted?invite&&<button type="button" className="secondary" disabled={inviting} onClick={()=>invite(friend)}><Lightning weight="fill"/> Einladen</button>:
     !friend.outgoing&&<div className="social-small-actions"><button type="button" className="secondary" aria-label={`Freundesanfrage von ${friend.username} annehmen`} disabled={working} onClick={()=>act({action:'friend-accept',id:friend.id})}><Check/></button><button type="button" className="secondary" aria-label={`Freundesanfrage von ${friend.username} ablehnen`} disabled={working} onClick={()=>act({action:'friend-decline',id:friend.id})}><X/></button></div>}
   </li>)}</ul>}
+  {drawer&&<details className="crew-add"><summary><UserPlus size={19}/> Freund hinzufügen</summary><div>{addForm}</div></details>}
  </section>;
 }
 export function DuelInvitePopup({invite,accept,decline,busy,playingOnline}:{invite:DuelInvite;accept:()=>void;decline:()=>void;busy:boolean;playingOnline:boolean}){

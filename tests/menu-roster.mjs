@@ -11,20 +11,33 @@ try{
   await page.getByRole('button',{name:/als gast spielen/i}).click();
   await expect(page.getByRole('heading',{name:/bereit fürs duell/i})).toBeVisible();
   await expect(page.getByRole('button',{name:/mit freund spielen/i})).toBeVisible();
-  for(const [name,dialog] of [['Mein Level','Mein Level'],['Freunde','Deine Freunde'],['Meine Kämpfe','Meine Kämpfe'],['Shop','Shop']]){
-   const btn=page.getByRole('region',{name:'Dein Profil'}).getByRole('button',{name:new RegExp(name,'i')});
-   await expect(btn).toBeVisible();await btn.click();await expect(page.getByRole('dialog',{name:dialog})).toBeVisible();
-   await page.getByRole('button',{name:'Schließen',exact:true}).click();
-  }
+  const nav=page.getByRole('navigation',{name:'Hauptnavigation'});
+  const friends=page.getByRole('button',{name:'Freunde',exact:true});
+  const level=page.getByRole('button',{name:/Profil öffnen · Level 1/i});
+  const shop=nav.getByRole('button',{name:'Shop',exact:true});
+  await expect(page.locator('.command-hub')).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Meine Kämpfe',exact:true})).toHaveCount(0);
   await expect(page.getByRole('button',{name:'DENO auswählen'})).toHaveCount(0);
-  const cards=page.getByRole('region',{name:'Dein Profil'}).getByRole('button');
-  await expect(cards).toHaveCount(4);
-  const oldNav=page.getByRole('navigation',{name:'Hauptnavigation'});
-  await expect(oldNav.getByRole('button',{name:'Meine Kämpfe'})).toHaveCount(0);
+  expect(await nav.locator('button').allTextContents()).toEqual(['Start','Kämpfer','Shop','So spielst du']);
+  const friendsRect=await friends.boundingBox(),levelRect=await level.boundingBox();
+  expect(friendsRect.x+friendsRect.width<=levelRect.x&&friendsRect.height===44).toBe(true);
+  await friends.click();
+  const drawer=page.getByRole('dialog',{name:'Deine Freunde'});
+  await expect(drawer.getByRole('button',{name:'Anmelden'})).toBeVisible();
+  expect((await drawer.boundingBox()).x>0).toBe(true);
+  expect((await drawer.boundingBox()).height).toBe(height);
+  await expect(drawer.getByRole('button',{name:'Schließen',exact:true})).toBeFocused();
+  if(width===390)await page.screenshot({path:'/tmp/tekme-friends-guest.png'});
+  await page.keyboard.press('Escape');
+  await expect(drawer).toHaveCount(0);
+  await expect(friends).toBeFocused();
+  await level.click();await expect(page.getByRole('dialog',{name:'Dein Profil'})).toBeVisible();
+  await page.getByRole('button',{name:'Schließen',exact:true}).click();
+  await shop.click();await expect(page.getByRole('dialog',{name:'Shop'})).toBeVisible();
+  await page.getByRole('button',{name:'Schließen',exact:true}).click();
   const next=page.getByRole('button',{name:'Weiter',exact:true});const nextBox=await next.boundingBox();
   expect(nextBox.x+nextBox.width<=width&&nextBox.height>=44).toBe(true);
   if(width===844||width===390)await page.screenshot({path:`/tmp/tekme-lobby-menu-${width}.png`});
-  const nav=page.getByRole('navigation',{name:'Hauptnavigation'});
   const fighterTab=nav.getByRole('button',{name:'Kämpfer',exact:true});
   const helpTab=nav.getByRole('button',{name:'So spielst du',exact:true});
   const fb=await fighterTab.boundingBox(),hb=await helpTab.boundingBox();
@@ -69,19 +82,32 @@ try{
  }
  const fake=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
  await fake.route('**/api/auth',r=>r.fulfill({json:{configured:true,user:{id:'qa-only',username:'robin-qa',fighter:1,xp:305,coins:120}}}));
- await fake.route('**/api/social',r=>r.fulfill({json:{friendCode:'QA',friends:[],duels:[],sent:[]}}));
- await fake.route('**/api/matches',r=>r.fulfill({json:{fights:[
-  {id:'x1',playedAt:'2026-12-19T13:00:00Z',opponent:'deno-qa',ownRounds:3,opponentRounds:2,result:'win'},
-  {id:'x2',playedAt:'2026-12-19T12:00:00Z',opponent:'deno-qa',ownRounds:1,opponentRounds:3,result:'loss'},
-  {id:'x3',playedAt:'2026-12-19T11:00:00Z',opponent:null,ownRounds:null,opponentRounds:null,result:'win'},
- ]}}));
+ const friendList=[{id:'one',username:'deno-qa',accepted:true,outgoing:false},{id:'two',username:'laura-qa',accepted:false,outgoing:false}];
+ const posts=[];
+ await fake.route('**/api/social',r=>{
+  if(r.request().method()==='POST'){posts.push(r.request().postDataJSON());return r.fulfill({json:{message:'QA Anfrage gesendet'}});}
+  return r.fulfill({json:{friendCode:'TM-DEAD-BEEF-C0DE-0001',friends:friendList,duels:[],sent:[]}});
+ });
  await Promise.all([fake.waitForResponse(r=>r.url().endsWith('/api/auth')),fake.goto(base)]);
- await fake.getByRole('button',{name:/meine kämpfe/i}).click();
- await expect(fake.getByRole('dialog',{name:'Meine Kämpfe'}).locator('li')).toHaveCount(3);
- await expect(fake.getByText('3 : 2',{exact:true})).toBeVisible();
- await expect(fake.getByText('Niederlage',{exact:true})).toBeVisible();
- await expect(fake.getByText('Früherer Online-Sieg',{exact:true})).toBeVisible();
- await fake.screenshot({path:'/tmp/tekme-nav-history-390.png'});
- console.log('History UI: victory, defeat, legacy win without invented score, and authentication prompt verified.');
+ await fake.getByRole('button',{name:/Profil öffnen · Level 2/i}).click();
+ const profile=fake.getByRole('dialog',{name:'Dein Profil'});
+ await expect(profile.getByRole('heading',{name:'robin-qa'})).toBeVisible();
+ await expect(profile.getByText('305',{exact:true})).toBeVisible();
+ await expect(profile.getByText('55 / 250 XP',{exact:true})).toBeVisible();
+ await profile.getByRole('button',{name:'Schließen',exact:true}).click();
+ await fake.getByRole('button',{name:'Freunde',exact:true}).click();
+ const crew=fake.getByRole('dialog',{name:'Deine Freunde'});
+ await expect(crew.getByText('deno-qa',{exact:true})).toBeVisible();
+ await expect(crew.getByRole('button',{name:'Einladen',exact:true})).toBeVisible();
+ await expect(crew.getByRole('button',{name:'Freundesanfrage von laura-qa annehmen'})).toBeVisible();
+ await expect(crew.getByRole('textbox',{name:'Spielername oder Freundescode'})).toBeHidden();
+ await crew.getByText('Freund hinzufügen',{exact:true}).click();
+ await crew.getByRole('textbox',{name:'Spielername oder Freundescode'}).fill('test-kumpel');
+ await crew.getByRole('button',{name:'Hinzufügen',exact:true}).click();
+ await expect(crew.getByText('QA Anfrage gesendet')).toBeVisible();
+ expect(posts).toEqual([{action:'friend-request',lookup:'test-kumpel'}]);
+ await fake.screenshot({path:'/tmp/tekme-friends-drawer-390.png',animations:'disabled'});
+ await fake.mouse.click(5,100);await expect(crew).toHaveCount(0);
+ console.log('Profil und Freunde: XP, Liste, Anfragen, direkter Einladungszugang, Hinzufügen und Schließen geprüft.');
 
 }finally{await browser.close();}
