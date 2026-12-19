@@ -107,26 +107,41 @@ function Joystick({input,disabled}:{input:RefObject<Input>;disabled:boolean}){
 
 function ActionButton({input,control,label,className,ready=true,children,style}:{input:RefObject<Input>;control:keyof Input;label:string;className:string;ready?:boolean;children:React.ReactNode;style?:CSSProperties}){
  const pointers=useRef(new Set<number>()),key=useRef(false),button=useRef<HTMLButtonElement>(null);
- const sync=useCallback(()=>{const pressed=pointers.current.size>0||key.current;input.current[control]=pressed;if(button.current)button.current.dataset.pressed=String(pressed);},[control,input]);
- const clear=useCallback(()=>{pointers.current.clear();key.current=false;sync();},[sync]);
+ const pulse=useRef<ReturnType<typeof setTimeout>|null>(null);
+ const sync=useCallback(()=>{
+  const pressed=pointers.current.size>0||key.current;
+  input.current[control]=pressed||pulse.current!==null;
+  if(button.current)button.current.dataset.pressed=String(pressed);
+ },[control,input]);
+ const clear=useCallback(()=>{
+  if(pulse.current!==null){clearTimeout(pulse.current);pulse.current=null;}
+  pointers.current.clear();key.current=false;sync();
+ },[sync]);
  const release=useCallback((e:{pointerId:number})=>{if(pointers.current.delete(e.pointerId))sync();},[sync]);
+ const cancel=useCallback((e:{pointerId:number})=>{if(pointers.current.has(e.pointerId))clear();},[clear]);
+ const rememberTap=useCallback(()=>{
+  if(control!=='punch')return;
+  if(pulse.current!==null)clearTimeout(pulse.current);
+  // A fast tap still reaches the local game loop and the 30 Hz online sender.
+  pulse.current=setTimeout(()=>{pulse.current=null;sync();},112);
+ },[control,sync]);
  useEffect(()=>{
   window.addEventListener('blur',clear);
   window.addEventListener('pagehide',clear);
   window.addEventListener('pointerup',release,true);
-  window.addEventListener('pointercancel',release,true);
+  window.addEventListener('pointercancel',cancel,true);
   const onHide=()=>{if(document.hidden)clear();};
   document.addEventListener('visibilitychange',onHide);
-  return()=>{window.removeEventListener('blur',clear);window.removeEventListener('pagehide',clear);window.removeEventListener('pointerup',release,true);window.removeEventListener('pointercancel',release,true);document.removeEventListener('visibilitychange',onHide);clear();};
- },[clear,release]);
+  return()=>{window.removeEventListener('blur',clear);window.removeEventListener('pagehide',clear);window.removeEventListener('pointerup',release,true);window.removeEventListener('pointercancel',cancel,true);document.removeEventListener('visibilitychange',onHide);clear();};
+ },[clear,release,cancel]);
  useEffect(()=>{if(!ready)clear();},[ready,clear]);
  return <button ref={button} type="button" aria-label={label} aria-disabled={!ready} data-ready={ready} data-pressed="false" className={className} style={style} onContextMenu={e=>e.preventDefault()} onPointerDown={e=>{
   if(e.pointerType==='mouse'&&e.button!==0)return;
   e.preventDefault();e.stopPropagation();
   if(!ready){if(typeof e.currentTarget.animate==='function'&&!matchMedia('(prefers-reduced-motion: reduce)').matches)e.currentTarget.animate([{transform:'translateX(-2px)'},{transform:'translateX(2px)'},{transform:'translateX(0)'}],{duration:120});return;}
-  pointers.current.add(e.pointerId);sync();capture(e.currentTarget,e.pointerId);
+  pointers.current.add(e.pointerId);rememberTap();sync();capture(e.currentTarget,e.pointerId);
   navigator.vibrate?.(8);
- }} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release} onKeyDown={e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();e.stopPropagation();if(ready){key.current=true;sync();}}}} onKeyUp={e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();e.stopPropagation();key.current=false;sync();}}} onBlur={()=>{if(key.current){key.current=false;sync();}}}>{children}</button>;
+ }} onPointerUp={release} onPointerCancel={cancel} onLostPointerCapture={release} onKeyDown={e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();e.stopPropagation();if(ready){key.current=true;rememberTap();sync();}}}} onKeyUp={e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();e.stopPropagation();key.current=false;sync();}}} onBlur={()=>{if(key.current){key.current=false;sync();}}}>{children}</button>;
 }
 
 export default function BattleControls({input,character,energy,scale,opacity,disabled}:Props){

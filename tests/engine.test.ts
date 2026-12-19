@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {blankInput,createWorld,step,sanitizeInput} from '../src/lib/engine';
+import {aiInput,blankInput,createWorld,step,sanitizeInput} from '../src/lib/engine';
 function fight(character=0){const w=createWorld(character,1);w.phase='fight';w.players[0].x=500;w.players[1].x=630;return w;}
 function advance(w:ReturnType<typeof fight>,seconds:number){for(let t=0;t<seconds;t+=1/60)step(w,1/60);}
 function cast(character:number,second=false){const w=fight(character);w.players[0].energy=100;w.players[0].input[second?'special2':'special']=true;step(w,1/60);w.players[0].input=blankInput();advance(w,.4);return w;}
@@ -34,7 +34,7 @@ test('a diagonally held bottom-left stick still moves left on the ground',()=>{
 });
 test('the kick reaches farther than Dennis’s punch at the shown contact pose',()=>{
  for(const kind of ['punch','kick'] as const){
-  const w=fight();w.players[1].x=660;w.players[0].input[kind]=true;advance(w,.28);
+  const w=fight();w.players[1].x=681;w.players[0].input[kind]=true;advance(w,.28);
   assert.equal(w.players[1].hp<100,kind==='kick');
   if(kind==='kick')assert.ok(w.effects.some(e=>e.kind==='kick'&&e.x<w.players[1].x));
  }
@@ -82,7 +82,7 @@ test('Harald: Fußlecker cannot grab an airborne, blocking or distant fighter',(
 });
 
 test('punch can connect after the first active frame, and one swing only hits once',()=>{
- const w=fight();w.players[1].x=666;w.players[0].input.punch=true;
+ const w=fight();w.players[1].x=687;w.players[0].input.punch=true;
  advance(w,.145);assert.equal(w.players[1].hp,100);
  w.players[1].x=648;
  advance(w,.06);const hp=w.players[1].hp;assert.ok(hp<100);
@@ -111,4 +111,17 @@ test('down and kick produce a low spin that hits a crouching opponent but not a 
   advance(w,.24);assert.equal(q.hp<90,!jumping);
   if(!jumping)assert.equal(w.effects[0].kind,'spinKick');
  }
+});
+
+test('Dennis can jab the training AI when it approaches without walking forward himself',()=>{
+ const w=createWorld(0,1);w.phase='fight';w.players[0].input.punch=true;
+ for(let i=0;i<240;i++){w.players[1].input=aiInput(w,i/60);step(w,1/60);}
+ assert.ok(w.players[1].hp<100);
+});
+test('a brief punch during late recovery is buffered into one next strike',()=>{
+ const w=fight(); const p=w.players[0];p.cooldown=.075;p.input.punch=true;
+ step(w,1/60);p.input.punch=false;
+ advance(w,.29);
+ assert.equal(w.players[1].hp,93);
+ advance(w,.4);assert.equal(w.players[1].hp,93);
 });

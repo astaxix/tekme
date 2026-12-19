@@ -54,7 +54,10 @@ export class BattleRenderer{
  }
  sprite(character:number,sheetName:string,index:number,height:number){const sheet=atlas[sheetName],image=load(sheet.src);if(!image.complete||!image.naturalWidth)return;const f=sheet.frames[index];if(!f)return;
   const reference=sheetName==='poses'?sheet.frames[7+character].h:sheetName==='specials'?Math.max(sheet.frames[character].h,sheet.frames[7+character].h):sheetName==='cameos'?f.h:sheet.heightRef,s=height/reference;
-  this.ctx.drawImage(image,f.x,f.y,f.w,f.h,-f.anchor*s,-f.baseline*s,f.w*s,f.h*s);
+  // Harald's tighter crops had full visible height at the nominal scale and
+  // a narrow silhouette. Match the rest of the cast without moving his feet.
+  const harald=sheetName.startsWith('harald'),sx=s*(harald?1.10:1),sy=s*(harald?.976:1);
+  this.ctx.drawImage(image,f.x,f.y,f.w,f.h,-f.anchor*sx,-(harald?f.h:f.baseline)*sy,f.w*sx,f.h*sy);
  }
  vfx(row:number,progress:number,x:number,y:number,size:number,alpha=1,rotation=0){const data=atlas.vfx,image=load(data.src);if(!image.complete||!image.naturalWidth)return;const col=clamp(Math.floor(progress*6),0,5),index=row*6+col,c=this.ctx;
   let stamp=this.effectFrames.get(index);if(!stamp){const cw=data.width/6,ch=data.height/4;stamp=document.createElement('canvas');stamp.width=Math.round(cw);stamp.height=Math.round(ch);const s=stamp.getContext('2d')!;s.drawImage(image,col*cw,row*ch,cw,ch,0,0,cw,ch);s.globalCompositeOperation='destination-in';const radius=Math.min(cw,ch)/2,g=s.createRadialGradient(cw/2,ch/2,radius*.14,cw/2,ch/2,radius);g.addColorStop(0,'#000');g.addColorStop(.55,'#000');g.addColorStop(.83,'#0009');g.addColorStop(1,'#0000');s.fillStyle=g;s.fillRect(0,0,cw,ch);this.effectFrames.set(index,stamp);}
