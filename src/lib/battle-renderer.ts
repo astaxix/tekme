@@ -19,6 +19,7 @@ import {FLOOR,WIDTH,MAUSIG,STRIKE_TIMING,type Player,type SkillEffect,type World
 type Frame={x:number;y:number;w:number;h:number;anchor:number;baseline:number};
 type Sheet={src:string;width:number;height:number;cols:number;rows:number;frames:Frame[];heightRef:number};
 import crew from "./crew.json";
+import {thorsten} from './thorsten';
 import {crewEffect} from "./crew-effect";
 const atlas={...crew,...atlasData,...haraldAtlas,...milaAtlas,...milaPunchAtlas,...milaKickAtlas} as Record<string,Sheet>;
 // Guard boots occupy the first 25 rows of the next grid cell.
@@ -66,6 +67,7 @@ export class BattleRenderer{
   const agent=navigator.userAgent;
   const webkit=/AppleWebKit/i.test(agent)&&!/(?:Chrome|Chromium|Edg|OPR)\//i.test(agent);
   this.directSprites=webkit||matchMedia('(pointer:coarse)').matches||matchMedia('(any-pointer:coarse)').matches;
+  if(characters.includes(11))void decode("/animation/mike-hair.svg");
   const core=battleImages(characters,arena);
   this.ready=Promise.all([decode(core[1]),...(core[2]?[decode(core[2])]:[])]).then(()=>{this.stageDirty=true;});
   // Start loading during selection and never wait for optional effects or
@@ -167,6 +169,10 @@ export class BattleRenderer{
   const depth=this.directSprites||sheetName==='cameos'||(this.quality<.8&&!unify)?undefined:this.litSprite(sheetName,index,image,f);
   if(depth)this.ctx.drawImage(depth,-f.anchor*sx,top,f.w*sx,f.h*sy);
   else {const r=spriteRegion(sheetName,index,f);this.ctx.drawImage(image,r.x,r.y,r.w,r.h,(-f.anchor+r.left)*sx,top+r.top*sy,r.w*sx,r.h*sy);}
+  if(sheetName==='crew11'){
+   const hair=load('/animation/mike-hair.svg');
+   if(hair.complete&&hair.naturalWidth)this.ctx.drawImage(hair,([0,15,-52,14][index]-f.anchor)*sx,top,196*sx,300*sy);
+  }
   if(airpod){const r=spriteRegion(sheetName,index,f),guard=sheetName.endsWith('poses')&&(sheetName==='poses'||sheetName==='florian-buzzed-poses'?index>=7&&index<14:index===1);this.earbud(character,top+r.top*sy,f.h*sy,guard);}
   return true;
  }
@@ -367,6 +373,10 @@ export class BattleRenderer{
  }
  skill(e:SkillEffect,w:World){
   const c=this.ctx,progress=clamp(1-e.t/e.duration,0,1),owner=w.players[e.owner],target=w.players[e.target],direction=e.targetX>=e.sourceX?1:-1,fade=Math.sin(progress*Math.PI),sx=this.actors[e.owner]?.x??e.sourceX,tx=this.actors[e.target]?.x??e.targetX;
+  if(e.kind==='spew'||e.kind==='finger'){
+   const dir=e.targetX>=e.sourceX?1:-1;
+   return thorsten(c,e.kind==='finger',e.duration-e.t,e.sourceX,FLOOR-owner.y,dir,Math.abs(e.targetX-e.sourceX),e.hit?owner.y-target.y:0);
+  }
   if(owner.character>=9)return crewEffect(c,e.kind,progress,sx,FLOOR-owner.y,e.hit?tx:e.targetX,owner.facing,!!e.locked);
   if(!this.reduced)choreography(c,e.kind,progress,sx,FLOOR-owner.y,e.hit===false?e.targetX:tx,FLOOR-(e.hit===false?owner.y:target.y),direction,this.quality>.75,()=>this.sprite(target.character,names[target.character],0,113));
   const third=THIRD.find(t=>t.kind===e.kind);
@@ -487,6 +497,12 @@ export class BattleRenderer{
   }
   c.globalAlpha=1;
   world.players.forEach((p,i)=>this.actor(p,i,drawDt));
+  world.players.forEach((p,i)=>{
+   if(p.character!==10||p.hit||(p.action!=='special'&&p.action!=='special3'))return;
+   const q=world.players[1-i],throwing=p.action==='special3',reach=throwing?620:355;
+   const dx=(q.x-p.x)*p.facing,aim=dx>0&&dx<=reach&&Math.abs(q.y-p.y)<140;
+   thorsten(c,throwing,p.actionTime-(throwing?THIRD[10].active:.3),p.x,FLOOR-p.y,p.facing,aim?dx:reach,aim?p.y-q.y:0);
+  });
   world.players.forEach((p,i)=>{if((p.action==='special'||p.action==='special2')&&!p.hit&&p.actionTime<.3){const fighter=FIGHTERS[p.character],kind=p.action==='special'?fighter.skill1:fighter.skill2;if(kind==='influencer'||kind==='michael'||kind==='lovers'){const q=world.players[1-i];this.crew(kind,this.actors[i]?.x??p.x,this.actors[1-i]?.x??q.x,p.facing,p.actionTime);}}});
   world.players.forEach((p,i)=>{const third=THIRD[p.character];if(p.character<9&&p.action==='special3'&&!p.hit&&p.actionTime<third.active){const q=world.players[1-i];approach(c,third.kind,p.actionTime/third.active,p.x+p.facing*62,q.x-p.facing*47,FLOOR-p.y,p.facing,this.reduced);}});
   for(const e of world.skills){if(e.cue!==undefined&&!this.seenSpecials.has(e.cue)){if(this.seenSpecials.size>128)this.seenSpecials.clear();this.seenSpecials.add(e.cue);this.onSpecial?.(e.kind);}this.skill(e,world);}

@@ -8,13 +8,11 @@ const colors:Record<string,string>={Y:'#ffce55',G:'#509940',R:'#d43328',B:'#7136
 export function crewEffect(c:CanvasRenderingContext2D,k:string,t:number,x:number,y:number,target:number,d:number,locked:boolean){
  const u=Math.min(1,t*1.6),distance=(target-x)*d;
  c.save();c.translate(x,y);c.scale(d,1);c.globalAlpha=Math.min(1,(1-t)*6);
- if(k==='gas'){
-  for(let i=0;i<24;i++){const a=i*2.4+t*3;c.fillStyle=i%2?'#b4d23588':'#67922888';c.beginPath();c.arc(Math.cos(a)*u*174,-130+Math.sin(a)*95-t*35,27+i%5*7,0,7);c.fill();}
- }else if(k==='joke'||k==='care'){
+ if(k==='joke'){
   if(locked){
    c.translate(distance,-165);
-   for(let j=0;j<7;j++){c.fillStyle=k==='care'?'#ffefd8db':'#85e8ff99';c.save();c.rotate(j%2?.13:-.13);c.fillRect(-87,j*27-65,174,21);c.restore();}
-   c.fillStyle=k==='care'?'#ef4236':'#fff';c.fillRect(-7,-12,14,54);c.fillRect(-27,8,54,14);
+   for(let j=0;j<7;j++){c.fillStyle='#85e8ff99';c.save();c.rotate(j%2?.13:-.13);c.fillRect(-87,j*27-65,174,21);c.restore();}
+   c.fillStyle='#fff';c.fillRect(-7,-12,14,54);c.fillRect(-27,8,54,14);
   }
   if(k==='joke'){c.translate(locked?-distance:0,locked?-184:-349);c.scale(d,1);c.font='bold 17px sans-serif';c.textAlign='center';c.fillStyle='#fff4cc';c.fillText('Was macht ein Keks unter einem Baum?',0,0);c.fillText('Krümel!',0,21);}
  }else if(k==='fury'){

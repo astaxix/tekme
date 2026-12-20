@@ -9,7 +9,7 @@ export const THIRD = [
  {kind:'sniper',name:'SNIPER',description:'Ein gezielter Arcade-Fernangriff, den man blocken oder überspringen kann.',active:.58,duration:1.04},
  {kind:'bitchLook',name:'Bitch-Blick',description:'Ein eiskalter Blick friert einen ungeschützten Gegner 2 Sekunden lang ein. Ein Block verhindert das Einfrieren.',active:.43,duration:.87},
 {"kind": "joke", "name": "SCHLECHTER WITZ", "description": "Friert den Gegner für 2 Sekunden ein.", "active": 0.42, "duration": 0.98},
-{"kind": "care", "name": "GEGNER PFLEGEN", "description": "Hält den Gegner aus der Nähe 2 Sekunden fest.", "active": 0.42, "duration": 0.98},
+{"kind": "finger", "name": "FINGERWURF", "description": "Zieht seinen Finger ab und wirft ihn für 22 Schaden auf den Gegner.", "active": 0.42, "duration": 0.98},
 {"kind": "fury", "name": "AUSRASTEN", "description": "Schlägt um sich und schleudert den Gegner zurück.", "active": 0.42, "duration": 0.98},
 ] as const;
 export type ThirdKind=typeof THIRD[number]['kind'];

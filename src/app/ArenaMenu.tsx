@@ -20,7 +20,7 @@ export function ArenaMenu({online,training,campaign}:{online:()=>void;training:(
 }
 
 export function Portrait({id,large=false,equipped=false}:{id:number;large?:boolean;equipped?:boolean}){
- return <div aria-hidden={!large} role={large?'img':undefined} aria-label={large?`Charakterbild: ${FIGHTERS[id].name}`:undefined} className={`dossier-sprite ${large?'dossier-large':''}`} data-menu-fighter={id} data-airpods={equipped||undefined} style={id>=9||id===2?{background:'url(/animation/card'+id+'.webp) center bottom / contain no-repeat'}:id===8?undefined:{backgroundPosition:`${(id/7)*100}% 0`}}/>;
+ return <div aria-hidden={!large} role={large?'img':undefined} aria-label={large?`Charakterbild: ${FIGHTERS[id].name}`:undefined} className={`dossier-sprite ${large?'dossier-large':''}`} data-menu-fighter={id} data-airpods={equipped||undefined} style={id>=9||id===2?{background:(id===11?'url(/animation/mike-hair.svg) center bottom / contain no-repeat,':'')+'url(/animation/card'+id+'.webp) center bottom / contain no-repeat'}:id===8?undefined:{backgroundPosition:`${(id/7)*100}% 0`}}/>;
 }
 
 export function FighterSelection({inspected,selected,choose,training,online,airpodsOwned=false,airpodsFighters=[],onEquip,onShop,bottleOwned=false,bottleFighters=[],onBottleEquip,gearBusy=false,gearMessage}:{inspected:number|null;selected:number;choose:(id:number)=>void;training:()=>void;online:()=>void;airpodsOwned?:boolean;airpodsFighters?:number[];onEquip?:(fighter:number,equipped:boolean)=>void;onShop?:()=>void;bottleOwned?:boolean;bottleFighters?:number[];onBottleEquip?:(fighter:number,equipped:boolean)=>void;gearBusy?:boolean;gearMessage?:string|null}){

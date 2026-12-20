@@ -43,22 +43,22 @@ function moveTowards(current:number,target:number,amount:number){
 export function hurt(p:Player,amount:number){const absorbed=Math.min(p.tempHp,amount);p.tempHp-=absorbed;p.hp=Math.max(0,p.hp-Math.max(0,amount-absorbed));}
 function newSkill(w:World,slot:number,kind:string){
  const p=w.players[slot],q=w.players[1-slot],dx=(q.x-p.x)*p.facing;
- const buff=kind==='eat'||kind==='drink',close=kind==='care'||kind==='fury'||kind==='gas';
- const reach=close?210:620,blocked=q.action==='block';
+ const buff=kind==='eat'||kind==='drink',close=kind==='fury';
+ const reach=kind==='spew'?355:close?210:620,blocked=q.action==='block';
  const hit=!buff&&dx>0&&dx<=reach&&Math.abs(q.y-p.y)<(kind==='chair'?80:140);
- const duration=buff?1:kind==='care'||kind==='joke'?2:.86;
+ const duration=buff?1:kind==='joke'?2:.86;
  w.skills.push({kind,owner:slot,target:1-slot,sourceX:p.x,targetX:hit?q.x:p.x+p.facing*reach,t:duration,duration,hit,locked:hit&&!blocked,cue:w.tick*2+slot});
  if(buff){p.buff=6;return;}
  if(!hit)return;
- if(kind==='joke'||kind==='care'){
+ if(kind==='joke'){
   if(!blocked){q.frozenUntil=w.time+2;q.action='frozen';q.vx=q.vy=q.actionTime=0;}
   return;
  }
- if(kind==='gas'){if(!blocked)q.poison=4;return;}
+ if(kind==='spew'){if(!blocked)q.poison=4;return;}
  hurt(q,(kind==='fury'?28:22)*(blocked?.13:1)*(p.buff>0?1.4:1));
  w.effects.push({id:w.tick*2+slot,kind,x:q.x,y:FLOOR-q.y-155,t:.22,block:blocked});
  if(!blocked){
-  if(kind!=='doner')q.x=Math.max(STAGE_MIN,Math.min(STAGE_MAX,q.x+p.facing*106));
+  if(kind!=='doner'&&kind!=='finger')q.x=Math.max(STAGE_MIN,Math.min(STAGE_MAX,q.x+p.facing*106));
   q.action='hit';q.actionTime=0;q.vx=0;
  }
 }
@@ -148,7 +148,7 @@ function skill(w:World,slot:number,second:boolean){
 }
 function thirdSkill(w:World,slot:number){
  const p=w.players[slot],q=w.players[1-slot],{kind}=THIRD[p.character];
- if(kind==='joke'||kind==='care'||kind==='fury')return newSkill(w,slot,kind);
+ if(kind==='joke'||kind==='finger'||kind==='fury')return newSkill(w,slot,kind);
  const forwards=(q.x-p.x)*p.facing,difference=Math.abs(q.y-p.y);
  if(kind==='bitchLook'){
   const connected=forwards>0&&forwards<=630&&difference<115&&q.hp>0&&q.action!=='ko';
