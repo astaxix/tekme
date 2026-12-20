@@ -60,10 +60,7 @@ export function windup(c:CanvasRenderingContext2D,kind:ThirdKind,p:number,reduce
   if(!reduced){c.globalAlpha=.50*brace;c.fillStyle='#74f1e2';c.fillRect(112,-1,50,2);}
  }else if(kind==='money'){
   for(let i=0;i<5;i++)bill(c,53+i*4,-181-raise*34,-.6+i*.26,1);
- }else if(kind==='royal'){
-  c.translate(0,-355);c.fillStyle='#604051';c.fillRect(-34,3,68,18);c.fillStyle='#ffe29e';c.fillRect(-31,0,62,15);
-  for(let i=0;i<3;i++){c.fillRect(-31+24*i,-13-(i===1?10:0),14,i===1?27:17);}
-  c.fillStyle='#fa785b';c.fillRect(-5,5,10,5);
+
  }else if(kind==='sigma'){
   const alpha=reduced?.7:.45+Math.sin(p*8)*.26;ring(c,0,-170,89+27*p,143+31*p,'#ffb592',alpha);
   c.fillStyle='#ffbd90';for(let i=0;i<7;i++){const a=i*turn/7;c.fillRect(Math.cos(a)*112,-171+Math.sin(a)*146,4,5);}

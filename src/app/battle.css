@@ -163,3 +163,13 @@
 .fluid-toggle{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:14px;cursor:pointer;margin:12px 0 0;padding:9px 12px;border:1px solid #ffc8a846;border-radius:8px;background:#100b15b5;color:#ffefdc;min-height:44px}
 .fluid-toggle span{display:grid;gap:3px}.fluid-toggle strong{font-size:12px}.fluid-toggle small{font-size:10px;color:#d9c5c1}
 .fluid-toggle input{width:20px;height:20px;flex:none;margin:0;accent-color:#ffc48f}
+
+/* These layers sit over a new canvas image on every frame. Keep the glass
+   look in their painted gradients, without re-blurring the arena underneath. */
+.in-match .battle-controls button,
+.in-match .match-top .icon-button,
+.in-match .duel-mic,
+.in-match .arena-loading {
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}

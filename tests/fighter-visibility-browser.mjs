@@ -26,12 +26,12 @@ try{
  await page.getByRole('button',{name:/florian als gegner wählen/i}).click();
  await page.getByRole('button',{name:/gegen florian trainieren/i}).click();
  await expect(page.locator('.arena-loading')).toBeHidden();
- await expect.poll(()=>page.evaluate(()=>window.spriteQA.images['/animation/laura.webp']??0)).toBeGreaterThan(10);
+ await expect.poll(()=>page.evaluate(()=>window.spriteQA.images['/animation/laura-fast.webp']??0)).toBeGreaterThan(10);
  const before=await page.evaluate(()=>structuredClone(window.spriteQA)); 
  await page.keyboard.down('k');await page.waitForTimeout(1400);await page.keyboard.up('k');
  const result=await page.evaluate(()=>window.spriteQA);
- expect(result.images['/animation/laura.webp']).toBeGreaterThan(before.images['/animation/laura.webp']);
- expect(result.images['/animation/florian.webp']??0).toBeGreaterThan(5);
+ expect(result.images['/animation/laura-fast.webp']).toBeGreaterThan(before.images['/animation/laura-fast.webp']);
+ expect(result.images['/animation/florian-fast.webp']??0).toBeGreaterThan(5);
  expect(result.transient).toBe(0);
  await page.getByRole('button',{name:'Kampfmenü'}).click();
  await page.getByRole('button',{name:'KAMPF VERLASSEN'}).click();

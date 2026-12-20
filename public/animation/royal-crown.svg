@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="216" height="128" viewBox="0 0 216 128">
+<defs>
+ <linearGradient id="gold" x2="0.88" y2="1"><stop stop-color="#6e3514"/><stop offset=".18" stop-color="#ba8138"/><stop offset=".36" stop-color="#fff1ac"/><stop offset=".51" stop-color="#d89c42"/><stop offset=".75" stop-color="#985724"/><stop offset=".91" stop-color="#ffe392"/><stop offset="1" stop-color="#794218"/></linearGradient>
+ <linearGradient id="rim" x2="0" y2="1"><stop stop-color="#ffedb0"/><stop offset=".29" stop-color="#dbae58"/><stop offset=".62" stop-color="#72401c"/><stop offset=".81" stop-color="#edbd61"/><stop offset="1" stop-color="#fff0b0"/></linearGradient>
+ <radialGradient id="velvet" cx=".49" cy=".29" r=".72"><stop stop-color="#a42f55"/><stop offset=".64" stop-color="#601c43"/><stop offset="1" stop-color="#270f26"/></radialGradient>
+ <radialGradient id="ruby" cx=".34" cy=".22" r=".74"><stop stop-color="#ffe3c3"/><stop offset=".29" stop-color="#fb6c78"/><stop offset=".64" stop-color="#a91640"/><stop offset="1" stop-color="#410b29"/></radialGradient>
+</defs>
+<path d="M22 89Q12 48 59 39Q106 13 156 35Q199 46 195 90L177 107H38Z" fill="url(#velvet)" stroke="#442132" stroke-width="4"/>
+<path d="M17 51Q36 42 57 59Q60 35 73 25Q93 32 102 57L108 16L124 55Q134 28 152 25Q167 34 167 60Q188 41 201 48L180 104Q112 129 36 106Z" fill="url(#gold)" stroke="#603619" stroke-width="3.5" stroke-linejoin="round"/>
+<path d="M25 57Q45 57 59 71Q63 43 75 37Q90 50 99 72L109 33L121 72Q133 50 151 37Q159 45 163 71Q180 56 193 54" fill="none" stroke="#fff0b5" stroke-width="2.8" opacity=".81"/>
+<path d="M29 81Q110 103 187 79L180 103Q114 128 36 107Z" fill="url(#rim)" stroke="#794919" stroke-width="2.8"/>
+<path d="M35 88Q114 109 183 85M38 104Q112 122 179 101" fill="none" stroke="#fff1bb" stroke-width="2.4" opacity=".8"/>
+<path d="M109 65L124 81L111 100L94 82Z" fill="url(#ruby)" stroke="#ffdf8a" stroke-width="3.8"/><path d="M109 68L109 81L119 81M109 81L100 82L111 96" fill="none" stroke="#ffb6a6" opacity=".55" stroke-width="1.6"/>
+<path d="M70 85L76 93L70 101L62 92ZM150 84L157 92L151 100L142 92Z" fill="url(#ruby)" stroke="#ffda87" stroke-width="2.5"/>
+<g fill="url(#gold)" stroke="#63391b" stroke-width="1.6"><circle cx="17" cy="50" r="6"/><circle cx="72" cy="25" r="6"/><circle cx="109" cy="15" r="6.8"/><circle cx="152" cy="25" r="6"/><circle cx="201" cy="49" r="6"/></g>
+<g fill="#ffeeac" opacity=".92"><circle cx="49" cy="95" r="2"/><circle cx="87" cy="99" r="2"/><circle cx="134" cy="99" r="2"/><circle cx="171" cy="94" r="2"/><circle cx="107" cy="12.5" r="2"/></g>
+</svg>

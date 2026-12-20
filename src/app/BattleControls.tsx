@@ -120,7 +120,7 @@ function ActionButton({input,control,label,className,ready=true,children,style}:
  const release=useCallback((e:{pointerId:number})=>{if(pointers.current.delete(e.pointerId))sync();},[sync]);
  const cancel=useCallback((e:{pointerId:number})=>{if(pointers.current.has(e.pointerId))clear();},[clear]);
  const rememberTap=useCallback(()=>{
-  if(control!=='punch'&&control!=='special'&&control!=='special2'&&control!=='special3')return;
+  if(control!=='punch'&&control!=='kick'&&control!=='special'&&control!=='special2'&&control!=='special3')return;
   if(pulse.current!==null)clearTimeout(pulse.current);
   // A fast tap still reaches the local game loop and the 30 Hz online sender.
   pulse.current=setTimeout(()=>{pulse.current=null;sync();},112);
