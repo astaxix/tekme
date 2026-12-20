@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
+import {battleSound,silence} from '@/lib/arena-audio';
 import {blankInput,createWorld,type Input,step,type World} from '@/lib/engine';
 import {createTrainingOpponent} from '@/lib/training-opponent';
 import type {ArenaId} from '@/lib/arenas';
@@ -26,35 +27,12 @@ export default function GameCanvas(props:Props){
   const rival=p.mode==='training'?createTrainingOpponent(p.campaignSeed===undefined?undefined:campaignRandom(p.campaignSeed)):null,neutral=blankInput();
   const runs:CampaignRun[]=[];let campaignTicks=0,campaignSubmitted=false;
   if(p.fluid)renderer.setQuality(.72);
-  let frame=0,last=0,clock=0,simulation=0,sendClock=0,hudClock=0,alive=true,loaded=false,audio:AudioContext|undefined,impactNoise:AudioBuffer|undefined;
+  let frame=0,last=0,clock=0,simulation=0,sendClock=0,hudClock=0,alive=true,loaded=false;
   let wasPaused=false,stageStarted=false,startTimedOut=false,lastState=-1,lastInput=-1,lastReady='',frames=0,slowFrames=0,steadyWindows=0,qualityIndex=0,lastHUD='',qualityOverride=p.fluid;
   const desktop=!matchMedia('(pointer:coarse)').matches;
   const observer=new ResizeObserver(()=>renderer.resize());observer.observe(canvas.current!);
   renderer.ready.then(()=>{if(alive){loaded=true;setLoading(p.mode==='online'&&p.host&&p.startKey&&p.guestReady.current!==p.startKey?'peer':false);}});
-  const unlock=()=>{try{audio??=new AudioContext();if(audio.state==='suspended')void audio.resume();}catch{}};
-  window.addEventListener('pointerdown',unlock);window.addEventListener('keydown',unlock);
-  renderer.onImpact=(block,kick)=>{
-   if(latest.current.muted||!audio)return;
-   try{const t=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain();osc.type='sine';osc.frequency.setValueAtTime(block?220:kick?91:134,t);osc.frequency.exponentialRampToValueAtTime(35,t+.11);gain.gain.setValueAtTime(block?.08:.18,t);gain.gain.exponentialRampToValueAtTime(.001,t+.16);osc.connect(gain);gain.connect(audio.destination);osc.start(t);osc.stop(t+.17);
-    if(!impactNoise){impactNoise=audio.createBuffer(1,Math.floor(audio.sampleRate*.06),audio.sampleRate);const data=impactNoise.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*Math.exp(-i/(data.length*.2));}
-    const noise=audio.createBufferSource(),filter=audio.createBiquadFilter(),ng=audio.createGain();noise.buffer=impactNoise;filter.type='highpass';filter.frequency.value=block?2300:1100;ng.gain.value=block?.035:.065;noise.connect(filter);filter.connect(ng);ng.connect(audio.destination);noise.start(t);
-   }catch{}
-  };
-  renderer.onSpecial=kind=>{
-   if(latest.current.muted||!audio||audio.state!=='running')return;
-   const cues:Record<string,number[]>={mausig:[720,960,470],fiveMinutes:[195,293,440],bitchLook:[870,1175,690],fakeNails:[965,725],spy:[780,1040],footlick:[220,145],sigma:[160,260,420],smoke:[315,205],monkey:[480,620,285],royal:[392,523,659],tyson:[540,370],coffee:[395,510,640],money:[600,810,1050],sniper:[985,720,245]};
-   const cue=cues[kind];
-   if(!cue)return;
-   try{const base=audio.currentTime;
-    cue.forEach((hz,index)=>{
-     const at=base+index*(kind==='sniper'?.027:.085),osc=audio!.createOscillator(),gain=audio!.createGain();
-     osc.type=kind==='spy'||kind==='sniper'&&index<2?'sine':'triangle';osc.frequency.setValueAtTime(hz,at);
-     osc.frequency.exponentialRampToValueAtTime(hz*(kind==='spy'?1.06:.68),at+.095);
-     gain.gain.setValueAtTime(.001,at);gain.gain.exponentialRampToValueAtTime(.075,at+.013);gain.gain.exponentialRampToValueAtTime(.001,at+.12);
-     osc.connect(gain);gain.connect(audio!.destination);osc.start(at);osc.stop(at+.13);
-    });
-   }catch{}
-  };
+  const sound=battleSound();
   function loop(ms:number){
    if(!alive)return;
    const elapsed=last?Math.max(0,(ms-last)/1000):PHYSICS_STEP;last=ms;
@@ -109,6 +87,7 @@ export default function GameCanvas(props:Props){
      const nextHUD=hudSignature(w);
      if(lastHUD!==nextHUD){lastHUD=nextHUD;v.onHUD({...w,players:[{...w.players[0]},{...w.players[1]}]});}
     }
+    if(stageStarted)sound(w,v.paused||v.muted||document.hidden);
     if(!v.paused||!wasPaused||renderer.stageDirty)renderer.draw(w,v.paused?0:dt);
     wasPaused=v.paused;
     if(loaded&&!v.fluid&&!v.paused&&w.phase==='fight'&&document.visibilityState==='visible'&&elapsed<.5){
@@ -125,7 +104,7 @@ export default function GameCanvas(props:Props){
    frame=requestAnimationFrame(loop);
   }
   frame=requestAnimationFrame(loop);
-  return()=>{alive=false;cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('pointerdown',unlock);window.removeEventListener('keydown',unlock);void audio?.close();};
+  return()=>{alive=false;cancelAnimationFrame(frame);observer.disconnect();silence();};
  },[]);
  return <><canvas ref={canvas} width={1280} height={720} aria-label="TekMe Kampfarena" data-arena={props.arena} data-fluid={props.fluid} data-hats={props.hats.map(Number).join(",")} data-hands={(props.hands??[false,false]).map(Number).join(",")} className="game-canvas"/>{loading&&<div className="arena-loading" role="status"><strong>{loading==='peer'?'WARTE AUF DEINEN FREUND':'DEINE ARENA WIRD VORBEREITET'}</strong><span>{loading==='peer'?'Die Runde beginnt, sobald beide bereit sind.':'Fighter werden geladen …'}</span><i/></div>}</>;
 }

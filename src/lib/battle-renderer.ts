@@ -54,12 +54,10 @@ const SIGMA_SPRITE='/animation/deno-sigma-baked.webp';
 export class BattleRenderer{
  ctx:CanvasRenderingContext2D;w=1280;h=720;dpr=1;clock=0;cameraX=640;zoom=1;shake=0;freeze=0;
  actors:Actor[]=[];particles:Particle[]=[];seen=new Set<number>();hitIds=new Map<number,number>();
- bg:HTMLImageElement;ready:Promise<unknown>;reduced:boolean;stage:HTMLCanvasElement;shadowStamp:HTMLCanvasElement;stageDirty=true;stageHasImage=false;quality=1;effectFrames=new Map<number,HTMLCanvasElement>();seenSpecials=new Set<number>();
+ bg:HTMLImageElement;ready:Promise<unknown>;reduced:boolean;stage:HTMLCanvasElement;shadowStamp:HTMLCanvasElement;stageDirty=true;stageHasImage=false;quality=1;effectFrames=new Map<number,HTMLCanvasElement>();
  litFrames=new Map<string,HTMLCanvasElement>();
  private previousPose:[{sheet:string;index:number}|null,{sheet:string;index:number}|null]=[null,null];
  readonly directSprites:boolean;
- onImpact:((block:boolean,kick:boolean)=>void)|undefined;
- onSpecial:((kind:string)=>void)|undefined;
  constructor(public canvas:HTMLCanvasElement,characters:[number,number],arena:ArenaId=DEFAULT_ARENA,private hats:[boolean,boolean]=[false,false],private hands:[boolean,boolean]=[false,false]){
   this.bg=load(ARENAS[arena].asset);
   this.ctx=canvas.getContext('2d',{alpha:false})!;this.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -238,7 +236,7 @@ export class BattleRenderer{
   c.restore();}
 
  emit(x:number,y:number,block:boolean,kind:string){
-  const kick=kind==='kick'||kind==='airKick'||kind==='spinKick';this.shake=Math.max(this.shake,block?2:kick?6:4);this.freeze=this.reduced||block?0:.013;this.onImpact?.(block,kick);
+  const kick=kind==='kick'||kind==='airKick'||kind==='spinKick';this.shake=Math.max(this.shake,block?2:kick?6:4);this.freeze=this.reduced||block?0:.013;
   for(let i=0;i<(this.reduced?3:this.quality<.85?block?4:8:block?7:13);i++){const angle=i*2.39996+this.clock,speed=75+(i%5)*48;this.particles.push({x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed-70,life:.2+(i%4)*.06,max:.4,size:1.5+i%3,warm:!block,dust:false});}
  }
  ground(x:number,size=1){if(this.reduced)return;for(let i=0;i<3;i++)this.particles.push({x:x+(i-1)*15,y:FLOOR-2,vx:(i-1)*30,vy:-12-i*5,life:.28,max:.3,size:5*size,warm:true,dust:true});}
@@ -512,7 +510,7 @@ export class BattleRenderer{
   });
   world.players.forEach((p,i)=>{if((p.action==='special'||p.action==='special2')&&!p.hit&&p.actionTime<.3){const fighter=FIGHTERS[p.character],kind=p.action==='special'?fighter.skill1:fighter.skill2;if(kind==='influencer'||kind==='michael'||kind==='lovers'){const q=world.players[1-i];this.crew(kind,this.actors[i]?.x??p.x,this.actors[1-i]?.x??q.x,p.facing,p.actionTime);}}});
   world.players.forEach((p,i)=>{const third=THIRD[p.character];if(p.character<9&&p.action==='special3'&&!p.hit&&p.actionTime<third.active){const q=world.players[1-i];approach(c,third.kind,p.actionTime/third.active,p.x+p.facing*62,q.x-p.facing*47,FLOOR-p.y,p.facing,this.reduced);}});
-  for(const e of world.skills){if(e.cue!==undefined&&!this.seenSpecials.has(e.cue)){if(this.seenSpecials.size>128)this.seenSpecials.clear();this.seenSpecials.add(e.cue);this.onSpecial?.(e.kind);}this.skill(e,world);}
+  for(const e of world.skills)this.skill(e,world);
   world.players.forEach((p,i)=>{const a=this.actors[i];if(a&&(p.frozenUntil??0)>world.time)milaIce(c,a.x,FLOOR-a.y,p.frozenUntil!-world.time,1+(p.lookBuff==='fiveMinutes'?a.buff*.34:p.lookBuff==='coffee'?a.buff*.24:p.lookBuff||p.character===3?a.buff*.2:0),this.reduced);});
   for(const e of world.effects){const id=e.id??Math.floor(world.tick/15)*2;if(!this.seen.has(id)){this.seen.add(id);this.emit(e.x,e.y,e.block,e.kind||'punch');if(this.seen.size>512)this.seen.clear();}const t=clamp(1-e.t/.22,0,1),kick=['kick','airKick','spinKick'].includes(e.kind);this.vfx(kick?1:0,t,e.x,e.y,e.block?100:180,e.block?.48:.76);this.impactMark(e.x,e.y,t,e.block,kick);
    if(e.block||e.damage){c.save();c.globalAlpha=(1-t)*.94;c.textAlign='center';c.fillStyle=e.block?'#f7e5cd':'#fff3d4';c.strokeStyle='#211320';c.lineWidth=3;c.lineJoin='round';c.font='900 22px Tekme, sans-serif';const label=e.block?'BLOCK':'−'+e.damage,y=e.y-29-(this.reduced?0:t*24);c.strokeText(label,e.x,y);c.fillText(label,e.x,y);c.restore();}

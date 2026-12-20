@@ -1,9 +1,10 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
+import {play,silence,unlockSound} from '@/lib/arena-audio';
 import {MusicNotes,MusicNotesSimple} from '@phosphor-icons/react';
 
 type Track='menu'|'fight';
-const TRACKS={menu:'/audio/tekme-menu.mp3',fight:'/audio/tekme-fight.mp3'} as const;
+const TRACKS={menu:'/audio/nightfall.mp3',fight:'/audio/iron-rush.mp3'} as const;
 
 export function useArcadeMusic({track,muted,paused}:{track:Track;muted:boolean;paused:boolean}){
  const [enabled,setEnabled]=useState(true);
@@ -30,19 +31,24 @@ export function useArcadeMusic({track,muted,paused}:{track:Track;muted:boolean;p
   const audio=new Audio();audio.loop=true;audio.preload='none';
   ref.current=audio;
   try{setEnabled(localStorage.getItem('tekme-music')!=='off');}catch{}
-  const gesture=()=>sync(true);
-  const visibility=()=>sync();
+  const gesture=()=>{unlockSound();sync(true);};
+  const select=(e:MouseEvent)=>{
+   if(!state.current.muted&&state.current.track==='menu'&&e.target instanceof Element&&e.target.closest('button:not(:disabled)'))play('select',.115);
+  };
+  window.addEventListener('click',select,true);
+  const visibility=()=>{if(document.hidden)silence();sync();};
   window.addEventListener('pointerup',gesture);window.addEventListener('keydown',gesture);
   document.addEventListener('visibilitychange',visibility);
   window.addEventListener('pagehide',stop);window.addEventListener('pageshow',visibility);
   return()=>{
-   audio.pause();audio.removeAttribute('src');audio.load();ref.current=null;
+   window.removeEventListener('click',select,true);
+   silence();audio.pause();audio.removeAttribute('src');audio.load();ref.current=null;
    window.removeEventListener('pointerup',gesture);window.removeEventListener('keydown',gesture);
    document.removeEventListener('visibilitychange',visibility);
    window.removeEventListener('pagehide',stop);window.removeEventListener('pageshow',visibility);
   };
  },[]);
- useEffect(()=>sync(),[track,muted,paused,enabled]);
+ useEffect(()=>{if(muted||paused)silence();sync();},[track,muted,paused,enabled]);
  return {enabled,toggle:()=>{const value=!state.current.enabled;state.current={...state.current,enabled:value};setEnabled(value);try{localStorage.setItem('tekme-music',value?'on':'off');}catch{}sync(true);}};
 }
 
