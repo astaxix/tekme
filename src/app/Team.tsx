@@ -78,10 +78,11 @@ export default function Team({fighter,name,exit,muted,initial,popup,friends,onFi
  },[s?.code]);
  const quit=()=>{if(s)void send({op:'leave'});exit()};
  const host=s?.slot===0,me=s?.players[s.slot];
+ const playerLabels=['A','B','C','D'];
  const settings=(v:Cmd)=>void send({power:s?.power,...v});
  if(s?.phase==='fight')return <main className="app in-match team-match">
  <Duel key={s.room} s={s} muted={muted} send={send}/>
- <div className="team-strip">{!pairing(s).includes(s.slot)?'LIVE · Du bist gleich dran · ':''}A {s.score.join(' : ')} B · Ziel 10 {error}</div>
+ <div className="team-strip">{!pairing(s).includes(s.slot)?'LIVE · Du schaust zu · ':''}{pairing(s).map(slot=>playerLabels[slot]).join(' gegen ')} · Team A {s.score.join(' : ')} Team B · Ziel 10 {error}</div>
  <button className="team-stop" onClick={()=>{if(confirm('Teamkampf für alle beenden?'))quit()}}>Beenden</button></main>;
  const free=s?.players.filter(p=>!p).length??0;
  const available=friends.filter(f=>f.accepted&&!s?.accounts?.includes(f.id));
@@ -95,11 +96,11 @@ export default function Team({fighter,name,exit,muted,initial,popup,friends,onFi
  <button onClick={quit}>{s?'Verlassen':'Zurück'}</button></header>
  {!s&&popup}
  {error&&<p role="alert">{error}</p>}
- {!s?<div className="team-entry"><div><h2>Vier Freunde. Ein Teamduell.</h2><p>1 gegen 3, dann 2 gegen 4. Die anderen schauen live zu. Wer zuerst 10 Siege hat, gewinnt.</p>
+ {!s?<div className="team-entry"><div><h2>Vier Freunde. Ein Teamduell.</h2><p>A gegen C, B gegen D, A gegen D, B gegen C. Die anderen schauen live zu. Wer zuerst 10 Siege hat, gewinnt.</p>
  <input aria-label="Spielername" placeholder="Dein Name" value={nick} maxLength={16} onChange={e=>rename(e.target.value)}/>
  <button className="go" onClick={()=>send({op:'create',fighter,name:nick})}>Teamraum erstellen</button></div>
  <div><h2>Einladung erhalten?</h2><input placeholder="Raumcode" aria-label="Teamcode" value={code} maxLength={8} onChange={e=>change(e.target.value.toUpperCase().trim())}/><button disabled={code.length!==8} onClick={()=>send({op:'join',fighter,name:nick,code})}>Team beitreten</button></div></div>:<>
- <div className="lineup">{s.players.map((p,i)=>{const invited=!p&&invitedNames[s.players.slice(0,i).filter(p=>!p).length];return <div key={i}><b>{i<2?'A':'B'}{i+1} · {p?.name||(invited?'Eingeladen':'Offen')} {i===s.slot?'(du)':''}</b>
+ <div className="lineup">{s.players.map((p,i)=>{const invited=!p&&invitedNames[s.players.slice(0,i).filter(p=>!p).length];return <div key={i}><b>{playerLabels[i]} · {p?.name||(invited?'Eingeladen':'Offen')} {i===s.slot?'(du)':''}</b>
   {!p&&host&&name&&s.phase==='lobby'&&<button className="slot-invite" onClick={openPicker}>{invited||'+ Einladen'}</button>}
  {p&&<><Portrait id={p.fighter}/><small>{FIGHTERS[p.fighter].name} {p.ready?'✓':''}</small></>}</div>})}</div>
  {s.phase==='lobby'?<>
@@ -117,9 +118,9 @@ export default function Team({fighter,name,exit,muted,initial,popup,friends,onFi
  </div></div>}
  <div className="rules">
  <label>Start-PP<select disabled={!host} value={s.power} onChange={e=>settings({op:'settings',power:+e.target.value})}>{[0,50,100].map(n=><option key={n}>{n}</option>)}</select></label>
- {host&&<label>Tauschen<select value="" onChange={e=>send({op:'swap',other:+e.target.value})}><option value="">Teams</option><option value="2">2 ↔ 3</option><option value="3">2 ↔ 4</option></select></label>}
+ {host&&<label>Tauschen<select value="" onChange={e=>send({op:'swap',other:+e.target.value})}><option value="">Teams</option><option value="2">B ↔ C</option><option value="3">B ↔ D</option></select></label>}
  </div>
- <p>Abwechselnd 1 gegen 3 und 2 gegen 4 · Die anderen schauen zu · Erstes Team mit 10 Siegen gewinnt</p>
+ <p>Team A: Spieler A und B · Team B: Spieler C und D</p>
  <footer><select aria-label="Fighter" value={me?.fighter} onChange={e=>send({op:'pick',fighter:+e.target.value})}>{FIGHTERS.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select>
  <button className="go" onClick={()=>send({op:'ready',ready:!me?.ready})}>{me?.ready?'Bereit ✓':'Ich bin bereit'}</button>
  {host&&<button disabled={!s.players.every(p=>p?.ready)} onClick={()=>send({op:'start'})}>Teamkampf starten</button>}</footer></>:<div className="team-result">

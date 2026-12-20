@@ -1,7 +1,7 @@
 import {randomBytes} from 'node:crypto';
 import {sql,hash,initDB,currentUser} from '@/lib/db';
 import {FIGHTERS} from '@/lib/fighters';
-import {finish,pairing,TEAM_GOAL,type Series} from '@/lib/team';
+import {finish,pairing,scheduledPair,TEAM_GOAL,type Series} from '@/lib/team';
 import {validAccountId} from '@/lib/social-types';
 type Private=Series & {keys:string[];rooms:string[];tickets:string[];accounts:(string|null)[];invites:Record<string,number>};
 const secret=()=>randomBytes(32).toString('hex');
@@ -57,7 +57,7 @@ export async function POST(req:Request){
  else if(op==='result'&&slot===pairing(s)[0]&&s.phase==='fight'&&b.room===s.rooms[0]){
  finish(s,slot,b.winner);
  }else if(!slot&&op==='reset'&&s.phase!=='lobby'){
- Object.assign(s,{phase:'lobby',round:0,score:[0,0],rooms:[],tickets:[]});
+ Object.assign(s,{phase:'lobby',round:0,activePair:undefined,score:[0,0],rooms:[],tickets:[]});
  s.players.forEach(p=>{if(p)p.ready=false;});
  }else if(s.phase==='lobby'){
  if(op==='invite'&&!slot){
@@ -89,7 +89,8 @@ export async function POST(req:Request){
  await db`DELETE FROM tekme_teams WHERE expires<now()`;
  await db`INSERT INTO tekme_teams(code,data) VALUES(${id},${JSON.stringify(s)}::jsonb)`;
  }else if(s.round>before){
- const [left,right]=pairing(s),watch=secret();
+ s.activePair=scheduledPair(s.round);
+ const [left,right]=s.activePair,watch=secret();
  s.rooms=[code()];s.tickets=s.keys.map((_,i)=>i===left||i===right?secret():watch);
  const rows=await db`WITH changed AS (UPDATE tekme_teams SET data=${JSON.stringify(s)}::jsonb WHERE code=${id} AND (data->>'version')::int=${old} RETURNING code)
  INSERT INTO tekme_rooms(code,host_hash,guest_hash,watch_hash,expires_at)
