@@ -5,24 +5,26 @@ import {createTrainingOpponent} from '@/lib/training-opponent';
 import type {ArenaId} from '@/lib/arenas';
 import {BattleRenderer} from '@/lib/battle-renderer';
 import type {ArenaNetwork} from '@/lib/network';
+import {CAMPAIGN_STEP,CAMPAIGN_MAX_TICKS,campaignInputMask,campaignRandom,type CampaignRun} from '@/lib/campaign-shop';
 
-const PHYSICS_STEP=1/60,SEND_STEP=1/30,HUD_STEP=1/15;
+const PHYSICS_STEP=CAMPAIGN_STEP,SEND_STEP=1/30,HUD_STEP=1/15;
 const QUALITIES=[1,.85,.72] as const;
 function hudSignature(w:World){
  let key=`${w.phase}:${w.phase==='intro'&&w.phaseTime>.9}:${w.round}:${w.winner}`;
  for(const p of w.players){
-  key+=`:${Math.ceil(p.hp)}:${Math.floor(p.energy)}:${p.wins}:${Math.ceil(p.tempHp)}:${p.holdUntil>w.time?p.action:'-'}:${Number(p.poison>0)}${Number(p.hacked>0)}${Number(p.haze>0)}${Number(p.stun>0)}${Number(p.buff>0)}`;
+  key+=`:${Math.ceil(p.hp)}:${Math.floor(p.energy)}:${p.wins}:${Math.ceil(p.tempHp)}:${p.holdUntil>w.time||(p.frozenUntil??0)>w.time?p.action:'-'}:${Number(p.poison>0)}${Number(p.hacked>0)}${Number(p.haze>0)}${Number(p.stun>0)}${Number(p.buff>0)}`;
  }
  return key;
 }
 
-type Props={arena:ArenaId;characters:[number,number];mode:'training'|'online';host:boolean;network:ArenaNetwork|null;input:React.RefObject<Input>;worldRef:React.RefObject<World|null>;remoteInput:React.RefObject<{input:Input;time:number}>;paused:boolean;muted:boolean;fluid:boolean;onHUD:(w:World)=>void};
+type Props={arena:ArenaId;characters:[number,number];mode:'training'|'online';host:boolean;network:ArenaNetwork|null;input:React.RefObject<Input>;worldRef:React.RefObject<World|null>;remoteInput:React.RefObject<{input:Input;time:number}>;paused:boolean;muted:boolean;fluid:boolean;onHUD:(w:World)=>void;hats:[boolean,boolean];campaignSeed?:number;onCampaignWin?:(runs:CampaignRun[])=>void};
 export default function GameCanvas(props:Props){
  const [loading,setLoading]=useState(true);
  const canvas=useRef<HTMLCanvasElement>(null),latest=useRef(props);latest.current=props;
  useEffect(()=>{
-  const p=latest.current,renderer=new BattleRenderer(canvas.current!,p.characters,p.arena);if(p.mode==='training'||p.host)p.worldRef.current=createWorld(...p.characters);
-  const rival=p.mode==='training'?createTrainingOpponent():null,neutral=blankInput();
+  const p=latest.current,renderer=new BattleRenderer(canvas.current!,p.characters,p.arena,p.hats);if(p.mode==='training'||p.host)p.worldRef.current=createWorld(...p.characters);
+  const rival=p.mode==='training'?createTrainingOpponent(p.campaignSeed===undefined?undefined:campaignRandom(p.campaignSeed)):null,neutral=blankInput();
+  const runs:CampaignRun[]=[];let campaignTicks=0,campaignSubmitted=false;
   if(p.fluid)renderer.setQuality(.72);
   let frame=0,last=0,clock=0,simulation=0,sendClock=0,hudClock=0,alive=true,loaded=false,audio:AudioContext|undefined,impactNoise:AudioBuffer|undefined;
   let wasPaused=false,frames=0,slowFrames=0,steadyWindows=0,qualityIndex=0,lastHUD='',qualityOverride=p.fluid;
@@ -40,7 +42,7 @@ export default function GameCanvas(props:Props){
   };
   renderer.onSpecial=kind=>{
    if(latest.current.muted||!audio||audio.state!=='running')return;
-   const cues:Record<string,number[]>={fakeNails:[965,725],spy:[780,1040],footlick:[220,145],sigma:[160,260,420],smoke:[315,205],monkey:[480,620,285],royal:[392,523,659],tyson:[540,370],coffee:[395,510,640],money:[600,810,1050],sniper:[985,720,245]};
+   const cues:Record<string,number[]>={mausig:[720,960,470],fiveMinutes:[195,293,440],bitchLook:[870,1175,690],fakeNails:[965,725],spy:[780,1040],footlick:[220,145],sigma:[160,260,420],smoke:[315,205],monkey:[480,620,285],royal:[392,523,659],tyson:[540,370],coffee:[395,510,640],money:[600,810,1050],sniper:[985,720,245]};
    const cue=cues[kind];
    if(!cue)return;
    try{const base=audio.currentTime;
@@ -66,7 +68,16 @@ export default function GameCanvas(props:Props){
       simulation=Math.max(0,simulation-PHYSICS_STEP);steps++;
       w.players[0].input=own;
       w.players[1].input=rival?rival.input(w):remote;
+      if(p.campaignSeed!==undefined&&w.phase!=='over'){
+       if(++campaignTicks<=CAMPAIGN_MAX_TICKS){
+        const mask=campaignInputMask(own),prev=runs.at(-1);
+        if(prev?.[1]===mask)prev[0]++;else runs.push([1,mask]);
+       }
+      }
       step(w,PHYSICS_STEP);
+      if(p.campaignSeed!==undefined&&w.phase==='over'&&w.winner===0&&w.players[0].wins===3&&!campaignSubmitted){
+       campaignSubmitted=true;v.onCampaignWin?.(campaignTicks<=CAMPAIGN_MAX_TICKS?runs:[]);
+      }
      }
     }else simulation=0;
     clock+=dt;
@@ -107,5 +118,5 @@ export default function GameCanvas(props:Props){
   frame=requestAnimationFrame(loop);
   return()=>{alive=false;cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('pointerdown',unlock);window.removeEventListener('keydown',unlock);void audio?.close();};
  },[]);
- return <><canvas ref={canvas} width={1280} height={720} aria-label="TekMe Kampfarena" data-arena={props.arena} data-fluid={props.fluid} className="game-canvas"/>{loading&&<div className="arena-loading" role="status"><strong>DEINE ARENA WIRD VORBEREITET</strong><span>Fighter und Animationen werden geladen …</span><i/></div>}</>;
+ return <><canvas ref={canvas} width={1280} height={720} aria-label="TekMe Kampfarena" data-arena={props.arena} data-fluid={props.fluid} data-hats={props.hats.map(Number).join(",")} className="game-canvas"/>{loading&&<div className="arena-loading" role="status"><strong>DEINE ARENA WIRD VORBEREITET</strong><span>Fighter und Animationen werden geladen …</span><i/></div>}</>;
 }

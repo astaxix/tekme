@@ -12,6 +12,7 @@ const styles:Style[]=[
  {patience:.35,guard:.58,kick:.32,jump:.07}, // Karin
  {patience:.43,guard:.62,kick:.33,jump:.06}, // Bettina
  {patience:.47,guard:.59,kick:.37,jump:.10}, // Harald
+ {patience:.24,guard:.47,kick:.43,jump:.22}, // Mila
 ];
 const EMPTY=Object.freeze(blankInput());
 const STRIKES:Partial<Record<Action,{duration:number;active:number;activeEnd:number}>>=STRIKE_TIMING;
@@ -33,7 +34,7 @@ export function createTrainingOpponent(random:()=>number=Math.random){
     round=w.round;opening=true;choose('wait',now+.22+random()*.22);lastAttack='wait';recoveryUntil=0;defendedStarted=-Infinity;
     approachBy=now+.65;
    }
-   if(self.hp<=0||self.stun>0||self.holdUntil>now||self.action==='knockdown')return EMPTY;
+   if(self.hp<=0||self.stun>0||self.holdUntil>now||(self.frozenUntil??0)>now||self.action==='knockdown')return EMPTY;
    const windup=STRIKES[other.action]??(other.action==='special3'?{active:THIRD[other.character].active,activeEnd:THIRD[other.character].active+.06,duration:THIRD[other.character].duration}:undefined);
    const threat=other.facing===-toward&&gap<myKick+24&&windup&&other.actionTime>=.085&&other.actionTime<=windup.active+.05;
    const started=now-other.actionTime;

@@ -31,7 +31,7 @@
 .dossier-head{display:flex;justify-content:space-between;align-items:end;gap:10px;margin-bottom:clamp(10px,2vh,20px)}
 .dossier-head>p{color:#e1cfc2;max-width:215px;font-size:12px;text-align:right}
 .dossier-head h1{font-size:clamp(30px,5.2vw,72px);margin-top:8px;white-space:normal;outline:none}
-.dossier-roster{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;min-width:0}
+.dossier-roster{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px;min-width:0}
 .dossier-roster button{position:relative;min-width:0;min-height:56px;height:clamp(56px,12vh,102px);display:flex;align-items:end;justify-content:flex-start;background:#231821e8;border:1px solid var(--menu-line);border-radius:7px;overflow:hidden;padding:0 5px 5px;text-align:left;isolation:isolate}
 .dossier-roster button:before{content:'';position:absolute;inset:30% 0 0;z-index:-1;background:linear-gradient(0deg,#1b141ef6,transparent)}
 .dossier-roster .dossier-sprite{position:absolute;height:135%;right:0;bottom:-50%;z-index:-2}
@@ -79,7 +79,7 @@
  .command-hub button small{font-size:10px;line-height:1.15}
  .command-hub button .hub-arrow,.arena-nav .fullscreen-btn{display:none}
  .dossier-head>p{display:none}
- .dossier-roster{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .dossier-roster{grid-template-columns:repeat(3,minmax(0,1fr))}
  .dossier-roster button>strong{font-size:clamp(8px,2.7vw,12px)}
  .dossier-sheet{grid-template-columns:1fr}
  .dossier-portrait{min-height:190px}
@@ -149,7 +149,7 @@
 .command-cta{background:#ffc398;border-color:#ffd4af}
 .command-train:is(:hover,:focus-visible),.command-hub button:is(:hover,:focus-visible){border-color:#ffb88d9c;background:#33232e}
 .command-cta:is(:hover,:focus-visible){box-shadow:0 0 15px var(--button-glow)}
-.command-hub{grid-template-columns:repeat(4,minmax(0,1fr))}
+.command-hub{grid-template-columns:repeat(3,minmax(0,1fr))}
 .command-hub button{min-width:0}
 .command-hub button>span{min-width:0}
 .command-hub button strong{font-size:clamp(12px,1.55vw,16px)}
@@ -211,3 +211,25 @@
 .dossier-sheet[data-fighter-theme="optic"] .dossier-moves li:last-child .move-badge{
  color:#b0f2e7;border-color:#70b4ac;background:#254147;
 }
+
+.dossier-sprite[data-menu-fighter="8"]{background-image:url('/animation/mila-card.webp');background-size:100% 100%;background-position:center}
+.dossier-sheet[data-fighter-theme="mila"] .dossier-portrait{background:radial-gradient(ellipse at 68% 32%,#814865,#322038 72%)}
+.dossier-sheet[data-fighter-theme="mila"] .move-badge{background:#693d5c;color:#ffd2e6}
+
+.command-play .command-campaign{border-color:#e3a9d375}
+.command-campaign>svg:first-child{color:#f3b2db}
+.modal-training .training-roster{margin:18px 0;grid-template-columns:repeat(3,minmax(0,1fr))}
+.modal-training .training-roster button{height:clamp(50px,12vh,74px)}
+.modal-training .training-roster .dossier-sprite{bottom:-39%;right:5%}
+.modal-training .training-start{width:100%;margin-top:12px}
+.fighter-equipment{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;padding:4px 7px;border:1px solid #a68eac52;border-radius:6px;background:#1f1826}
+.fighter-equipment>div{display:flex;align-items:center;gap:7px;min-width:0}
+.fighter-equipment svg{width:19px;color:#edc4df}
+.fighter-equipment b,.fighter-equipment small{display:block;font-size:10px}
+.fighter-equipment small{color:#cdb6c9}
+.fighter-equipment button{min-height:44px;font-size:10px;font-weight:800;color:#ffe1ed;border:1px solid #dda7c876;padding:0 10px;border-radius:5px}
+.fighter-equipment button[aria-pressed=true]{background:#e3b2cc;color:#251321}
+.fighter-gear-message{font-size:10px;color:#e5bed7;margin-top:5px}
+.dossier-sprite[data-airpods=true]:after{content:'';position:absolute;top:18%;left:48%;width:1.55%;height:2.8%;border-radius:40% 40% 32% 32%;background:#fffaf6;box-shadow:1px 0 #737891}
+.match-overlay .campaign-result .primary{margin-block:5px}
+.campaign-result .no-rewards{margin-block:7px}

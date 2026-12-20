@@ -1,4 +1,4 @@
-export type LobbyPlayer={name:string;character:number;ready:boolean};
+export type LobbyPlayer={name:string;character:number;ready:boolean;airpods?:boolean};
 export type Message={type:string;[key:string]:unknown};
 /** Vercel WebSocket connection. Room coordination lives in Postgres, not instance memory. */
 export class ArenaNetwork{

@@ -1,8 +1,8 @@
 import {chromium,expect} from '@playwright/test';
 const base=process.env.TEST_URL||'http://localhost:4557';
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||chromium.executablePath(),headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
-const names=['DENO','ROBIN','FLORIAN','BACKENNECKER','LAURA','KARIN','BETTINA','HARALDO'];
-const third=['SIGMA','EINEN RAUCHEN','AFFEN RUFEN','KÖNIGLICH','TYSON RUFEN','KAFFEE TRINKEN','REICHTUM','SNIPER'];
+const names=['DENO','ROBIN','FLORIAN','BACKENNECKER','LAURA','KARIN','BETTINA','HARALDO','MILA'];
+const third=['SIGMA','EINEN RAUCHEN','AFFEN RUFEN','KÖNIGLICH','TYSON RUFEN','KAFFEE TRINKEN','REICHTUM','SNIPER','Bitch-Blick'];
 try{
  for(const [width,height,isMobile] of [[320,568,true],[390,844,true],[667,320,true],[844,390,true],[1440,900,false]]){
   const context=await browser.newContext({viewport:{width,height},hasTouch:isMobile,isMobile,reducedMotion:'reduce'});
@@ -44,7 +44,7 @@ try{
   expect(fb!==null&&hb!==null&&fb.x<hb.x&&fb.y+fb.height<=height).toBe(true);
   await fighterTab.click();
   await expect(fighterTab).toHaveAttribute('aria-current','page');
-  await expect(page.locator('.dossier-roster button')).toHaveCount(8);
+  await expect(page.locator('.dossier-roster button')).toHaveCount(9);
   await expect(page.locator('.dossier-sheet')).toHaveCount(0);
   const atlas=await page.evaluate(async()=>{const image=new Image();image.src='/animation/menu-fighters-optic.webp';await image.decode();
    const c=document.createElement('canvas');c.width=image.width;c.height=image.height;const x=c.getContext('2d');x.drawImage(image,0,0);
@@ -80,9 +80,10 @@ try{
    await page.getByRole('button',{name:'Weiter',exact:true}).click();
    await page.getByRole('button',{name:'DENO auswählen'}).click();
    await page.getByRole('button',{name:/mit deno trainieren/i}).click();
+   await page.getByRole('button',{name:/gegen robin trainieren/i}).click();
    await expect(page.locator('.player-0 .health-names strong')).toHaveText('DENO');
   }
-  expect(errors).toEqual([]);console.log(`${width}×${height}: Startmenü getrennt, 8 Profile mit 24 Beschreibungen, Deno, Online-Einstieg.`);
+  expect(errors).toEqual([]);console.log(`${width}×${height}: Startmenü getrennt, 9 Profile mit 27 Beschreibungen, Deno, Online-Einstieg.`);
   await context.close();
  }
  const fake=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});

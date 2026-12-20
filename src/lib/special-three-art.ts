@@ -2,7 +2,7 @@ import type {ThirdKind} from './special-three';
 
 const cap=(n:number)=>Math.max(0,Math.min(1,n));
 const turn=Math.PI*2;
-const palette:Record<ThirdKind,string>={sigma:'#ff865a',smoke:'#caeb88',monkey:'#ffc482',royal:'#ffe193',tyson:'#87e2f5',coffee:'#fdb384',money:'#a0e8a4',sniper:'#ff9d87'};
+const palette:Record<ThirdKind,string>={sigma:'#ff865a',smoke:'#caeb88',monkey:'#ffc482',royal:'#ffe193',tyson:'#87e2f5',coffee:'#fdb384',money:'#a0e8a4',sniper:'#ff9d87',bitchLook:'#a4e8ff'};
 
 function pixels(c:CanvasRenderingContext2D,rows:readonly string[],colors:Record<string,string>,unit:number){
  const width=rows.reduce((n,row)=>Math.max(n,row.length),0);

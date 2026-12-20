@@ -1,15 +1,17 @@
 import {ARENAS,DEFAULT_ARENA,type ArenaId} from './arenas';
 import atlasData from './animation-atlas.json';
 import haraldAtlas from './harald-atlas.json';
+import milaAtlas from './mila-atlas.json';
+import {drawMilaMouse,milaAura,milaGaze,milaIce} from './mila-art';
 import {FIGHTERS} from './fighters';
 import {THIRD} from './special-three';
 import {aftermath,approach,makeSigmaSprite,windup} from './special-three-art';
-import {FLOOR,WIDTH,STRIKE_TIMING,type Player,type SkillEffect,type World} from './engine';
+import {FLOOR,WIDTH,MAUSIG,STRIKE_TIMING,type Player,type SkillEffect,type World} from './engine';
 
 type Frame={x:number;y:number;w:number;h:number;anchor:number;baseline:number};
 type Sheet={src:string;width:number;height:number;cols:number;rows:number;frames:Frame[];heightRef:number};
-const atlas={...atlasData,...haraldAtlas} as Record<string,Sheet>;
-const names=['dennis','robin','florian','backennecker','laura','karin','bettina','harald'];
+const atlas={...atlasData,...haraldAtlas,...milaAtlas} as Record<string,Sheet>;
+const names=['dennis','robin','florian','backennecker','laura','karin','bettina','harald','mila'];
 const images=new Map<string,HTMLImageElement>();
 function load(src:string){let image=images.get(src);if(!image){image=new Image();image.decoding='async';image.src=src;images.set(src,image);}return image;}
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
@@ -26,12 +28,13 @@ export class BattleRenderer{
  sigmaSprite?:HTMLCanvasElement;
  onImpact:((block:boolean,kick:boolean)=>void)|undefined;
  onSpecial:((kind:string)=>void)|undefined;
- constructor(public canvas:HTMLCanvasElement,characters:[number,number],arena:ArenaId=DEFAULT_ARENA){
+ constructor(public canvas:HTMLCanvasElement,characters:[number,number],arena:ArenaId=DEFAULT_ARENA,private hats:[boolean,boolean]=[false,false]){
   this.bg=load(ARENAS[arena].asset);
   this.ctx=canvas.getContext('2d',{alpha:false})!;this.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const needed=new Set(characters);if(needed.has(5))needed.add(2);
   const sources=[this.bg,...[...needed].map(id=>load(atlas[names[id]].src)),load(atlas.poses.src),load(atlas.specials.src),load(atlas.vfx.src)];
   if((needed.has(0)||needed.has(5)||characters.includes(2))&&atlas.cameos)sources.push(load(atlas.cameos.src));
+  if(characters.includes(8))for(const name of ['mila-poses','mila-specials'])sources.push(load(atlas[name].src));
   if(characters.includes(7))for(const name of ['harald-poses','harald-specials'])sources.push(load(atlas[name].src));
   if(characters.includes(2))for(const name of ['florian-buzzed','florian-buzzed-poses','florian-buzzed-specials'])if(atlas[name])sources.push(load(atlas[name].src));
   this.ready=Promise.allSettled(sources.map(image=>image.decode())).then(()=>{this.stageDirty=true;});
@@ -73,7 +76,13 @@ export class BattleRenderer{
  }
  frameFor(p:Player,age:number,stride=0){
   const loop=Math.floor(age*7)%6;
-  if((p.action==='special'||p.action==='special2')&&p.actionTime>.08&&p.actionTime<.86)return p.character===7?{sheet:'harald-specials',index:p.action==='special2'?1:0}:{sheet:'specials',index:(p.action==='special2'?7:0)+p.character};
+  if(p.action==='frozen')return{sheet:names[p.character],index:0};
+  if(p.character===8){
+   if(p.action==='special'&&p.actionTime>.045&&p.actionTime<.94)return{sheet:'mila-specials',index:p.actionTime<.5?0:3};
+   if(p.action==='special2'&&p.actionTime>.06&&p.actionTime<.79)return{sheet:'mila-specials',index:1};
+   if(p.action==='special3'&&p.actionTime>.08&&p.actionTime<.69)return{sheet:'mila-specials',index:2};
+  }
+  if(p.character!==8&&(p.action==='special'||p.action==='special2')&&p.actionTime>.08&&p.actionTime<.86)return p.character===7?{sheet:'harald-specials',index:p.action==='special2'?1:0}:{sheet:'specials',index:(p.action==='special2'?7:0)+p.character};
   if(p.character===7&&p.action==='special3'){
    const t=p.actionTime,fire=THIRD[7].active;
    if(t>.06&&t<.22)return{sheet:'harald-specials',index:0};
@@ -88,15 +97,26 @@ export class BattleRenderer{
   }
   if(p.action==='kick'){const index=p.actionTime<.065?0:p.actionTime<.13?1:p.actionTime<fullExtension.kick?2:p.actionTime<.34?3:p.actionTime<.43?4:5;return{sheet:names[p.character],index:18+index};}
   const row=(p.action==='crouch'||p.action==='kneel')?0:p.action==='block'?1:p.action==='jump'?2:(p.action==='hit'||p.action==='ko'||p.action==='knockdown')?3:-1;
-  if(row>=0)return p.character===7?{sheet:'harald-poses',index:row}:{sheet:'poses',index:row*7+p.character};
+  if(row>=0)return p.character===8?{sheet:'mila-poses',index:row}:p.character===7?{sheet:'harald-poses',index:row}:{sheet:'poses',index:row*7+p.character};
   return{sheet:names[p.character],index:loop};
  }
- sprite(character:number,sheetName:string,index:number,height:number){const sheet=atlas[sheetName],image=load(sheet.src);if(!image.complete||!image.naturalWidth)return;const f=sheet.frames[index];if(!f)return;
+ sprite(character:number,sheetName:string,index:number,height:number,airpod=false){const sheet=atlas[sheetName],image=load(sheet.src);if(!image.complete||!image.naturalWidth)return;const f=sheet.frames[index];if(!f)return;
   const reference=sheetName==='poses'?sheet.frames[7+character].h:sheetName==='specials'?Math.max(sheet.frames[character].h,sheet.frames[7+character].h):sheetName==='cameos'?f.h:sheet.heightRef,s=height/reference;
   // Harald's tighter crops had full visible height at the nominal scale and
   // a narrow silhouette. Match the rest of the cast without moving his feet.
   const harald=sheetName.startsWith('harald'),sx=s*(harald?1.10:1),sy=s*(harald?.976:1);
-  this.ctx.drawImage(image,f.x,f.y,f.w,f.h,-f.anchor*sx,-(harald?f.h:f.baseline)*sy,f.w*sx,f.h*sy);
+  const top=-(harald?f.h:f.baseline)*sy;
+  this.ctx.drawImage(image,f.x,f.y,f.w,f.h,-f.anchor*sx,top,f.w*sx,f.h*sy);
+  if(airpod)this.earbud(character,top,Math.min(f.w*sx,f.h*sy),f.h*sy);
+ }
+ earbud(character:number,top:number,frameWidth:number,height:number){
+  const c=this.ctx,x=frameWidth*([-.03,-.12,-.06,-.08,-.095,-.07,-.04,-.075,-.142][character]??-.075);
+  const y=top+height*([.15,.152,.16,.152,.15,.16,.145,.165,.103][character]??.15);
+  c.save();c.translate(x,y);c.rotate(-.16);c.scale(.74,.74);
+  c.fillStyle='#504b62';c.fillRect(-6,-3,13,9);c.fillRect(-3,4,8,16);
+  c.fillStyle='#fff9f4';c.fillRect(-4,-2,10,7);c.fillRect(-1,4,5,14);
+  c.fillStyle='#a9b5cf';c.fillRect(2,7,2,11);c.fillStyle='#181925';c.fillRect(2,0,3,2);
+  c.restore();
  }
  effectStamp(index:number){
   const data=atlas.vfx,image=load(data.src);if(!image.complete||!image.naturalWidth)return;
@@ -118,7 +138,7 @@ export class BattleRenderer{
   const wasAir=a.y>4,oldX=a.x,previousStride=a.stride;a.previousTime=p.actionTime;a.action=p.action;a.age+=dt;a.x+=(p.x-a.x)*(1-Math.exp(-dt*(p.action==='hit'?36:25)));a.y+=(p.y-a.y)*(1-Math.exp(-dt*30));if(wasAir&&p.y===0&&a.y<8)this.ground(a.x);
   if(p.action==='walk'&&p.y===0)a.stride+=(a.x-oldX)*p.facing;
   a.buff+=(Number(p.buff>0)-a.buff)*(1-Math.exp(-dt*7));a.facing=p.facing;
-  const grow=p.character===3||p.lookBuff?1+a.buff*(p.lookBuff==='coffee'?.24:.20):1,buzzed=p.character===2&&a.buff>.20,buzzWobble=buzzed&&!this.reduced&&['walk','idle','special2'].includes(p.action)?Math.sin(this.clock*9+slot)*.047*a.buff:0;
+  const grow=p.character===3||p.lookBuff?1+a.buff*(p.lookBuff==='fiveMinutes'?.34:p.lookBuff==='coffee'?.24:.20):1,buzzed=p.character===2&&a.buff>.20,buzzWobble=buzzed&&!this.reduced&&['walk','idle','special2'].includes(p.action)?Math.sin(this.clock*9+slot)*.047*a.buff:0;
   c.save();c.translate(a.x,FLOOR-a.y);c.scale(p.facing*grow,grow);
   if(buzzWobble)c.rotate(buzzWobble);
   if(p.action==='airKick'||p.action==='spinKick'){
@@ -156,7 +176,11 @@ export class BattleRenderer{
   const bigBellyPose=buzzed&&atlas.cameos&&(
    p.action==='idle'||(p.action==='special2'&&p.actionTime>.51)
   );
-  if(p.lookBuff==='sigma'){
+  const mouse=p.character===8&&p.action==='special'&&p.actionTime>=MAUSIG.takeoff&&p.actionTime<MAUSIG.revert;
+  if(mouse){
+   const u=clamp((p.actionTime-MAUSIG.takeoff)/(MAUSIG.land-MAUSIG.takeoff),0,1);
+   drawMilaMouse(c,u<1?1-u*2:0,p.actionTime,this.reduced);
+  }else if(p.lookBuff==='sigma'){
    const first=atlas.dennis.frames[0],img=load(atlas.dennis.src);
    if(!this.sigmaSprite&&img.complete&&img.naturalWidth)this.sigmaSprite=makeSigmaSprite(img,first);
    if(this.sigmaSprite){
@@ -164,10 +188,10 @@ export class BattleRenderer{
     const bounce=this.reduced?0:grounded?-Math.abs(Math.sin(a.stride/12))*9:Math.sin(a.age*8)*2;
     const strike=kick||p.action==='punch'?Math.sin(clamp(p.actionTime/(kick?.54:.30),0,1)*Math.PI):0;
     c.translate(strike*(kick?12:19),bounce);c.rotate(strike*(kick?.24:.08));
-    c.drawImage(this.sigmaSprite,-first.anchor*scale,-first.baseline*scale,first.w*scale,first.h*scale);
-   }else this.sprite(p.character,frame.sheet,frame.index,342);
-  }else if(bigBellyPose)this.sprite(p.character,'cameos',5,342);
-  else this.sprite(p.character,buzzed&&buzzSheet&&atlas[buzzSheet]?buzzSheet:frame.sheet,frame.index,342);
+    c.drawImage(this.sigmaSprite,-first.anchor*scale,-first.baseline*scale,first.w*scale,first.h*scale);if(this.hats[slot])this.earbud(0,-first.baseline*scale,first.w*scale,first.h*scale);
+   }else this.sprite(p.character,frame.sheet,frame.index,342,this.hats[slot]);
+  }else if(bigBellyPose)this.sprite(p.character,'cameos',5,342,this.hats[slot]);
+  else this.sprite(p.character,buzzed&&buzzSheet&&atlas[buzzSheet]?buzzSheet:frame.sheet,frame.index,342,this.hats[slot]);
   if(p.action==='special3'&&p.actionTime<THIRD[p.character].active){const third=THIRD[p.character];windup(c,third.kind,p.actionTime/third.active,this.reduced);}
   c.restore();
   if(p.action==='airKick'||p.action==='spinKick'){
@@ -214,6 +238,9 @@ export class BattleRenderer{
  skill(e:SkillEffect,w:World){
   const c=this.ctx,progress=clamp(1-e.t/e.duration,0,1),owner=w.players[e.owner],target=w.players[e.target],direction=e.targetX>=e.sourceX?1:-1,fade=Math.sin(progress*Math.PI),sx=this.actors[e.owner]?.x??e.sourceX,tx=this.actors[e.target]?.x??e.targetX;
   const third=THIRD.find(t=>t.kind===e.kind);
+  if(e.kind==='bitchLook'){milaGaze(c,e.sourceX,FLOOR-292-owner.y,e.hit?tx:e.targetX,FLOOR-224-(e.hit?target.y:owner.y),progress,e.locked===true,direction,this.reduced);return;}
+  if(e.kind==='fiveMinutes'){milaAura(c,sx,FLOOR-owner.y,progress,this.reduced);return;}
+  if(e.kind==='mausig'){milaAura(c,e.sourceX,FLOOR,progress*.9,this.reduced);return;}
   if(third){aftermath(c,third.kind,progress,sx,e.hit?tx:e.targetX,FLOOR-owner.y,direction,e.hit===true,e.locked===true,this.reduced,e.kind==='sniper'&&w.effects.some(f=>f.id===e.cue&&f.block),e.kind==='sniper'&&e.hit?target.y-owner.y:0);return;}
   if(e.kind==='spy'){
    const sy=FLOOR-235-owner.y,ty=FLOOR-175-target.y;
@@ -322,6 +349,7 @@ export class BattleRenderer{
   world.players.forEach((p,i)=>{if((p.action==='special'||p.action==='special2')&&!p.hit&&p.actionTime<.3){const fighter=FIGHTERS[p.character],kind=p.action==='special'?fighter.skill1:fighter.skill2;if(kind==='influencer'||kind==='michael'||kind==='lovers'){const q=world.players[1-i];this.crew(kind,this.actors[i]?.x??p.x,this.actors[1-i]?.x??q.x,p.facing,p.actionTime);}}});
   world.players.forEach((p,i)=>{const third=THIRD[p.character];if(p.action==='special3'&&!p.hit&&p.actionTime<third.active){const q=world.players[1-i];approach(c,third.kind,p.actionTime/third.active,p.x+p.facing*62,q.x-p.facing*47,FLOOR-p.y,p.facing,this.reduced);}});
   for(const e of world.skills){if(e.cue!==undefined&&!this.seenSpecials.has(e.cue)){if(this.seenSpecials.size>128)this.seenSpecials.clear();this.seenSpecials.add(e.cue);this.onSpecial?.(e.kind);}this.skill(e,world);}
+  world.players.forEach((p,i)=>{const a=this.actors[i];if(a&&(p.frozenUntil??0)>world.time)milaIce(c,a.x,FLOOR-a.y,p.frozenUntil!-world.time,1+(p.lookBuff==='fiveMinutes'?a.buff*.34:p.lookBuff==='coffee'?a.buff*.24:p.lookBuff||p.character===3?a.buff*.2:0),this.reduced);});
   for(const e of world.effects){const id=e.id??Math.floor(world.tick/15)*2;if(!this.seen.has(id)){this.seen.add(id);this.emit(e.x,e.y,e.block,e.kind||'punch');if(this.seen.size>512)this.seen.clear();}const t=clamp(1-e.t/.22,0,1),kick=['kick','airKick','spinKick'].includes(e.kind);this.vfx(kick?1:0,t,e.x,e.y,e.block?100:180,e.block?.48:.76);this.impactMark(e.x,e.y,t,e.block,kick);
    if(e.block||e.damage){c.save();c.globalAlpha=(1-t)*.94;c.textAlign='center';c.fillStyle=e.block?'#f7e5cd':'#fff3d4';c.strokeStyle='#211320';c.lineWidth=3;c.lineJoin='round';c.font='900 22px Tekme, sans-serif';const label=e.block?'BLOCK':'−'+e.damage,y=e.y-29-(this.reduced?0:t*24);c.strokeText(label,e.x,y);c.fillText(label,e.x,y);c.restore();}
 }

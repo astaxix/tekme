@@ -1,0 +1,29 @@
+.tek-campaign{--cp-accent:#ff7959;--cp-line:#ffffff22;--cp-muted:#c6bec3;display:grid;gap:12px;min-width:0;color:#f8f2f4;padding:2px 0 6px}
+.tek-campaign-lead{padding:16px;border:1px solid var(--cp-line);border-radius:14px;background:radial-gradient(ellipse at 100% 0%,#71372975,transparent 70%),#211c25}
+.tek-campaign-kicker{font-size:.72rem;font-weight:850;letter-spacing:.13em;color:#ff9e86}
+.tek-campaign-lead h3{margin:5px 0;font-size:clamp(1.35rem,5vw,1.85rem);line-height:1.04;letter-spacing:-.04em}
+.tek-campaign-lead p{margin:7px 0 13px;color:var(--cp-muted);font-size:.9rem;line-height:1.4}
+.tek-campaign-progress{display:flex;align-items:center;gap:10px;font-size:.76rem;font-weight:800;white-space:nowrap}
+.tek-campaign-progress progress{flex:1;min-width:0;height:6px;appearance:none;border:0;border-radius:20px;overflow:hidden;background:#ffffff20}
+.tek-campaign-progress progress::-webkit-progress-bar{background:#ffffff20}
+.tek-campaign-progress progress::-webkit-progress-value{background:var(--cp-accent)}
+.tek-campaign-progress progress::-moz-progress-bar{background:var(--cp-accent)}
+.tek-campaign-rewards,.tek-campaign-guest{display:flex;align-items:center;flex-wrap:wrap;gap:6px 11px;font-size:.82rem}
+.tek-campaign-rewards span{display:inline-flex;align-items:center;gap:5px;font-weight:750;color:#ffd2a5}
+.tek-campaign-rewards small,.tek-campaign-guest span{color:var(--cp-muted)}
+.tek-campaign-guest button{min-height:44px;background:transparent;border:0;color:#ff9e86;text-decoration:underline;font:inherit}
+.tek-campaign-start{display:flex;align-items:center;justify-content:space-between;text-align:left;width:100%;min-height:52px;padding:8px 13px;border:0;border-radius:10px;background:var(--cp-accent);color:#241014;font:inherit;font-weight:900;cursor:pointer}
+.tek-campaign-start small{display:block;font-size:.7rem;font-weight:750}
+.tek-campaign-start svg{min-width:18px}
+.tek-campaign-chapters{border:1px solid var(--cp-line);border-radius:11px;background:#ffffff06}
+.tek-campaign-chapters summary{min-height:44px;padding:12px;cursor:pointer;font-size:.88rem;font-weight:800}
+.tek-campaign-chapters summary span{float:right;color:var(--cp-muted)}
+.tek-campaign-chapters ol{margin:0;padding:0 10px 8px;list-style:none;max-height:min(37dvh,310px);overflow-y:auto;overscroll-behavior:contain}
+.tek-campaign-chapters li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:6px;padding:7px 4px;min-height:44px;border-top:1px solid var(--cp-line)}
+.tek-campaign-chapters li[data-state=current]{color:#ffb39e}
+.tek-campaign-chapters li strong,.tek-campaign-chapters li small{display:block}
+.tek-campaign-chapters li strong{font-size:.83rem;overflow-wrap:anywhere}
+.tek-campaign-chapters li small,.tek-campaign-number,.tek-campaign-state{font-size:.7rem;color:var(--cp-muted)}
+.tek-campaign-state{display:inline-flex;align-items:center;justify-content:flex-end;gap:3px;white-space:nowrap}
+.tek-campaign-chapters li[data-state=cleared] .tek-campaign-state{color:#8ce5b3}
+.tek-campaign :is(button,summary):focus-visible{outline:2px solid #fff;outline-offset:2px}

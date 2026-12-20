@@ -1,28 +1,29 @@
 'use client';
 import {useEffect,useRef} from 'react';
-import {ArrowRight,Check,GameController,Lightning,Users} from '@phosphor-icons/react';
+import {ArrowRight,Check,GameController,Headphones,Lightning,MapTrifold,Users} from '@phosphor-icons/react';
 import {FIGHTERS} from '@/lib/fighters';
 import {fighterGuide} from '@/lib/fighter-guide';
 import {SKILL_COST} from '@/lib/engine';
 import './arena-menu.css';
 
-export function ArenaMenu({online,training}:{online:()=>void;training:()=>void}){
+export function ArenaMenu({online,training,campaign}:{online:()=>void;training:()=>void;campaign:()=>void}){
  return <section className="command-menu" aria-labelledby="command-title">
   <div className="command-hero">
    <div><p className="menu-kicker"><i/> TEKME ARCADE <b>01 / 02</b></p><h1 id="command-title">BEREIT FÜRS<br/><em>DUELL?</em></h1><p className="command-subtitle">Spiel gegen einen Freund oder übe erst mal gegen die KI.</p></div>
    <div className="command-play">
     <button className="command-cta" onClick={online}><Users weight="bold"/><span><strong>Mit Freund spielen</strong><small>Privates Duell · 1 gegen 1</small></span><ArrowRight/></button>
     <button className="command-train" onClick={training}><GameController weight="duotone"/><span><strong>Erst mal trainieren</strong><small>Allein gegen die KI</small></span><ArrowRight/></button>
+    <button className="command-train command-campaign" onClick={campaign}><MapTrifold weight="duotone"/><span><strong>Kampagne</strong><small>Neun Story-Kämpfe · XP und Münzen</small></span><ArrowRight/></button>
    </div>
   </div>
  </section>;
 }
 
-function Portrait({id,large=false}:{id:number;large?:boolean}){
- return <div aria-hidden={!large} role={large?'img':undefined} aria-label={large?`Charakterbild: ${FIGHTERS[id].name}`:undefined} className={`dossier-sprite ${large?'dossier-large':''}`} data-menu-fighter={id} style={{backgroundPosition:`${(id/7)*100}% 0`}}/>;
+export function Portrait({id,large=false,equipped=false}:{id:number;large?:boolean;equipped?:boolean}){
+ return <div aria-hidden={!large} role={large?'img':undefined} aria-label={large?`Charakterbild: ${FIGHTERS[id].name}`:undefined} className={`dossier-sprite ${large?'dossier-large':''}`} data-menu-fighter={id} data-airpods={equipped||undefined} style={id===8?undefined:{backgroundPosition:`${(id/7)*100}% 0`}}/>;
 }
 
-export function FighterSelection({inspected,selected,choose,training,online}:{inspected:number|null;selected:number;choose:(id:number)=>void;training:()=>void;online:()=>void}){
+export function FighterSelection({inspected,selected,choose,training,online,airpodsOwned=false,airpodsFighters=[],onEquip,onShop,gearBusy=false,gearMessage}:{inspected:number|null;selected:number;choose:(id:number)=>void;training:()=>void;online:()=>void;airpodsOwned?:boolean;airpodsFighters?:number[];onEquip?:(fighter:number,equipped:boolean)=>void;onShop?:()=>void;gearBusy?:boolean;gearMessage?:string|null}){
  const detail=useRef<HTMLElement>(null),heading=useRef<HTMLHeadingElement>(null);
  useEffect(()=>{heading.current?.focus({preventScroll:true});},[]);
  useEffect(()=>{
@@ -34,13 +35,18 @@ export function FighterSelection({inspected,selected,choose,training,online}:{in
   <section className="dossier-roster" aria-label="Charakterauswahl">
    {FIGHTERS.map(c=><button key={c.id} onClick={()=>choose(c.id)} className={c.id===inspected?'is-inspected':''} aria-label={`${c.name} auswählen`} aria-pressed={c.id===inspected} aria-current={c.id===selected?'true':undefined}><small>{String(c.id+1).padStart(2,'0')}</small><Portrait id={c.id}/><strong>{c.name}</strong>{c.id===selected&&<Check className="dossier-check" weight="bold"/>}</button>)}
   </section>
-  {f?<article className="dossier-sheet" data-fighter-theme={f.id===7?'optic':undefined} ref={detail} aria-labelledby="dossier-name" key={f.id}>
-   <div className="dossier-portrait"><span className="dossier-index" aria-hidden="true">{String(f.id+1).padStart(2,'0')}</span><Portrait id={f.id} large/><div className="dossier-name"><p>{f.style}</p><h2 id="dossier-name">{f.name}</h2><span>{f.title}</span></div></div>
+  {f?<article className="dossier-sheet" data-fighter-theme={f.id===7?'optic':f.id===8?'mila':undefined} ref={detail} aria-labelledby="dossier-name" key={f.id}>
+   <div className="dossier-portrait"><span className="dossier-index" aria-hidden="true">{String(f.id+1).padStart(2,'0')}</span><Portrait id={f.id} large equipped={airpodsFighters.includes(f.id)}/><div className="dossier-name"><p>{f.style}</p><h2 id="dossier-name">{f.name}</h2><span>{f.title}</span></div></div>
    <div className="dossier-description">
     <h3>FÄHIGKEITEN <span>03 SPECIALS</span></h3>
     <ol className="dossier-moves" aria-label={`Fähigkeiten von ${f.name}`}>
      {fighterGuide(f.id).map((ability,i)=><li key={ability.roman}><div className="move-badge"><Lightning weight="fill"/><span>{ability.roman}</span></div><div><h4>{ability.name}</h4><p>{ability.description}</p></div><div className="move-cost"><b>{SKILL_COST[i]} PP</b><kbd>{ability.key}</kbd></div></li>)}
     </ol>
+    <div className="fighter-equipment">
+     <div><Headphones weight="duotone"/><span><b>Hüte</b><small>{airpodsFighters.includes(f.id)?'AirPods Pro ausgerüstet':airpodsOwned?'AirPods Pro verfügbar':'AirPods Pro · im Shop'}</small></span></div>
+     {airpodsOwned?<button type="button" aria-pressed={airpodsFighters.includes(f.id)} disabled={gearBusy} onClick={()=>onEquip?.(f.id,!airpodsFighters.includes(f.id))}>{airpodsFighters.includes(f.id)?'Ablegen':'Anlegen'}</button>:<button type="button" onClick={onShop}>Zum Shop</button>}
+    </div>
+    {gearMessage&&<p className="fighter-gear-message" role="status">{gearMessage}</p>}
     <div className="dossier-actions"><button className="dossier-fight" onClick={training}>Mit {f.name} trainieren <ArrowRight/></button><button className="dossier-duel" onClick={online}>Mit Freund spielen <Users/></button></div>
    </div>
   </article>:<div className="dossier-empty"><GameController weight="duotone"/><div><strong>Schau dir deine Crew an.</strong><p>Wähle oben einen Charakter, um sein Profil zu öffnen.</p></div></div>}

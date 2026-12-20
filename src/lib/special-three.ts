@@ -7,5 +7,6 @@ export const THIRD = [
  {kind:'coffee',name:'KAFFEE TRINKEN',description:'Karin trinkt Kaffee: kurzzeitig größer, stärker und mit Extra-Leben.',active:.56,duration:.98},
  {kind:'money',name:'REICHTUM',description:'Ein Fächer aus Geldscheinen trifft auf mittlere Distanz.',active:.43,duration:.88},
  {kind:'sniper',name:'SNIPER',description:'Ein gezielter Arcade-Fernangriff, den man blocken oder überspringen kann.',active:.58,duration:1.04},
+ {kind:'bitchLook',name:'Bitch-Blick',description:'Ein eiskalter Blick friert einen ungeschützten Gegner 2 Sekunden lang ein. Ein Block verhindert das Einfrieren.',active:.43,duration:.87},
 ] as const;
 export type ThirdKind=typeof THIRD[number]['kind'];

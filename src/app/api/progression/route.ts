@@ -1,0 +1,97 @@
+import {randomBytes,randomUUID} from 'node:crypto';
+import {NextResponse} from 'next/server';
+import {currentUser,sql} from '@/lib/db';
+import {AIRPODS_PRO_PRICE,CAMPAIGN_STAGES,campaignReward,replayCampaign,validateCampaignRuns,type CampaignProgress} from '@/lib/campaign-shop';
+
+let preparing:Promise<void>|undefined;
+async function prepare(){
+ if(!preparing)preparing=(async()=>{
+  const db=sql();
+  await db.transaction([
+   db`SELECT pg_advisory_xact_lock(1740099322)`,
+   db`ALTER TABLE tekme_users ADD COLUMN IF NOT EXISTS campaign_stage smallint NOT NULL DEFAULT 0 CHECK(campaign_stage BETWEEN 0 AND 9), ADD COLUMN IF NOT EXISTS airpods_owned boolean NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS airpods_fighters smallint NOT NULL DEFAULT 0 CHECK(airpods_fighters BETWEEN 0 AND 511)`,
+   db`CREATE TABLE IF NOT EXISTS tekme_campaign_attempts (user_id text PRIMARY KEY REFERENCES tekme_users(id) ON DELETE CASCADE, attempt uuid UNIQUE NOT NULL, fighter smallint NOT NULL, stage smallint NOT NULL, seed bigint NOT NULL, expires_at timestamptz NOT NULL DEFAULT now()+interval '20 minutes', awarded boolean NOT NULL DEFAULT false)`,
+   db`ALTER TABLE tekme_campaign_attempts ADD COLUMN IF NOT EXISTS awarded boolean NOT NULL DEFAULT false`,
+  ]);
+ })().catch(error=>{preparing=undefined;throw error;});
+ return preparing;
+}
+function json(value:unknown,status=200){return NextResponse.json(value,{status,headers:{'Cache-Control':'no-store'}});}
+const fail=(message:string,status:number)=>json({error:message},status);
+const view=(row:Record<string,unknown>):CampaignProgress=>({stage:Number(row.campaign_stage),xp:Number(row.xp),coins:Number(row.coins),airpodsOwned:row.airpods_owned===true,airpodsFighters:Array.from({length:CAMPAIGN_STAGES},(_,i)=>i).filter(i=>(Number(row.airpods_fighters)&(1<<i))!==0)});
+async function read(id:string){const db=sql();const [row]=await db`SELECT campaign_stage,xp,coins,airpods_owned,airpods_fighters FROM tekme_users WHERE id=${id}`;return view(row);}
+async function readBody(req:Request){
+ if(!req.headers.get('content-type')?.toLowerCase().startsWith('application/json')||!req.body)return null;
+ const reader=req.body.getReader(),decoder=new TextDecoder();
+ let total=0,text='';
+ while(true){
+  const {done,value}=await reader.read();if(done)break;
+  total+=value.byteLength;if(total>300_000){await reader.cancel();return null;}
+  text+=decoder.decode(value,{stream:true});
+ }
+ try{const parsed=JSON.parse(text+decoder.decode());return parsed&&typeof parsed==='object'&&!Array.isArray(parsed)?parsed as Record<string,unknown>:null;}catch{return null;}
+}
+export async function GET(){
+ try{
+  const user=await currentUser();if(!user)return fail('Bitte einloggen.',401);
+  await prepare();return json({progress:await read(user.id)});
+ }catch{return fail('Fortschritt gerade nicht erreichbar.',503);}
+}
+export async function POST(req:Request){
+ try{
+  const user=await currentUser();if(!user)return fail('Bitte einloggen.',401);
+  const body=await readBody(req);if(!body)return fail('Ungültige Anfrage.',400);
+  const action=body.action,id=user.id,db=sql();
+  await prepare();
+  if(action==='start'){
+   const fighter=body.fighter;
+   if(typeof fighter!=='number'||!Number.isInteger(fighter)||fighter<0||fighter>=CAMPAIGN_STAGES)return fail('Ungültiger Kämpfer.',400);
+   const progress=await read(id);
+   if(progress.stage>=CAMPAIGN_STAGES)return fail('Kampagne bereits abgeschlossen.',409);
+   const attempt=randomUUID(),seed=randomBytes(4).readUInt32LE();
+   const [issued]=await db`INSERT INTO tekme_campaign_attempts(user_id,attempt,fighter,stage,seed)
+     SELECT id,${attempt},${fighter},campaign_stage,${seed} FROM tekme_users WHERE id=${id} AND campaign_stage=${progress.stage}
+     ON CONFLICT(user_id) DO UPDATE SET attempt=EXCLUDED.attempt,fighter=EXCLUDED.fighter,stage=EXCLUDED.stage,seed=EXCLUDED.seed,expires_at=now()+interval '20 minutes',awarded=false
+     RETURNING attempt`;
+   if(!issued)return fail('Fortschritt geändert. Bitte neu starten.',409);
+   return json({attempt,seed,stage:progress.stage,progress});
+  }
+  if(action==='finish'){
+   const runs=validateCampaignRuns(body.runs);
+   if(!runs||typeof body.attempt!=='string'||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(body.attempt))return fail('Ungültiges Kampfprotokoll.',400);
+   const [claim]=await db`SELECT fighter,stage,seed,awarded FROM tekme_campaign_attempts WHERE user_id=${id}
+     AND attempt=${body.attempt} AND (expires_at>now() OR awarded)`;
+   if(!claim)return fail('Kampf nicht mehr aktiv. Bitte Fortschritt neu laden.',409);
+   const reward=campaignReward(Number(claim.stage));
+   if(claim.awarded)return json({progress:await read(id),reward});
+   if(!replayCampaign(Number(claim.fighter),Number(claim.stage),Number(claim.seed),runs))return fail('Kein bestätigter Sieg.',422);
+   const [row]=await db`WITH settled AS (
+     UPDATE tekme_campaign_attempts SET awarded=true WHERE user_id=${id}
+       AND attempt=${body.attempt} AND NOT awarded AND expires_at>now()
+       AND EXISTS (SELECT 1 FROM tekme_users u WHERE u.id=tekme_campaign_attempts.user_id AND u.campaign_stage=tekme_campaign_attempts.stage) RETURNING user_id,stage
+   ) UPDATE tekme_users u SET campaign_stage=u.campaign_stage+1,xp=u.xp+${reward.xp},coins=u.coins+${reward.coins}
+     FROM settled s WHERE u.id=s.user_id AND u.campaign_stage=s.stage
+     RETURNING u.campaign_stage,u.xp,u.coins,u.airpods_owned,u.airpods_fighters`;
+   if(row)return json({progress:view(row),reward});
+   const [duplicate]=await db`SELECT awarded FROM tekme_campaign_attempts WHERE user_id=${id} AND attempt=${body.attempt}`;
+   if(duplicate?.awarded)return json({progress:await read(id),reward});
+   return fail('Kampf nicht mehr aktiv. Bitte Fortschritt neu laden.',409);
+  }
+  if(body.item==='airpods-pro'&&action==='buy'){
+   const [row]=await db`UPDATE tekme_users SET coins=coins-${AIRPODS_PRO_PRICE},airpods_owned=true
+     WHERE id=${id} AND coins>=${AIRPODS_PRO_PRICE} AND NOT airpods_owned RETURNING campaign_stage,xp,coins,airpods_owned,airpods_fighters`;
+   const progress=row?view(row):await read(id);
+   return progress.airpodsOwned?json({progress}):fail('Nicht genug Münzen.',409);
+  }
+  if(body.item==='airpods-pro'&&action==='equip'&&typeof body.equipped==='boolean'){
+   const fighter=body.fighter;
+   if(typeof fighter!=='number'||!Number.isInteger(fighter)||fighter<0||fighter>=CAMPAIGN_STAGES)return fail('Ungültiger Kämpfer.',400);
+   const bit=1<<fighter;
+   const [row]=await db`UPDATE tekme_users
+     SET airpods_fighters=CASE WHEN ${body.equipped} THEN airpods_fighters | ${bit}::int ELSE airpods_fighters & ~${bit}::int END
+     WHERE id=${id} AND airpods_owned RETURNING campaign_stage,xp,coins,airpods_owned,airpods_fighters`;
+   return row?json({progress:view(row)}):fail('Dieser Gegenstand gehört dir noch nicht.',409);
+  }
+  return fail('Unbekannte Aktion.',400);
+ }catch{return fail('Fortschritt gerade nicht erreichbar.',503);}
+}

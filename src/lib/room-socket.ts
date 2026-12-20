@@ -7,7 +7,7 @@ import {hash} from './db';
 import {saveMatchHistory,settledRounds} from './match-history';
 import type {LobbyPlayer,Message} from './network';
 const currentlyFighting=(status:unknown)=>status==='fight';
-const validPlayer=(p:unknown):p is LobbyPlayer=>Boolean(p&&typeof p==='object'&&typeof (p as LobbyPlayer).name==='string'&&(p as LobbyPlayer).name.length<=20&&Number.isInteger((p as LobbyPlayer).character)&&(p as LobbyPlayer).character>=0&&(p as LobbyPlayer).character<FIGHTERS.length&&typeof (p as LobbyPlayer).ready==='boolean');
+const validPlayer=(p:unknown):p is LobbyPlayer=>Boolean(p&&typeof p==='object'&&typeof (p as LobbyPlayer).name==='string'&&(p as LobbyPlayer).name.length<=20&&Number.isInteger((p as LobbyPlayer).character)&&(p as LobbyPlayer).character>=0&&(p as LobbyPlayer).character<FIGHTERS.length&&typeof (p as LobbyPlayer).ready==='boolean'&&((p as LobbyPlayer).airpods===undefined||typeof (p as LobbyPlayer).airpods==='boolean'));
 export function directDatabaseUrl(){
  const u=new URL(process.env.DATABASE_URL_UNPOOLED||process.env.POSTGRES_URL_NON_POOLING||process.env.DATABASE_URL!);
  // LISTEN requires a session connection, never a transaction pooler.
@@ -72,8 +72,9 @@ export async function serveRoomSocket(ws:WebSocket,code:string,token:string){
      await db.query('UPDATE tekme_rooms SET players=$2::jsonb WHERE code=$1',[code,JSON.stringify(players)]);
     }
     if(m.type==='start'){
-     if(!Array.isArray(m.characters)||m.characters.length!==2||!m.characters.every(c=>Number.isInteger(c)&&c>=0&&c<FIGHTERS.length)||!Array.isArray(m.names)||m.names.length!==2||!m.names.every(n=>typeof n==='string'&&n.length<=20))return;
+     if((m.hats!==undefined&&(!Array.isArray(m.hats)||m.hats.length!==2||!m.hats.every(h=>typeof h==='boolean')))||!Array.isArray(m.characters)||m.characters.length!==2||!m.characters.every(c=>Number.isInteger(c)&&c>=0&&c<FIGHTERS.length)||!Array.isArray(m.names)||m.names.length!==2||!m.names.every(n=>typeof n==='string'&&n.length<=20))return;
      const check=await db.query('SELECT players,guest_socket FROM tekme_rooms WHERE code=$1',[code]);if(!check.rows[0]?.guest_socket||!check.rows[0].players.every((p:LobbyPlayer)=>validPlayer(p)&&p.ready))return;
+     m.hats=(check.rows[0].players as LobbyPlayer[]).map(p=>p.airpods===true);
      activeMatchId=randomUUID();awardChecked=false;voiceMatch=true;
      await db.query("UPDATE tekme_rooms SET status='fight',match_id=$2 WHERE code=$1",[code,activeMatchId]);
     }

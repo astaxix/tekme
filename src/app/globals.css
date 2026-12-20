@@ -18,3 +18,8 @@ h1,.logo,.fighter-caption h2,.card-name strong,.modal h2,.result-panel h2,.round
 .harald-sprite{background-image:url('/animation/harald-card-optic.webp');background-repeat:no-repeat;background-size:contain;background-position:bottom center}
 .featured-sprite.harald-sprite{aspect-ratio:160/240}
 .modal .lobby-player>.harald-sprite{aspect-ratio:160/240}
+
+.mila-sprite{background:url('/animation/mila-card.webp') bottom center/contain no-repeat;aspect-ratio:180/256}
+.lobby-roster{grid-template-columns:repeat(9,minmax(0,1fr))}
+.status-row .icy-status{background:#133850;color:#c5f3ff}
+@media (orientation:portrait) and (max-width:900px){.lobby-roster{grid-template-columns:repeat(3,minmax(0,1fr))}}

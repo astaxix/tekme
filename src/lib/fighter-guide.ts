@@ -17,6 +17,8 @@ const originals = {
  pills:'Die Tabletten verursachen nach dem Treffer 4 Sekunden Giftschaden.',
  scalpel:'Bettina trifft aus kurzer Distanz mit einer schnellen Dreierkombo.',
  spy:'Fixiert einen ungeschützten Gegner 2 Sekunden lang. Kein Schaden.',
+ mausig:'Verwandelt Mila in eine Maus. Sie macht einen weiten Angriffssprung und trifft bei der Landung.',
+ fiveMinutes:'Mila wird für 5 Sekunden zur Riesin, erhält 25 temporäre Lebenspunkte und teilt 40 % mehr Schaden aus.',
  footlick:'Trifft aus nächster Nähe, verursacht 18 Schaden und hält einen ungeschützten Gegner kurz fest.',
 } satisfies Record<typeof FIGHTERS[number]['skill1'|'skill2'],string>;
 
