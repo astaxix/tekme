@@ -19,6 +19,14 @@ import {FLOOR,WIDTH,MAUSIG,STRIKE_TIMING,type Player,type SkillEffect,type World
 type Frame={x:number;y:number;w:number;h:number;anchor:number;baseline:number};
 type Sheet={src:string;width:number;height:number;cols:number;rows:number;frames:Frame[];heightRef:number};
 const atlas={...atlasData,...haraldAtlas,...milaAtlas,...milaPunchAtlas,...milaKickAtlas} as Record<string,Sheet>;
+// Guard boots occupy the first 25 rows of the next grid cell.
+for(const f of atlas.poses.frames.slice(7,14)){f.h=263;f.baseline=262;}
+const poseScale=[
+ // crouch, guard, tucked jump, recoil
+ [.79,.91,.86,.92],[.86,.94,.91,.96],[.82,.92,.89,.95],
+ [.84,.94,.91,.96],[.77,.91,.83,.88],[.79,.92,.86,.90],
+ [.79,.92,.86,.91],[.95,.95,1.21,.96],[1,1,1,1]
+];
 const names=['dennis','robin','florian','backennecker','laura','karin','bettina','harald','mila'];
 const images=new Map<string,HTMLImageElement>();
 function load(src:string){let image=images.get(src);if(!image){image=new Image();image.decoding='async';image.src=src;images.set(src,image);}return image;}
@@ -137,7 +145,8 @@ export class BattleRenderer{
   return{sheet:names[p.character],index:loop};
  }
  sprite(character:number,sheetName:string,index:number,height:number,airpod=false){const sheet=atlas[sheetName],f=sheet?.frames[index];if(!f)return false;const image=load(sheet.src);if(!image.complete||!image.naturalWidth)return false;
-  const reference=sheetName==='poses'?(character===4?235:sheet.frames[7+character].h):sheetName==='specials'?Math.max(sheet.frames[character].h,sheet.frames[7+character].h):sheetName==='cameos'?f.h:sheet.heightRef,s=height/reference;
+  const reference=sheetName==='poses'?237:sheetName==='specials'?Math.max(sheet.frames[character].h,sheet.frames[7+character].h):sheetName==='cameos'?f.h:sheet.heightRef,row=sheetName.endsWith('poses')?(sheetName==='poses'||sheetName==='florian-buzzed-poses'?Math.floor(index/7):index):-1;
+  const s=height/reference*(poseScale[character]?.[row]??1);
   // Harald's tighter crops had full visible height at the nominal scale and
   // a narrow silhouette. Match the rest of the cast without moving his feet.
   const harald=sheetName.startsWith('harald'),sx=s*(harald?1.10:1),sy=s*(harald?.976:1);
@@ -223,6 +232,11 @@ export class BattleRenderer{
   const grow=p.character===3||p.lookBuff?1+a.buff*(p.lookBuff==='fiveMinutes'?.34:p.lookBuff==='coffee'?.24:.20):1,buzzed=p.character===2&&a.buff>.20,buzzWobble=buzzed&&!this.reduced&&['walk','idle','special2'].includes(p.action)?Math.sin(this.clock*9+slot)*.047*a.buff:0;
   c.save();c.translate(a.x,FLOOR-a.y);c.scale(p.facing*grow,grow);
   if(!this.reduced)motion(c,p,a.stride,a.age,this.quality>.75);
+  if(p.rising&&(p.action==='punch'||p.action==='airKick')){
+   const timing=STRIKE_TIMING[p.action];
+   const tilt=clamp(p.actionTime/timing.active,0,1)*clamp((timing.duration-p.actionTime)/(timing.duration-timing.activeEnd),0,1);
+   c.translate(0,-165);c.rotate(-.27*tilt);c.translate(0,165);
+  }
   if(buzzWobble)c.rotate(buzzWobble);
   const weight=kickWeight(p.action,p.actionTime,this.reduced);
   if(!this.reduced&&p.action==='punch'){
@@ -237,7 +251,7 @@ export class BattleRenderer{
    const pose=p.actionTime<.32?ease(p.actionTime/.32):clamp((1.05-p.actionTime)/.45,0,1);
    c.translate(25*pose,0);c.rotate(.17*pose);c.scale(1,.63+.37*(1-pose));
   }
-  const dip=p.action==='kneel'?1:p.character===3&&p.action==='crouch'?.68:0;
+  const dip=p.action==='kneel'?1:0;
   a.dip=this.reduced?dip:a.dip+(dip-a.dip)*(1-Math.exp(-dt*20));
   if(a.dip>.005){c.scale(1,1-a.dip*.24);if(p.action==='kneel')c.rotate(-.06*a.dip);}
   if(p.action==='knockdown'){const fall=ease(a.age/.22);c.translate(-fall*52,-12*fall);c.rotate(-fall*1.36);}
@@ -297,7 +311,7 @@ export class BattleRenderer{
    for(let i=0;i<3;i++){c.globalAlpha=opacity*(.52-i*.105);c.strokeStyle=i===1?styles[p.character][5]:air?['#cafeff','#72dff0','#87a4ff'][i]:['#fff1c0','#ffc679','#f9815c'][i];c.lineWidth=5-i;c.beginPath();c.ellipse(0,i*8,air?100+i*9:114+i*10,air?68+i*4:20+i*4,air?-.18:-.06,sweep-i*.12,sweep+1.68-i*.1);c.stroke();}
    c.restore();
   }
-  if(!this.reduced&&this.quality>.75&&(p.action==='punch'||p.action==='kick')){
+  if(!p.rising&&!this.reduced&&this.quality>.75&&(p.action==='punch'||p.action==='kick')){
    const punch=p.action==='punch',timing=STRIKE_TIMING[p.action],phase=(p.actionTime-timing.active*.62)/(timing.activeEnd+.06-timing.active*.62);
    if(phase>0&&phase<1){
     const y=FLOOR-a.y-(punch?194:149),x=a.x,reach=73+59*ease(phase);

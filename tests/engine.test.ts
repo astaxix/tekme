@@ -143,3 +143,17 @@ test('a brief punch during late recovery is buffered into one next strike',()=>{
  assert.equal(w.players[1].hp,93);
  advance(w,.4);assert.equal(w.players[1].hp,93);
 });
+
+test('diagonal attacks commit to the chosen side, carry momentum and respect contact',()=>{
+ for(let id=0;id<9;id++)for(const key of ['punch','kick'] as const)for(const dir of [-1,1]){
+  const w=fight(id),[p,q]=w.players;
+  q.x=p.x+dir*164;
+  p.input={...blankInput(),up:true,left:dir<0,right:dir>0,[key]:true};
+  step(w,1/60);p.input=blankInput();advance(w,.22);
+  assert.equal(p.facing,dir);assert.ok((p.x-500)*dir>0&&p.y>0);
+  assert.ok(Math.abs(q.x-p.x)>=100);assert.ok(q.hp<100);
+  const away=fight(id);away.players[0].input={...blankInput(),up:true,left:true,[key]:true};
+  advance(away,.24);assert.equal(away.players[1].hp,100);
+  assert.ok(away.players[0].x<500);
+ }
+});
