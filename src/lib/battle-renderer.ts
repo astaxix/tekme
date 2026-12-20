@@ -11,7 +11,7 @@ import {spriteRegion} from './sprite-region';
 import {drawMilaMouse,milaAura,milaGaze,milaIce} from './mila-art';
 import {FIGHTERS} from './fighters';
 import {THIRD} from './special-three';
-import {aftermath,approach,makeSigmaSprite,windup} from './special-three-art';
+import {aftermath,approach,windup} from './special-three-art';
 import {FLOOR,WIDTH,MAUSIG,STRIKE_TIMING,type Player,type SkillEffect,type World} from './engine';
 
 type Frame={x:number;y:number;w:number;h:number;anchor:number;baseline:number};
@@ -26,21 +26,29 @@ type Particle={x:number;y:number;vx:number;vy:number;life:number;max:number;size
 type Actor={x:number;y:number;action:string;age:number;buff:number;previousTime:number;facing:number;stride:number};
 const fullExtension=STRIKE_TIMING.punch.active;
 const cameoHeight=[1.14,1.02,.76,.76,.76];
+const SIGMA_SPRITE='/animation/deno-sigma-baked.webp';
 
 export class BattleRenderer{
  ctx:CanvasRenderingContext2D;w=1280;h=720;dpr=1;clock=0;cameraX=640;zoom=1;shake=0;freeze=0;
  actors:Actor[]=[];particles:Particle[]=[];seen=new Set<number>();hitIds=new Map<number,number>();
  bg:HTMLImageElement;ready:Promise<unknown>;reduced:boolean;stage:HTMLCanvasElement;shadowStamp:HTMLCanvasElement;stageDirty=true;stageHasImage=false;quality=1;effectFrames=new Map<number,HTMLCanvasElement>();seenSpecials=new Set<number>();
  litFrames=new Map<string,HTMLCanvasElement>();
- sigmaSprite?:HTMLCanvasElement;
+ private previousPose:[{sheet:string;index:number}|null,{sheet:string;index:number}|null]=[null,null];
+ readonly directSprites:boolean;
  onImpact:((block:boolean,kick:boolean)=>void)|undefined;
  onSpecial:((kind:string)=>void)|undefined;
  constructor(public canvas:HTMLCanvasElement,characters:[number,number],arena:ArenaId=DEFAULT_ARENA,private hats:[boolean,boolean]=[false,false],private hands:[boolean,boolean]=[false,false]){
   this.bg=load(ARENAS[arena].asset);
   this.ctx=canvas.getContext('2d',{alpha:false})!;this.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Mobile WebKit can silently omit an offscreen CanvasImageSource while its
+  // backing texture is recycled. Use original decoded atlases for fighters.
+  const agent=navigator.userAgent;
+  const webkit=/AppleWebKit/i.test(agent)&&!/(?:Chrome|Chromium|Edg|OPR)\//i.test(agent);
+  this.directSprites=webkit||matchMedia('(pointer:coarse)').matches||matchMedia('(any-pointer:coarse)').matches;
   const needed=new Set(characters);if(needed.has(5))needed.add(2);
   const sources=[this.bg,...[...needed].map(id=>load(atlas[names[id]].src)),load(atlas.poses.src),load(atlas.specials.src),load(atlas.vfx.src)];
   if((needed.has(0)||needed.has(5)||characters.includes(2))&&atlas.cameos)sources.push(load(atlas.cameos.src));
+  if(characters.includes(0))sources.push(load(SIGMA_SPRITE));
   if(characters.includes(8))for(const name of ['mila-poses','mila-specials','mila-punch','mila-kick'])sources.push(load(atlas[name].src));
   if(characters.includes(7))for(const name of ['harald-poses','harald-specials'])sources.push(load(atlas[name].src));
   if(characters.includes(2))for(const name of ['florian-buzzed','florian-buzzed-poses','florian-buzzed-specials'])if(atlas[name])sources.push(load(atlas[name].src));
@@ -102,21 +110,34 @@ export class BattleRenderer{
   if(row>=0)return p.character===8?{sheet:'mila-poses',index:row}:p.character===7?{sheet:'harald-poses',index:row}:{sheet:'poses',index:row*7+p.character};
   return{sheet:names[p.character],index:loop};
  }
- sprite(character:number,sheetName:string,index:number,height:number,airpod=false){const sheet=atlas[sheetName],image=load(sheet.src);if(!image.complete||!image.naturalWidth)return;const f=sheet.frames[index];if(!f)return;
+ sprite(character:number,sheetName:string,index:number,height:number,airpod=false){const sheet=atlas[sheetName],f=sheet?.frames[index];if(!f)return false;const image=load(sheet.src);if(!image.complete||!image.naturalWidth)return false;
   const reference=sheetName==='poses'?sheet.frames[7+character].h:sheetName==='specials'?Math.max(sheet.frames[character].h,sheet.frames[7+character].h):sheetName==='cameos'?f.h:sheet.heightRef,s=height/reference;
   // Harald's tighter crops had full visible height at the nominal scale and
   // a narrow silhouette. Match the rest of the cast without moving his feet.
   const harald=sheetName.startsWith('harald'),sx=s*(harald?1.10:1),sy=s*(harald?.976:1);
   const top=-(harald?f.h:f.baseline)*sy;
   const unify=sheetName.startsWith('harald')||sheetName.startsWith('mila');
-  const depth=sheetName==='cameos'||(this.quality<.8&&!unify)?undefined:this.litSprite(sheetName,index,image,f);
+  const depth=this.directSprites||sheetName==='cameos'||(this.quality<.8&&!unify)?undefined:this.litSprite(sheetName,index,image,f);
   if(depth)this.ctx.drawImage(depth,-f.anchor*sx,top,f.w*sx,f.h*sy);
   else {const r=spriteRegion(sheetName,index,f);this.ctx.drawImage(image,r.x,r.y,r.w,r.h,(-f.anchor+r.left)*sx,top+r.top*sy,r.w*sx,r.h*sy);}
   if(airpod){const r=spriteRegion(sheetName,index,f),guard=sheetName.endsWith('poses')&&(sheetName==='poses'||sheetName==='florian-buzzed-poses'?index>=7&&index<14:index===1);this.earbud(character,top+r.top*sy,f.h*sy,guard);}
+  return true;
+ }
+ fighterSprite(slot:number,character:number,sheet:string,index:number){
+  const airpod=this.hats[slot];
+  if(this.sprite(character,sheet,index,342,airpod)){this.previousPose[slot]={sheet,index};return;}
+  const last=this.previousPose[slot];
+  if(last&&this.sprite(character,last.sheet,last.index,342,airpod))return;
+  this.sprite(character,names[character],0,342,airpod);
  }
  litSprite(sheet:string,index:number,image:HTMLImageElement,f:Frame){
   const roomLight=this.quality>=.8,key=sheet+":"+index+":"+Number(roomLight);let lit=this.litFrames.get(key);
-  if(!lit){const rendered=lightFighterFrame(image,f,spriteRegion(sheet,index,f),sheet.startsWith("harald")||sheet.startsWith("mila"),roomLight);if(!rendered)return null;if(this.litFrames.size>=70)this.litFrames.delete(this.litFrames.keys().next().value!);this.litFrames.set(key,rendered);lit=rendered;}
+  if(!lit){
+   try{lit=lightFighterFrame(image,f,spriteRegion(sheet,index,f),sheet.startsWith("harald")||sheet.startsWith("mila"),roomLight)??undefined;}catch{return null;}
+   if(!lit)return null;
+   if(this.litFrames.size>=36){const old=this.litFrames.keys().next().value!,surface=this.litFrames.get(old)!;surface.width=0;surface.height=0;this.litFrames.delete(old);}
+   this.litFrames.set(key,lit);
+  }
   return lit;
  }
  earbud(character:number,top:number,height:number,guard=false){
@@ -136,7 +157,7 @@ export class BattleRenderer{
  }
  warmContact(){for(const i of [0,1,2,6,7,8])this.effectStamp(i);}
  warmFighterContacts(characters:[number,number]){
-  if(this.quality<.8)return;
+  if(this.directSprites||this.quality<.8)return;
   for(const id of new Set(characters)){
    const strike=id===8?'mila-punch':names[id];
    for(const [sheet,index] of [[names[id],0],[strike,id===8?3:15],[id===8?'mila-kick':names[id],id===8?3:21]] as const){
@@ -194,17 +215,16 @@ export class BattleRenderer{
    const u=clamp((p.actionTime-MAUSIG.takeoff)/(MAUSIG.land-MAUSIG.takeoff),0,1);
    drawMilaMouse(c,u<1?1-u*2:0,p.actionTime,this.reduced);
   }else if(p.lookBuff==='sigma'){
-   const first=atlas.dennis.frames[0],img=load(atlas.dennis.src);
-   if(!this.sigmaSprite&&img.complete&&img.naturalWidth)this.sigmaSprite=makeSigmaSprite(img,first);
-   if(this.sigmaSprite){
+   const first=atlas.dennis.frames[0],img=load(SIGMA_SPRITE);
+   if(img.complete&&img.naturalWidth){
     const scale=342/atlas.dennis.heightRef,grounded=p.action==='walk',kick=p.action==='kick'||p.action==='airKick'||p.action==='spinKick';
     const bounce=this.reduced?0:grounded?-Math.abs(Math.sin(a.stride/12))*9:Math.sin(a.age*8)*2;
     const strike=kick||p.action==='punch'?Math.sin(clamp(p.actionTime/(kick?.54:.30),0,1)*Math.PI):0;
     c.translate(strike*(kick?7:13),bounce);c.rotate(strike*(kick?.055:.065));
-    c.drawImage(this.sigmaSprite,-first.anchor*scale,-first.baseline*scale,first.w*scale,first.h*scale);if(this.hats[slot])this.earbud(0,-first.baseline*scale,first.h*scale);
-   }else this.sprite(p.character,frame.sheet,frame.index,342,this.hats[slot]);
-  }else if(bigBellyPose)this.sprite(p.character,'cameos',5,342,this.hats[slot]);
-  else this.sprite(p.character,buzzed&&buzzSheet&&atlas[buzzSheet]?buzzSheet:frame.sheet,frame.index,342,this.hats[slot]);
+    c.drawImage(img,-first.anchor*scale,-first.baseline*scale,first.w*scale,first.h*scale);if(this.hats[slot])this.earbud(0,-first.baseline*scale,first.h*scale);
+   }else this.fighterSprite(slot,p.character,frame.sheet,frame.index);
+  }else if(bigBellyPose)this.fighterSprite(slot,p.character,'cameos',5);
+  else this.fighterSprite(slot,p.character,buzzed&&buzzSheet&&atlas[buzzSheet]?buzzSheet:frame.sheet,frame.index);
   if(!mouse&&this.hands[slot])drawHeldBottle(c,p,this.reduced);
   if(p.action==='special3'&&p.actionTime<THIRD[p.character].active){const third=THIRD[p.character];windup(c,third.kind,p.actionTime/third.active,this.reduced);}
   c.restore();
