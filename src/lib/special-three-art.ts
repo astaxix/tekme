@@ -1,28 +1,9 @@
+import {art} from './premium';
 import type {ThirdKind} from './special-three';
 
 const cap=(n:number)=>Math.max(0,Math.min(1,n));
 const turn=Math.PI*2;
 const palette:Record<ThirdKind,string>={finger:'#93ebff',joke:'#72deff',fury:'#ff7733',sigma:'#ff865a',smoke:'#caeb88',monkey:'#ffc482',royal:'#ffe193',tyson:'#87e2f5',coffee:'#fdb384',money:'#a0e8a4',sniper:'#ff9d87',bitchLook:'#a4e8ff'};
-
-function pixels(c:CanvasRenderingContext2D,rows:readonly string[],colors:Record<string,string>,unit:number){
- const width=rows.reduce((n,row)=>Math.max(n,row.length),0);
- for(let y=0;y<rows.length;y++)for(let x=0;x<rows[y].length;x++){
-  const color=colors[rows[y][x]];if(!color)continue;
-  c.fillStyle=color;c.fillRect((x-Math.floor(width/2))*unit,(y-rows.length)*unit,unit+.08,unit+.08);
- }
-}
-const monkey=[
- '...AAAA..AAAA...', '..ADDDDAADDDDA..', '...ADDDDDDDDA...', '....ADBBDBDA....',
- '.....DEEEED.....', '..A...DEEA...A..', '.ADAADDDAADDADA.', '.DADDABBBBDDAAD.', '.....DBBBD......',
- '....DDBBBDD.....', '...ADDA.ADDAC...', '..ADD.....DDACA.', '..AAA.....AAA.C.', '..............CC',
-];
-const chihuahua=[
- '...AA.AA.......', '...ABABA.......','...ABABA.......', '..ABBBBBBA.....',
- '.ABCBDDBBA.....', 'AABBDDDBAAAA.A.', '....ABBBDDBBABA', '.....ABBBBBBAA.',
- '.....ABBAABBA..', '....ABB...ABB..','....AA....AAA..',
-];
-const petColors={A:'#25192a',B:'#a46d4a',C:'#41313c',D:'#d59a68',E:'#f6c699'};
-const dogColors={A:'#181624',B:'#352b3d',C:'#f6dcb1',D:'#665065'};
 
 function ring(c:CanvasRenderingContext2D,x:number,y:number,rx:number,ry:number,color:string,opacity:number){
  c.globalAlpha=cap(opacity);c.strokeStyle=color;c.lineWidth=2;c.beginPath();c.ellipse(x,y,rx,ry,0,0,turn);c.stroke();c.globalAlpha=1;
@@ -39,13 +20,10 @@ export function windup(c:CanvasRenderingContext2D,kind:ThirdKind,p:number,reduce
  c.save();c.globalAlpha=cap(p*7);const raise=1-Math.pow(1-cap(p*1.65),3);
  if(kind==='smoke'){
   c.translate(25+raise*18,-188-raise*89);c.rotate(-.25);
-  c.fillStyle='#b59577';c.fillRect(0,-2,31,9);c.fillStyle='#f0dbb1';c.fillRect(4,0,25,4);c.fillStyle=p>.73?'#ff8b3c':'#59464e';c.fillRect(29,-2,5,8);
-  if(p>.7){c.fillStyle='#ffc777';c.fillRect(38,-6,4,4);c.fillRect(34,-16,3,3);}
+  c.scale(-1,1);art(c,34,-32,-12,71);
  }else if(kind==='coffee'){
-  c.translate(53,-180-raise*91);c.rotate(-.32*raise);
-  c.fillStyle='#3b2432';c.fillRect(-4,-5,43,32);c.fillRect(33,1,16,19);c.fillStyle='#f4ddc0';c.fillRect(0,0,33,23);c.fillRect(33,5,12,10);
-  c.fillStyle='#733831';c.fillRect(37,7,5,5);c.fillRect(3,-2,27,6);c.fillStyle='#dc8770';c.fillRect(4,18,24,3);
-  for(let i=0;i<3;i++){c.globalAlpha=.6-i*.15;c.fillStyle='#ffecda';c.fillRect(9+i*5+Math.sin(p*8+i)*3,-11-i*8,3,7);}
+  c.translate(73,-180-raise*91);c.rotate(-.43*raise);
+  art(c,33,0,0,86);
  }else if(kind==='sniper'){
   // A stylised neon optic: three geometric floating segments, not a realistic prop.
   const brace=cap((p-.20)/.63),gap=(1-brace)*21;
@@ -74,7 +52,7 @@ export function approach(c:CanvasRenderingContext2D,kind:ThirdKind,p:number,sx:n
   const jump=kind==='monkey'?(reduced?0:Math.sin(t*Math.PI)*153+t*81):(reduced?0:Math.abs(Math.sin(t*23))*10);
   c.save();c.globalAlpha=cap(t*10);c.translate(x,floor-jump);c.scale(direction,1);
   if(!reduced)c.rotate(kind==='monkey'?(t-.25)*.43:Math.sin(t*24)*.09);
-  pixels(c,kind==='monkey'?monkey:chihuahua,kind==='monkey'?petColors:dogColors,kind==='monkey'?7:5.4);c.restore();
+  const size=kind==='monkey'?167:129;art(c,(kind==='monkey'?16:20)+Math.floor(t*8)%4,0,-size*.42,size);c.restore();
  }else if(kind==='sniper'){
   if(t>.38){
    const q=cap((t-.38)/.62),r=35+(1-q)*23,cy=floor-161;
@@ -89,8 +67,8 @@ export function approach(c:CanvasRenderingContext2D,kind:ThirdKind,p:number,sx:n
   for(let i=0;i<9;i++)bill(c,sx+(tx-sx)*u+i*12*direction,floor-202+(i-4)*9-Math.sin(u*Math.PI)*(33+i*7),reduced?0:i*.6+u*5,cap(u*7));
  }else if(kind==='smoke'&&t>.65){
   const u=(t-.65)/.35;
-  c.save();for(let i=0;i<7;i++){c.globalAlpha=.22*cap(u*5);c.fillStyle=palette.smoke;const k=(i+1)/7;
-   c.beginPath();c.ellipse(sx+(tx-sx)*u*k,floor-224+Math.sin(i*2.7)*25,18+u*17,9+u*15,0,0,turn);c.fill();}
+  c.save();c.globalAlpha=.83*u;
+  art(c,28+Math.min(3,Math.floor(u*4)),sx+(tx-sx)*u,floor-267+u*50,96+u*137);
   c.restore();
  }
 }
@@ -120,12 +98,12 @@ export function aftermath(c:CanvasRenderingContext2D,kind:ThirdKind,p:number,sx:
  }else if(kind==='monkey'||kind==='tyson'){
   const x=tx+direction*t*190,y=kind==='monkey'?Math.max(0,(1-t)*72+(reduced?0:Math.sin(t*Math.PI)*73)):0;
   c.globalAlpha=cap(fade*3);c.translate(x,floor-y);c.scale(direction,1);
-  pixels(c,kind==='monkey'?monkey:chihuahua,kind==='monkey'?petColors:dogColors,kind==='monkey'?7:5.4);
+  const size=kind==='monkey'?167:129;art(c,(kind==='monkey'?16:20)+Math.floor(t*8)%4,0,-size*.42,size);
  }else if(kind==='money'){
   for(let i=0;i<12;i++)bill(c,tx+Math.sin(i*7.9)*t*150,floor-183+t*(55+i*9)+Math.cos(i*5)*21,reduced?0:i*.63+direction*t*6,fade);
  }else if(kind==='smoke'){
-  for(let i=0;i<9;i++){c.globalAlpha=fade*(locked?.21:.12);c.fillStyle=i%2?'#b8cd7c':'#e0e6ac';const spin=i*turn/9+(reduced?0:t*4);
-   c.beginPath();c.ellipse(tx+Math.cos(spin)*(30+t*80),floor-164+Math.sin(spin)*(33+t*48)-t*45,25+i%3*9,13+i%4*5,spin*.35,0,turn);c.fill();}
+  c.globalAlpha=fade*(locked?.8:.48);
+  art(c,31,tx,floor-212-88*t,235+160*t);
  }else if(kind==='royal'){
   const x=hit?tx:sx;
   ring(c,x,floor,57+22*t,9+6*t,color,fade*.9);

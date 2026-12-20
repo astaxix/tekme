@@ -1,3 +1,4 @@
+import {art,preloadArt} from './premium';
 import {choreography} from './choreography';
 import {motion,styles} from './motion';
 import {ARENAS,DEFAULT_ARENA,type ArenaId} from './arenas';
@@ -39,7 +40,7 @@ type Particle={x:number;y:number;vx:number;vy:number;life:number;max:number;size
 type Actor={x:number;y:number;action:string;age:number;buff:number;previousTime:number;facing:number;stride:number;dip:number};
 const fullExtension=STRIKE_TIMING.punch.active;
 const cameoHeight=[1.14,1.02,.76,.76,.76];
-const CROWN_SPRITE='/animation/royal-crown.svg';
+
 const extrasByFighter:Record<number,string[]>={0:['cameos'],2:['crew2'],5:['cameos','florian'],7:['harald-poses','harald-specials'],8:['mila-poses','mila-specials','mila-punch','mila-kick']};
 function battleImages(characters:readonly number[],arena:ArenaId){
  return [ARENAS[arena].asset,...new Set(characters.map(id=>atlas[names[id]].src))];
@@ -75,7 +76,7 @@ export class BattleRenderer{
   void decode(core[0]);
   const extra=new Set(['poses','specials','vfx',...characters.flatMap(id=>extrasByFighter[id]??[])]);
   for(const name of extra)if(atlas[name])void decode(atlas[name].src);
-  if(characters.includes(3))void decode(CROWN_SPRITE);
+  preloadArt(characters);
   if(characters.includes(0))void decode(SIGMA_SPRITE);
   this.stage=document.createElement('canvas');
   this.shadowStamp=document.createElement('canvas');
@@ -341,8 +342,6 @@ export class BattleRenderer{
   if(p.hacked>0){c.save();c.translate(a.x,FLOOR-160-a.y);c.strokeStyle='#92e5c688';c.lineWidth=1.5;for(let j=0;j<4;j++){const y=-130+j*64+Math.sin(this.clock*4+j)*5;c.beginPath();c.moveTo(-110,y);c.lineTo(-65,y);c.lineTo(-45,y-12);c.lineTo(78,y-12);c.stroke();}c.restore();}
  }
  royalCrown(time:number){
-  const crown=load(CROWN_SPRITE);
-  if(!crown.complete||!crown.naturalWidth)return;
   const c=this.ctx,u=clamp(time/.43,0,1),lift=u*u*(3-2*u);
   const x=89*(1-lift)-10,y=-223-111*lift-(this.reduced?0:Math.sin(u*Math.PI)*28);
   c.save();
@@ -350,7 +349,7 @@ export class BattleRenderer{
   c.rotate((1-lift)*.45);
   c.globalAlpha=clamp(time*15,0,1)*clamp((.92-time)*8,0,1);
   c.imageSmoothingEnabled=true;
-  c.drawImage(crown,-38,-36,76,45);
+  art(c,32,0,-13,95,78);
   c.restore();
  }
  phone(x:number,y:number,rotation:number){const c=this.ctx;c.save();c.translate(x,y);c.rotate(rotation);c.fillStyle='#171d2a';c.strokeStyle='#d5dadf';c.lineWidth=1.2;c.beginPath();c.roundRect(-12,-25,24,49,4);c.fill();c.stroke();const g=c.createLinearGradient(0,-20,0,20);g.addColorStop(0,'#82a4c8');g.addColorStop(1,'#22203a');c.fillStyle=g;c.fillRect(-9,-19,18,35);c.fillStyle='#dde9ed';c.beginPath();c.arc(0,20,1.5,0,Math.PI*2);c.fill();c.restore();}
@@ -366,7 +365,8 @@ export class BattleRenderer{
    const x=elapsed<=.3?start+(contact-start)*ease(entry):contact+(clear-contact)*ease(exit),phase=elapsed*39+j*1.7;
    c.save();c.globalAlpha=Math.min(1,elapsed*15,(.67-elapsed)*8);
    c.translate(x,FLOOR-(this.reduced?0:Math.abs(Math.sin(phase))*9));c.scale(direction*.84,.84);
-   if(id===-1)this.sprite(2,'florian',6+Math.floor(phase)%6,335);
+   if(kind==='influencer')art(c,4*j+Math.floor(phase*.47)%4,0,-143,286);
+   else if(id===-1)this.sprite(2,'florian',6+Math.floor(phase)%6,335);
    else if(atlas.cameos){if(!this.reduced)c.rotate(Math.sin(phase)*.034);this.sprite(0,'cameos',id,335*cameoHeight[id]);}
    c.restore();
   });
@@ -377,7 +377,7 @@ export class BattleRenderer{
    const dir=e.targetX>=e.sourceX?1:-1;
    return thorsten(c,e.kind==='finger',e.duration-e.t,e.sourceX,FLOOR-owner.y,dir,Math.abs(e.targetX-e.sourceX),e.hit?owner.y-target.y:0);
   }
-  if(owner.character>=9)return crewEffect(c,e.kind,progress,sx,FLOOR-owner.y,e.hit?tx:e.targetX,owner.facing,!!e.locked);
+  if(owner.character>=9)return crewEffect(c,e.kind,progress,e.kind==='eat'||e.kind==='drink'?sx:e.sourceX,FLOOR-owner.y,e.targetX,direction,!!e.locked);
   if(!this.reduced)choreography(c,e.kind,progress,sx,FLOOR-owner.y,e.hit===false?e.targetX:tx,FLOOR-(e.hit===false?owner.y:target.y),direction,this.quality>.75,()=>this.sprite(target.character,names[target.character],0,113));
   const third=THIRD.find(t=>t.kind===e.kind);
   if(e.kind==='bitchLook'){milaGaze(c,e.sourceX,FLOOR-292-owner.y,e.hit?tx:e.targetX,FLOOR-224-(e.hit?target.y:owner.y),progress,e.locked===true,direction,this.reduced);return;}
@@ -498,6 +498,13 @@ export class BattleRenderer{
   c.globalAlpha=1;
   world.players.forEach((p,i)=>this.actor(p,i,drawDt));
   world.players.forEach((p,i)=>{
+   if(p.character>=9&&!p.hit&&['special','special2','special3'].includes(p.action)){
+    const f=FIGHTERS[p.character],third=p.action==='special3';
+    const k=third?THIRD[p.character].kind:p.action==='special'?f.skill1:f.skill2;
+    const t=p.actionTime/(third?THIRD[p.character].active:.3)-1;
+    const q=world.players[1-i],dx=(q.x-p.x)*p.facing;
+    if(t<0&&k!=='finger'&&k!=='spew')crewEffect(c,k,t,p.x,FLOOR-p.y,dx>0&&dx<=620&&Math.abs(q.y-p.y)<(k==='chair'?80:140)?q.x:p.x+p.facing*620,p.facing,false);
+   }
    if(p.character!==10||p.hit||(p.action!=='special'&&p.action!=='special3'))return;
    const q=world.players[1-i],throwing=p.action==='special3',reach=throwing?620:355;
    const dx=(q.x-p.x)*p.facing,aim=dx>0&&dx<=reach&&Math.abs(q.y-p.y)<140;

@@ -78,7 +78,7 @@ export function choreography(c:Brush,k:string,t:number,sx:number,sy:number,tx:nu
    if(k==='coffee'||k==='rage'){
     c.fillStyle=gold?'#ffba47':'#fff';c.fillRect(-5,-6,11,12);c.fillStyle='#fffbd2';c.fillRect(-4,-6,6,5);
    }else{facet(c,k==='fiveMinutes'?'#ff72ce':gold?'#ffe486':'#ff6626',-9,11,0,-65-25*r,8,2,0,29);facet(c,'#fff3bd',-4,9,0,-32,4,0);}
-  }else if(['breath','perfume','smoke','pills'].includes(k)){
+  }else if(['breath','perfume','pills'].includes(k)){
    c.translate(60+(x-60)*u+r*65*u,-259+(90+y)*u+v*113*u);
    c.rotate(a);
    if(k==='pills'){c.fillStyle='#fff';c.fillRect(-11,-5,22,10);c.fillStyle='#ee4963';c.fillRect(-11,-5,11,10);}

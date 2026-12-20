@@ -1,31 +1,38 @@
-const art={
- doner:['..YYGGGRYY.','.YGRBRGGRGY','YBGRBBRGBBY','.YYBBBRBYY.','..YYYYYYY..','..WWWWWWW..','...WPRPW...','....WWW....','.....W.....'],
- bottle:['..YY..','..GG..','..GG..','.GGGG.','GGGGGG','GWWWWG','GWYYWG','GWWWWG','GGGGGG'],
- chair:['...WWWW....','..WWSSS....','..WSSKS....','...SSSS....','K.BBBB.....','K.BBBBSSS..','K.BBBB.....','KKKKKKKKK..','.WWWW..KK..','WK..KW.KK..','W.KK.W.KKKK','WK..KW..WW.','.WWWW...WW.'],
- jesus:['..YYYYY....','.Y.....Y...','..BBBBB....','..BSSKS....','..BSSSS....','..BBBBB....','.WWRWWWSSSS','SWWWRWW....','..WWWRW....','..WWWWR....','.WWWWWRW...','WWWWWWWRW..','.BB....BB..']
-};
-const colors:Record<string,string>={Y:'#ffce55',G:'#509940',R:'#d43328',B:'#713621',W:'#fff6df',P:'#e89b67',S:'#edab76',K:'#241e31'};
+import {art} from './premium';
+// Negative progress is anticipation. Zero is the simulation's impact tick.
 export function crewEffect(c:CanvasRenderingContext2D,k:string,t:number,x:number,y:number,target:number,d:number,locked:boolean){
- const u=Math.min(1,t*1.6),distance=(target-x)*d;
- c.save();c.translate(x,y);c.scale(d,1);c.globalAlpha=Math.min(1,(1-t)*6);
+ const u=Math.min(1,1+t),distance=(target-x)*d;
+ c.save();c.translate(x,y);c.scale(d,1);c.globalAlpha=Math.min(1,(1-t)*6,u*8);
  if(k==='joke'){
-  if(locked){
-   c.translate(distance,-165);
-   for(let j=0;j<7;j++){c.fillStyle='#85e8ff99';c.save();c.rotate(j%2?.13:-.13);c.fillRect(-87,j*27-65,174,21);c.restore();}
-   c.fillStyle='#fff';c.fillRect(-7,-12,14,54);c.fillRect(-27,8,54,14);
+  if(locked){c.globalAlpha*=.78;art(c,45,distance,-250,195,205);}
+  if(t<.5){
+   art(c,44,74,-194-u*52,72);
+   c.scale(d,1);c.font='bold 20px sans-serif';c.textAlign='center';c.fillStyle='#fff4cc';c.shadowColor='#160d19';c.shadowBlur=6;
+   const center=Math.max(200-x,Math.min(1080-x,0));
+   c.fillText('Was macht ein Keks unter einem Baum?',center,-357);
+   if(t>=0)c.fillText('Krümel!',center,-331);
   }
-  if(k==='joke'){c.translate(locked?-distance:0,locked?-184:-349);c.scale(d,1);c.font='bold 17px sans-serif';c.textAlign='center';c.fillStyle='#fff4cc';c.fillText('Was macht ein Keks unter einem Baum?',0,0);c.fillText('Krümel!',0,21);}
  }else if(k==='fury'){
-  for(let i=0;i<4;i++){c.strokeStyle=i%2?'#ff7232':'#ffe49e';c.lineWidth=7;c.beginPath();c.ellipse(0,-210+i*30,188,47,.2,t*19+i,t*19+i+2);c.stroke();}
- }else{
-  const summon=k==='chair'||k==='jesus',food=k==='eat'||k==='drink';
-  const rows=k==='chair'?art.chair:k==='jesus'?art.jesus:k==='drink'?art.bottle:art.doner;
-  const size=summon?18:8;
-  if(summon)c.translate(-200+(distance+380)*t,-size*rows.length+5*Math.sin(t*35));
-  else if(food){c.translate(56,-215-64*Math.sin(t*Math.PI));c.rotate(-1.3*Math.sin(t*Math.PI));}
-  else {c.translate(110+(distance-110)*u,-194-93*Math.sin(u*Math.PI));c.rotate(t*12);if(u===1)c.globalAlpha*=Math.max(0,1-(t-.625)*9);}
-  c.translate(-size*rows[0].length/2,summon?0:-size*rows.length/2);
-  for(const border of [true,false])rows.forEach((row,j)=>[...row].forEach((v,i)=>{if(v!=='.'){const b=border?3:0;c.fillStyle=border?'#251726':colors[v];c.fillRect(i*size-b,j*size-b,size+2*b+.5,size+2*b+.5);}}));
+  for(let i=0;i<5;i++){
+   const a=(t+.12-i*.105)*3;if(a<0||a>1)continue;
+   c.save();c.globalAlpha*=Math.sin(a*Math.PI);c.translate(65+155*Math.sin(a*Math.PI),-235+i*24);c.rotate((i%2?1:-1)*(.6-a));
+   art(c,47,0,0,127);c.restore();
+  }
+ }else if(k==='jesus'||k==='chair'){
+  const holy=k==='jesus',size=holy?290:221;
+  const px=t<0?-180+(distance+180)*u:distance+t*545;
+  c.translate(px,-size/2);
+  if(holy){c.save();c.globalCompositeOperation='lighter';c.globalAlpha*=.56;c.rotate(t*2);art(c,46,0,0,430);c.restore();}
+  art(c,(holy?12:24)+(Math.floor((t+1)* (t<0?4:12))%4),0,0,size);
+ }else if(k==='eat'||k==='drink'){
+  const lift=u*Math.min(1,(1-t)*3);
+  c.translate(88-27*lift,-187-92*lift-22*Math.sin(Math.max(t,0)*Math.PI)+6*Math.sin(t*21));
+  if(k==='drink'){c.rotate(lift*1.94);art(c,35,0,31,96);}
+  else {c.rotate(-.43*lift);art(c,36+Math.max(0,Math.floor(t*4)),0,0,87);}
+ }else if(k==='doner'){
+  c.globalAlpha*=Math.max(0,1-t*4);
+  c.translate(75+(distance-75)*u,-200-105*Math.sin(Math.PI*u)+Math.max(t,0)*320);
+  c.rotate((t+1)*9);art(c,36,0,0,91);
  }
  c.restore();
 }
