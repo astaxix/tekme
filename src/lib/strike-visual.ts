@@ -21,3 +21,14 @@ export function kickWeight(action:Action,time:number,reduced=false){
  if(action==='spinKick')return{x:9*strike-5*wind,y:0,lean:-.08*wind+.105*strike};
  return{x:7*strike-4*wind,y:0,lean:-.05*wind+.068*strike*Math.sin(t*Math.PI)};
 }
+
+// Fake Nails anticipates, reaches at the shared special contact (0.30s),
+// then retracts to guard without ever drawing the removed special pose.
+export function fakeNailsPose(t:number){
+ if(t<.09)return 12;
+ if(t<.19)return 13;
+ if(t<.28)return 14;
+ if(t<.42)return 15;
+ if(t<.55)return 16;
+ return 17;
+}

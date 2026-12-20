@@ -5,7 +5,7 @@ import milaAtlas from './mila-atlas.json';
 import milaPunchAtlas from './mila-punch-atlas.json';
 import milaKickAtlas from './mila-kick-atlas.json';
 import {drawHeldBottle} from './bottle-art';
-import {kickFrame,kickWeight} from './strike-visual';
+import {fakeNailsPose,kickFrame,kickWeight} from './strike-visual';
 import {lightFighterFrame} from './sprite-light';
 import {spriteRegion} from './sprite-region';
 import {drawMilaMouse,milaAura,milaGaze,milaIce} from './mila-art';
@@ -107,6 +107,9 @@ export class BattleRenderer{
    if(p.action==='special2'&&p.actionTime>.06&&p.actionTime<.79)return{sheet:'mila-specials',index:1};
    if(p.action==='special3'&&p.actionTime>.08&&p.actionTime<.69)return{sheet:'mila-specials',index:2};
   }
+  // Laura's old special-II cell belongs to the removed breath/fart move.
+  // The new attack uses forward hand poses, never the legacy atlas cell.
+  if(p.character===4&&p.action==='special2')return{sheet:'laura',index:fakeNailsPose(p.actionTime)};
   if(p.character!==8&&(p.action==='special'||p.action==='special2')&&p.actionTime>.08&&p.actionTime<.86)return p.character===7?{sheet:'harald-specials',index:p.action==='special2'?1:0}:{sheet:'specials',index:(p.action==='special2'?7:0)+p.character};
   if(p.character===3&&p.action==='special3')return{sheet:'backennecker',index:0};
   if(p.character===7&&p.action==='special3'){
@@ -122,7 +125,7 @@ export class BattleRenderer{
   return{sheet:names[p.character],index:loop};
  }
  sprite(character:number,sheetName:string,index:number,height:number,airpod=false){const sheet=atlas[sheetName],f=sheet?.frames[index];if(!f)return false;const image=load(sheet.src);if(!image.complete||!image.naturalWidth)return false;
-  const reference=sheetName==='poses'?sheet.frames[7+character].h:sheetName==='specials'?Math.max(sheet.frames[character].h,sheet.frames[7+character].h):sheetName==='cameos'?f.h:sheet.heightRef,s=height/reference;
+  const reference=sheetName==='poses'?(character===4?235:sheet.frames[7+character].h):sheetName==='specials'?Math.max(sheet.frames[character].h,sheet.frames[7+character].h):sheetName==='cameos'?f.h:sheet.heightRef,s=height/reference;
   // Harald's tighter crops had full visible height at the nominal scale and
   // a narrow silhouette. Match the rest of the cast without moving his feet.
   const harald=sheetName.startsWith('harald'),sx=s*(harald?1.10:1),sy=s*(harald?.976:1);
@@ -256,7 +259,18 @@ export class BattleRenderer{
   }else if(bigBellyPose)this.fighterSprite(slot,p.character,'cameos',5);
   else this.fighterSprite(slot,p.character,buzzed&&buzzSheet&&atlas[buzzSheet]?buzzSheet:frame.sheet,frame.index);
   if(p.character===3&&p.action==='special3')this.royalCrown(p.actionTime);
-  if(!mouse&&this.hands[slot])drawHeldBottle(c,p,this.reduced);
+  if(p.character===4&&p.action==='special2'&&p.actionTime>=.19&&p.actionTime<.42){
+   const t=p.actionTime,extension=clamp((t-.19)/.11,0,1);
+   c.save();c.translate(110+43*extension,-222+8*extension);
+   c.lineCap='round';c.globalAlpha=clamp((.42-t)*13,0,1);
+   for(let j=0;j<3;j++){
+    const y=(j-1)*6;c.beginPath();c.moveTo(-2,y);c.quadraticCurveTo(8,y-4,17,y+2);
+    c.strokeStyle='#7e2a56';c.lineWidth=4;c.stroke();
+    c.strokeStyle='#ffb7d9';c.lineWidth=2;c.stroke();
+   }
+   c.restore();
+  }
+  if(!mouse&&this.hands[slot]&&!(p.character===4&&p.action==='special2'))drawHeldBottle(c,p,this.reduced);
   if(p.action==='special3'&&p.actionTime<THIRD[p.character].active){const third=THIRD[p.character];windup(c,third.kind,p.actionTime/third.active,this.reduced);}
   c.restore();
   if(p.action==='airKick'||p.action==='spinKick'){

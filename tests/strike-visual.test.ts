@@ -29,3 +29,12 @@ test('all corrected atlas regions stay inside their frame and keep the bottom ba
   assert.ok(r.w>0&&r.h>0&&r.x>=f.x&&r.y>=f.y&&r.x+r.w<=f.x+f.w&&r.y+r.h===f.y+f.h);
  });
 });
+
+test('Laura guard includes both soles and jump does not recapture the shoes',()=>{
+ const guard=atlas.poses.frames[11],jump=atlas.poses.frames[18];
+ const g=spriteRegion('poses',11,guard),j=spriteRegion('poses',18,jump);
+ assert.equal(g.y+g.h,500);
+ assert.ok(g.x+g.w>=1169);
+ assert.equal(guard.y+guard.baseline,499);
+ assert.equal(j.y,506);
+});
