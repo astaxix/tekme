@@ -12,6 +12,7 @@ import {ARENAS,DEFAULT_ARENA,parseArena,type ArenaId} from '@/lib/arenas';
 import BattleControls from './BattleControls';
 import BattleHUD from './BattleHUD';
 import DuelVoice,{SoloVoiceHint} from './DuelVoice';
+import type {Session} from '@/lib/team';
 import Team from './Team';
 import GameEntry from './GameEntry';
 import ShopPanel from './ShopPanel';
@@ -45,6 +46,7 @@ export default function Home(){
  const showFighters=()=>{setInspected(null);transition('fighters');};
  const arena=DEFAULT_ARENA;
  const [entered,setEntered]=useState(false),[controlScale,setControlScale]=useState(1),[controlOpacity,setControlOpacity]=useState(.68),[fluid,setFluid]=useState(false),[earned,setEarned]=useState<{xp:number;coins:number;level:number}|null>(null);
+ const [joined,setJoined]=useState<Session|null>(null);
  const [team,setTeam]=useState(false);
  useEffect(()=>{if(new URLSearchParams(location.search).has('team'))setTeam(true)},[]);
  const [selected,setSelected]=useState(0),[modal,setModal]=useState<Modal>(null),[muted,setMuted]=useState(false),[profile,setProfile]=useState<Profile|null>(null),[dbReady,setDbReady]=useState(false);
@@ -217,7 +219,23 @@ export default function Home(){
   }catch(e){setNotice(e instanceof Error?e.message:'Einladung kann gerade nicht beantwortet werden.');setTimeout(()=>setNotice(''),5000);}
   finally{setDuelBusy(false);}
  };
- if(team&&(entered||profile))return <Team fighter={selected} name={profile?.username||''} muted={muted} exit={()=>{history.replaceState(null,'','/');setTeam(false)}}/>;
+ const invitation=profile&&!match&&!roomOpen?social?.teams?.[0]:undefined;
+ const respondTeam=async(accept:boolean)=>{
+  if(!invitation||duelBusy||busy)return;
+  setDuelBusy(true);
+  try{
+   const res=await fetch('/api/team',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:accept?'join':'decline',code:invitation.code,direct:true,fighter:selected})});
+   const data=await res.json();
+   if(!res.ok)throw Error(data.error);
+   if(accept){setModal(null);setJoined(data);setTeam(true);}
+  }catch(e){setNotice(e instanceof Error?e.message:'Verbindung verloren');setTimeout(()=>setNotice(''),4500);}
+  finally{setDuelBusy(false);void refreshSocial();}
+ };
+ const teamPopup=invitation&&<aside className="duel-toast" aria-label="Team-Einladung">
+  <div role="status"><span>TEAMKAMPF · 2 GEGEN 2</span><strong>{invitation.username} lädt dich zum Teamkampf ein</strong></div>
+  <div className="duel-toast-actions"><button className="secondary" disabled={busy||duelBusy} onClick={()=>respondTeam(false)}>Ablehnen</button><button className="primary" disabled={busy||duelBusy} onClick={()=>respondTeam(true)}>Beitreten</button></div>
+ </aside>;
+ if(team&&(entered||profile))return <Team key={joined?.code} initial={joined} popup={teamPopup} friends={social?.friends??[]} fighter={selected} name={profile?.username||''} muted={muted} exit={()=>{history.replaceState(null,'','/');setTeam(false);setJoined(null);void refreshSocial()}}/>;
  return <main data-ui="mobile-2" className={match?'app in-match':`app tekme-view-${view}`}>
   {!match&&<>
    <div className="home-arena" style={{backgroundImage:`url(${ARENAS[arena].asset})`}}/><div className="home-scrim"/>
@@ -280,7 +298,7 @@ export default function Home(){
    {modal==='help'&&<><div className="eyebrow">EINFACH REIN. SCHWER ZU MEISTERN.</div><h2>DEINE ERSTE RUNDE.</h2><p className="modal-intro">Handy quer halten. Links bewegen. Rechts austeilen.</p><div className="help-grid"><div><GameController size={30}/><h3>Beweg dich.</h3><p>Links und rechts für Abstand. Hoch zum Springen, runter zum Ducken.</p><div className="key-row"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>oder Pfeiltasten</span></div></div><div><Lightning size={30}/><h3>Finde deine Kombo.</h3><p>Springen + Kick: Luftwirbel. Ducken + Kick: tiefer Spinkick.</p><div className="key-row"><kbd>J</kbd><span>Schlag</span><kbd>K</kbd><span>Kick</span></div></div><div><Shield size={30}/><h3>Lies deinen Gegner.</h3><p>Blocke Angriffe. Schläge laden 12 PP, Kicks 16 PP. Jedes der drei Specials kostet 50 PP.</p><div className="key-row"><kbd>L</kbd><span>Block</span><kbd>I</kbd><span>Special 1</span><kbd>O</kbd><span>Special 2</span><kbd>P</kbd><span>Special 3</span></div></div></div><div className="skill-guide">{FIGHTERS.map(c=><div key={c.id}><strong>{c.name}</strong><p><b>{c.special}</b> · <b>{c.special2}</b> · <b>{THIRD[c.id].name}</b><br/>{c.desc} {THIRD[c.id].description}</p></div>)}</div><div className="rules-row"><span><strong>∞</strong> ZEITLIMIT</span><span><strong>3</strong> SIEGE</span><span><strong>{FIGHTERS.length}</strong> FIGHTER</span></div><button className="primary" onClick={startTraining}>AB INS TRAINING <ArrowRight/></button><p className="privacy-note">Online berechnet der Gastgeber den Kampf. Für private Duelle, ohne Rangliste. Verbindung über Vercel WebSockets und Postgres.</p></>}
    {modal==='account'&&<><div className="eyebrow">{profile?'DEIN PROFIL':'DEIN NAME IN DER ARENA.'}</div><h2>{profile?profile.username:authMode==='register'?'WER BIST DU?':'WILLKOMMEN ZURÜCK.'}</h2>{profile?<><ProgressPanel profile={profile}/><div className="profile-summary"><Sprite id={selected}/><div><span>DEIN FIGHTER</span><h3>{f.name}</h3><p>Deine Auswahl wird mit deinem Account gespeichert.</p></div></div><button className="secondary" onClick={logout}><SignOut/> ABMELDEN</button><details className="delete-account"><summary><Trash/> Account löschen</summary><p>Dein Account wird dauerhaft gelöscht. Bestätige mit deinem Passwort.</p><form onSubmit={async e=>{e.preventDefault();setBusy(true);setError('');const form=new FormData(e.currentTarget);try{const r=await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'delete',password:form.get('password')})});const d=await r.json();if(!r.ok)throw new Error(d.error);setProfile(null);transition('menu',true);setEntered(false);sessionStorage.removeItem('tekme-entered');setModal(null);}catch(e){setError(e instanceof Error?e.message:'Löschen fehlgeschlagen.');}finally{setBusy(false);}}}><input name="password" type="password" placeholder="Dein Passwort" aria-label="Passwort zum Löschen" required maxLength={128}/><button className="secondary" disabled={busy}>DAUERHAFT LÖSCHEN</button></form></details></>:<><div className="auth-tabs"><button className={authMode==='register'?'active':''} onClick={()=>{setAuthMode('register');setError('');}}>ACCOUNT ERSTELLEN</button><button className={authMode==='login'?'active':''} onClick={()=>{setAuthMode('login');setError('');}}>ANMELDEN</button></div>{!dbReady&&<p className="setup-note">Die Kontodatenbank ist noch nicht verbunden. Als Gast kannst du bereits trainieren und Freunde herausfordern.</p>}<form className="auth-form" onSubmit={authenticate}><label htmlFor="username">Dein Spielername</label><input id="username" name="username" required minLength={3} maxLength={20} pattern="[A-Za-z0-9_]{3,20}" autoComplete="username" placeholder="DEIN_NAME"/><label htmlFor="password">Passwort <span>Mindestens 10 Zeichen</span></label><input id="password" name="password" type="password" required minLength={10} maxLength={128} autoComplete={authMode==='register'?'new-password':'current-password'} placeholder="Dein Passwort"/><button className="primary" disabled={busy||!dbReady}>{busy?'EINEN MOMENT …':authMode==='register'?'ACCOUNT ERSTELLEN':'ANMELDEN'}<ArrowRight/></button></form><p className="privacy-note">Nur Spielername und Passwort. Keine E-Mail. Daher derzeit keine Passwort-Wiederherstellung. Dein Passwort wird geschützt gespeichert.</p><button className="text-button" onClick={()=>{setEntered(true);sessionStorage.setItem('tekme-entered','true');setModal(joinCode?'online':null);}}>ALS GAST WEITERSPIELEN</button></>}{error&&<p className="error-message" role="alert">{error}</p>}</>}
   </section></div>}
-  {incomingDuel&&<DuelInvitePopup invite={incomingDuel} accept={()=>{void respondToDuel(true);}} decline={()=>{void respondToDuel(false);}} playingOnline={match?.mode==='online'} busy={duelBusy||busy}/>}
+  {teamPopup||incomingDuel&&<DuelInvitePopup invite={incomingDuel} accept={()=>{void respondToDuel(true);}} decline={()=>{void respondToDuel(false);}} playingOnline={match?.mode==='online'} busy={duelBusy||busy}/>}
   {notice&&<div className="notice" role="status">{notice}</div>}
   {!match&&!profile&&!entered&&<GameEntry brand={<Logo/>} onGuest={()=>{setEntered(true);sessionStorage.setItem('tekme-entered','true');if(joinCode)setModal('online');}} onRegister={()=>showAccount('register')} onLogin={()=>showAccount('login')}/>}
   {match&&!portraitDismiss&&<div className="rotate-screen"><Logo/><DeviceMobile size={72}/><h2>DREH DEIN HANDY.</h2><p>Deine Arena braucht Platz.<br/>Spiele TekMe im Querformat.</p><button className="secondary" onClick={leave}>ZURÜCK INS MENÜ <ArrowRight/></button></div>}

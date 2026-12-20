@@ -28,3 +28,12 @@
 .team-match .round-dots{visibility:hidden}
 @media(orientation:portrait){.lineup,.team-entry,.rules,.teams footer{flex-wrap:wrap}.lineup>div,.rules label{flex:1 0 43%}.team-entry>div{flex-basis:100%}.teams header{flex-wrap:wrap}}
 @media(orientation:landscape) and (max-height:420px){.command-play{gap:4px}.command-play button{min-height:44px;padding:4px 9px}}
+.teams .slot-invite{display:block;width:100%;margin-top:3px;min-height:36px;background:#140e1b70}
+.teams .invite-many{float:right;color:#ffd2af;margin-top:1dvh}
+.team-shade{position:fixed;inset:0;z-index:200;background:#0d0815d9;display:grid;place-items:center}
+.team-picker{width:min(580px,88vw);max-height:92dvh;background:#221925;border:1px solid #ff996477;border-radius:14px;padding:clamp(10px,3dvh,22px);display:flex;flex-direction:column}
+.team-friends{overflow:auto;min-height:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:7px;margin-bottom:10px}
+.team-friends button{overflow-wrap:anywhere}
+.team-friends button[aria-pressed=true]{border-color:#ffbe87;background:#733b34}
+@media(max-height:460px){.teams .invite-many{display:none}.team-picker p{margin:4px 0}}
+.teams .slot-invite{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

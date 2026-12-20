@@ -11,7 +11,7 @@ export async function GET(){
   const user=await currentUser();
   if(!user)return json({error:'Bitte anmelden.'},401);
   const db=sql();
-  const [friends,duels,sent]=await db.transaction([
+  const [friends,duels,sent,teams]=await db.transaction([
    db`SELECT u.id,u.username,f.accepted,(f.requested_by = ${user.id}) outgoing FROM tekme_friendships f
        JOIN tekme_users u ON u.id=CASE WHEN f.user_a=${user.id} THEN f.user_b ELSE f.user_a END
        WHERE f.user_a=${user.id} OR f.user_b=${user.id}
@@ -24,8 +24,13 @@ export async function GET(){
    db`SELECT i.room_code AS "roomCode",u.username,CASE WHEN i.status='pending' AND i.expires_at<=now() THEN 'expired' ELSE i.status END status
        FROM tekme_duel_invites i JOIN tekme_users u ON u.id=i.recipient_id
        WHERE i.sender_id=${user.id} AND i.created_at>now()-interval '1 hour' ORDER BY i.created_at DESC LIMIT 10`,
+   db`SELECT t.code,u.username FROM tekme_teams t
+       JOIN tekme_users u ON u.id=t.data->'accounts'->>0
+       WHERE t.expires>now() AND t.data->>'phase'='lobby'
+       AND (t.data->'invites'->>${user.id}::text)::bigint>extract(epoch from now())*1000
+       ORDER BY t.expires LIMIT 10`,
   ]);
-  return json({friendCode:formatFriendCode(user.id),friends,duels,sent});
+  return json({friendCode:formatFriendCode(user.id),friends,duels,sent,teams});
  }catch(error){console.error('TekMe social read:',error instanceof Error?error.name:'unknown');return json({error:'Freunde sind gerade nicht erreichbar.'},503);}
 }
 
