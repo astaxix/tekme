@@ -1,9 +1,10 @@
 'use client';
 
 import {useCallback,useEffect,useRef,type CSSProperties,type RefObject} from 'react';
-import {CaretDown,CaretLeft,CaretRight,CaretUp,HandFist,Lightning,Shield,SneakerMove} from '@phosphor-icons/react';
+import {CaretDown,CaretLeft,CaretRight,CaretUp,HandFist,Shield,SneakerMove} from '@phosphor-icons/react';
 import {FIGHTERS} from '@/lib/fighters';
 import {SKILL_COST,type Input} from '@/lib/engine';
+import {symbols} from '@/lib/signatures';
 import {THIRD} from '@/lib/special-three';
 
 type Props={input:RefObject<Input>;character:number;energy:number;scale:number;opacity:number;disabled:boolean;handWeapon?:boolean};
@@ -151,7 +152,7 @@ export default function BattleControls({input,character,energy,scale,opacity,dis
  return <div className="battle-controls" style={style}>
   <Joystick input={input} disabled={disabled}/>
   <div className="combat-cluster" aria-label="Angriffssteuerung">
-   <div className="ability-pair">{specials.map(({control,name,key,roman},index)=>{const cost=SKILL_COST[index],ready=!disabled&&energy>=cost;return <ActionButton key={control} input={input} control={control} label={index===0?'Spezialangriff':`Spezialangriff ${index+1}`} ready={ready} className={`ability-control ${ready?'is-ready':''}`} style={{'--charge':`${Math.min(1,energy/cost)*100}%`,'gridColumn':index+1} as CSSProperties}><span className="ability-number"><Lightning weight="fill"/>{roman}</span><span className="ability-copy"><strong title={name}>{name}</strong><small>{ready?'BEREIT':`${cost} PP`}</small></span><kbd>{key}</kbd></ActionButton>;})}</div>
+   <div className="ability-pair">{specials.map(({control,name,key,roman},index)=>{const cost=SKILL_COST[index],ready=!disabled&&energy>=cost;return <ActionButton key={control} input={input} control={control} label={index===0?'Spezialangriff':`Spezialangriff ${index+1}`} ready={ready} className={`ability-control ${ready?'is-ready':''}`} style={{'--charge':`${Math.min(1,energy/cost)*100}%`,'gridColumn':index+1} as CSSProperties}><span className="ability-number"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"><path d={symbols[character][index]}/></svg>{roman}</span><span className="ability-copy"><strong title={name}>{name}</strong><small>{ready?'BEREIT':`${cost} PP`}</small></span><kbd>{key}</kbd></ActionButton>;})}</div>
    <div className="combat-actions">
    <ActionButton input={input} control="block" label="Blocken" ready={!disabled} className="combat-button guard-control"><Shield weight="duotone"/><span>BLOCK</span><kbd>L</kbd></ActionButton>
    <ActionButton input={input} control="punch" label={handWeapon?"Mit Bierflasche schlagen":"Schlagen"} ready={!disabled} className="combat-button punch-control"><HandFist weight="fill"/><span>{handWeapon?"FLASCHE":"SCHLAG"}</span><kbd>J</kbd></ActionButton>

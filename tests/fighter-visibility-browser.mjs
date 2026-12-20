@@ -46,7 +46,9 @@ try{
  const fallback=await page.evaluate(async()=>{
   const keys=[];for(let i=0;i<42;i++){
    await new Promise(resolve=>requestAnimationFrame(resolve));
-   keys.push(window.spriteQA.images['/animation/mila.webp']??0);
+   // The sparring opponent can hit Mila during this window.
+   const images=window.spriteQA.images;
+   keys.push((images['/animation/mila.webp']??0)+(images['/animation/mila-poses.webp']??0));
   }return keys;
  });
  await page.keyboard.up('k');
