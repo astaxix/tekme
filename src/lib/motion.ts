@@ -1,4 +1,4 @@
-import {symbols} from './signatures';
+
 import {STRIKE_TIMING,type Player} from './engine';
 import {THIRD} from './special-three';
 
@@ -8,7 +8,7 @@ export const styles=[
  [6,24,1,16,2,'#b29aff'],[10,17,.92,92,3,'#ff629e'],[7,21,1.07,-48,2,'#ff8591'],
  [8,20,.78,56,1,'#68ffce'],[6,23,1.22,-16,3,'#65ef97'],[11,16,.82,108,2,'#f396ff']
 ] as const;
-const paths=new Map<string,Path2D>();
+
 const unit=(t:number)=>Math.max(0,Math.min(1,t));
 const pulse=(t:number)=>Math.sin(Math.PI*unit(t));
 type Context=CanvasRenderingContext2D;
@@ -23,26 +23,13 @@ export function motion(c:Context,p:Player,stride:number,age:number,rich:boolean)
  if(k==='block'||k==='crouch')c.rotate(-.048*power*pulse(age/.19));
  if(k==='special'||k==='special2'||k==='special3'){
   const n=k==='special'?0:k==='special2'?1:2;
-  const fire=n===2?THIRD[id].active:.3;
+  const fire=n===2?THIRD[id].active:id===8?(n===0?.61:.37):.3;
   const charge=pulse(t/fire),burst=pulse((t-fire)/.39);
-  c.rotate(power*(-.043*charge+.034*burst)*(n===1?-.7:1));
-  if(t>fire+.39)return;
-  const a=unit(t/.09)*unit((fire+.39-t)/.26);
-  const d=symbols[id][n];
-  if(!paths.has(d))paths.set(d,new Path2D(d));
-  c.save();c.translate(-103-24*burst,-202-75*t);
-  c.globalAlpha=a;c.fillStyle='#160f20';c.strokeStyle=color;c.lineWidth=3;
-  c.beginPath();c.arc(0,0,29,0,Math.PI*2);c.fill();c.stroke();
-  if(rich){
-   c.save();c.rotate(t*(n===1?-4:4));
-   for(let j=0;j<3+n;j++){
-    c.rotate(2*Math.PI/(3+n));c.beginPath();
-    c.arc(0,0,36+burst*45,0,1.1-.16*n);c.stroke();
-    c.fillRect(40+burst*60,0,7,3);
-   }c.restore();
-  }
-  c.scale(1.55,1.55);c.translate(-12,-12);c.strokeStyle='#fff7e6';c.lineWidth=1.9;
-  c.lineCap=c.lineJoin='round';c.stroke(paths.get(d)!);c.restore();
+  const reach=[[4,12,0],[10,3,2],[0,-3,6],[9,0,0],[18,14,9],[7,10,-3],[9,16,11],[3,8,2],[0,0,5]][id][n];
+  const snap=unit((t-fire+.1)/.1)*unit((fire+.29-t)/.29);
+  c.translate(reach*snap-charge*5,0);
+  c.rotate(-.048*charge+reach*.0035*snap-.022*burst);
+  if(id===2&&n===0)c.rotate(.04*Math.sin(t*35)*burst);
  }
  if(k!=='punch'&&k!=='kick'&&k!=='airKick'&&k!=='spinKick')return;
  const timing=STRIKE_TIMING[k],prep=pulse(t/timing.active);

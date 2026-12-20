@@ -1,3 +1,4 @@
+import {choreography} from './choreography';
 import {motion,styles} from './motion';
 import {ARENAS,DEFAULT_ARENA,type ArenaId} from './arenas';
 import atlasData from './animation-atlas.json';
@@ -103,6 +104,16 @@ export class BattleRenderer{
  frameFor(p:Player,age:number,stride=0){
   const loop=Math.floor(age*styles[p.character][0])%6;
   if(p.action==='frozen')return{sheet:names[p.character],index:0};
+  if(p.character<8&&(p.action==='special'||p.action==='special2'||p.action==='special3')){
+   const fire=p.action==='special3'?THIRD[p.character].active:.3;
+   const elapsed=p.actionTime-fire;
+   const melee=(p.character===4&&p.action==='special')||(p.character===6&&p.action==='special2');
+   if(melee&&elapsed>=-.08&&elapsed<.54){
+    const stroke=(elapsed+.08)%.205;
+    return {sheet:names[p.character],index:stroke<.044?14:stroke<.126?15:16};
+   }
+   if(p.actionTime<.08||elapsed>.56)return {sheet:names[p.character],index:p.actionTime<.08?12:elapsed<.65?17:0};
+  }
   if(p.character===8){
    if(p.action==='special'&&p.actionTime>.045&&p.actionTime<.94)return{sheet:'mila-specials',index:p.actionTime<.5?0:3};
    if(p.action==='special2'&&p.actionTime>.06&&p.actionTime<.79)return{sheet:'mila-specials',index:1};
@@ -335,6 +346,7 @@ export class BattleRenderer{
  }
  skill(e:SkillEffect,w:World){
   const c=this.ctx,progress=clamp(1-e.t/e.duration,0,1),owner=w.players[e.owner],target=w.players[e.target],direction=e.targetX>=e.sourceX?1:-1,fade=Math.sin(progress*Math.PI),sx=this.actors[e.owner]?.x??e.sourceX,tx=this.actors[e.target]?.x??e.targetX;
+  if(!this.reduced)choreography(c,e.kind,progress,sx,FLOOR-owner.y,e.hit===false?e.targetX:tx,FLOOR-(e.hit===false?owner.y:target.y),direction,this.quality>.75,()=>this.sprite(target.character,names[target.character],0,113));
   const third=THIRD.find(t=>t.kind===e.kind);
   if(e.kind==='bitchLook'){milaGaze(c,e.sourceX,FLOOR-292-owner.y,e.hit?tx:e.targetX,FLOOR-224-(e.hit?target.y:owner.y),progress,e.locked===true,direction,this.reduced);return;}
   if(e.kind==='fiveMinutes'){milaAura(c,sx,FLOOR-owner.y,progress,this.reduced);return;}
