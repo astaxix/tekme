@@ -17,7 +17,7 @@ export function unlockSound(){
   if(ctx.state!=='running')void ctx.resume().catch(()=>{});
   if(!loading&&!bank){
    loading=true;
-   fetch('/audio/arena-fx.mp3').then(r=>r.arrayBuffer()).then(b=>ctx!.decodeAudioData(b))
+   fetch('/audio/arena-fx-v2.mp3').then(r=>r.arrayBuffer()).then(b=>ctx!.decodeAudioData(b))
     .then(b=>{bank=b;}).catch(()=>{}).finally(()=>{loading=false;});
   }
  }catch{/* Gameplay remains available without Web Audio. */}
@@ -26,7 +26,7 @@ export function silence(){
  for(const source of playing)source.stop();
  playing.clear();
 }
-export function play(key:string,level:number,rate=1,x=640){
+export function play(key:string,level:number,rate=1,x=640,to=x){
  const clip=offsets[key as keyof typeof offsets];
  if(!clip||!ctx||ctx.state!=='running'||!bank||document.hidden)return;
  const source=ctx.createBufferSource(),gain=ctx.createGain();
@@ -34,7 +34,7 @@ export function play(key:string,level:number,rate=1,x=640){
  source.connect(gain);
  if(ctx.createStereoPanner){
   const pan=ctx.createStereoPanner();pan.pan.value=Math.max(-.55,Math.min(.55,(x-640)/1050));
-  gain.connect(pan).connect(master);
+  if(to!==x)pan.pan.linearRampToValueAtTime(Math.max(-.55,Math.min(.55,(to-640)/1050)),ctx.currentTime+.36);gain.connect(pan).connect(master);
  }else gain.connect(master);
  source.onended=()=>playing.delete(source);
  playing.add(source);source.start(0,clip[0],clip[1]);
@@ -58,7 +58,7 @@ export function battleSound(emit=play){
    if(p.action!==a.action||p.actionTime<a.age){
     const fighter=FIGHTERS[id];
     const special=p.action==='special'?fighter.skill1:p.action==='special2'?fighter.skill2:p.action==='special3'?THIRD[id].kind:null;
-    if(special)cue(special,.49,1,p.x);
+    if(special)cue(special,.49,1,p.x,special==='chair'?w.players[1-i].x:p.x);
     else if(['jump','crouch','punch','kick','spinKick','airKick'].includes(p.action))cue(p.action,p.action==='crouch'?.1:.27,rate,p.x);
     else if(p.action==='knockdown')cue('land',.42,rate,p.x);
    }
@@ -72,6 +72,7 @@ export function battleSound(emit=play){
    contacts.add(e.id);
    const slot=e.id%2,attacker=w.players[slot],victim=w.players[1-slot];
    const rate=pitch[attacker.character]*(.96+Math.random()*.08);
+   if(e.kind==='smoke')continue;
    cue(e.block?'guard':e.kind==='punch'?'strike':'heavy',e.block?.41:.75,rate,e.x);
    if(!e.block)cue('hurt'+victim.character,.42,.94+Math.random()*.12,victim.x);
   }

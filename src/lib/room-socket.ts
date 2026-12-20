@@ -38,9 +38,25 @@ export async function serveRoomSocket(ws:WebSocket,code:string,token:string){
  try{
   await db.connect();
   const rows=await db.query("SELECT * FROM tekme_rooms WHERE code=$1 AND expires_at>now() AND status<>'closed'",[code]);const room=rows.rows[0];
-  if(!room||![room.host_hash,room.guest_hash].includes(hash(token))){ws.close(1008,'invalid room');await db.end();return;}
+  if(!room||![room.host_hash,room.guest_hash,room.watch_hash].includes(hash(token))){ws.close(1008,'invalid room');await db.end();return;}
   host=room.host_hash===hash(token);
   await db.query(`LISTEN ${channel}`);
+  // Read-only team viewers never claim a player socket or publish input.
+  if(room.watch_hash===hash(token)){
+   db.on('notification',event=>{
+    if(!event.payload)return;
+    try{
+     const data=JSON.parse(event.payload);
+     if(data.from==='host'&&data.message?.type==='state')send(data.message);
+    }catch{}
+   });
+   send({type:'welcome',host:false,code,peerConnected:true});
+   if(room.world)send({type:'state',world:room.world});
+   heartbeat=setInterval(()=>{if(ws.readyState===1)ws.ping();},20000);
+   rotate=setTimeout(()=>ws.close(1012,'rotate'),265000);
+   await new Promise<void>(resolve=>ws.once('close',()=>resolve()));
+   return;
+  }
   let voiceMatch=currentlyFighting(room.status),voiceRate=0,voiceSecond=0;
   db.on('notification',event=>{if(!event.payload)return;try{const data=JSON.parse(event.payload);if(data.nonce===nonce||data.from===(host?'host':'guest'))return;if(data.message?.type==='start')voiceMatch=true;if(data.message?.type==='rematch'||data.message?.type==='peer-left')voiceMatch=false;send(data.message);}catch{}});
   const field=host?'host_socket':'guest_socket';const updated=await db.query(`UPDATE tekme_rooms SET ${field}=$2 WHERE code=$1 RETURNING *`,[code,nonce]);joined=true;

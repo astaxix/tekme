@@ -1,7 +1,7 @@
 import {randomBytes} from 'node:crypto';
 import {sql,hash,initDB,currentUser} from '@/lib/db';
 import {FIGHTERS} from '@/lib/fighters';
-import {finish,pairing,type Series} from '@/lib/team';
+import {finish,pairing,TEAM_GOAL,type Series} from '@/lib/team';
 import {validAccountId} from '@/lib/social-types';
 type Private=Series & {keys:string[];rooms:string[];tickets:string[];accounts:(string|null)[];invites:Record<string,number>};
 const secret=()=>randomBytes(32).toString('hex');
@@ -26,7 +26,7 @@ export async function POST(req:Request){
  if(limit.attempts>32)return fail('Bitte kurz warten',429);
  }
  for(let retry=0;retry<6;retry++){
- const s:Private=creating?{accounts:[null,null,null,null],invites:{},players:[null,null,null,null],keys:['','','',''],rooms:[],tickets:[],version:0,round:0,rounds:10,power:0,rotate:true,results:[null,null],score:[0,0],phase:'lobby'}:(await db`SELECT data FROM tekme_teams WHERE code=${id} AND expires>now()`)[0]?.data;
+ const s:Private=creating?{accounts:[null,null,null,null],invites:{},players:[null,null,null,null],keys:['','','',''],rooms:[],tickets:[],version:0,round:0,rounds:TEAM_GOAL,power:0,score:[0,0],phase:'lobby'}:(await db`SELECT data FROM tekme_teams WHERE code=${id} AND expires>now()`)[0]?.data;
  if(!s)return fail('Teamraum geschlossen oder Code falsch',404);
  s.accounts??=[null,null,null,null];
  s.invites??={};
@@ -54,10 +54,10 @@ export async function POST(req:Request){
  else {s.accounts[slot]=null;s.players[slot]=null;s.keys[slot]='';s.version++;if(!(await db`UPDATE tekme_teams SET data=${JSON.stringify(s)}::jsonb WHERE code=${id} AND (data->>'version')::int=${old} RETURNING code`).length)continue;}
  return Response.json({});
  }else if(op==='poll'){}
- else if(op==='result'&&slot<2&&s.phase==='fight'&&b.room===s.rooms[slot]){
+ else if(op==='result'&&slot===pairing(s)[0]&&s.phase==='fight'&&b.room===s.rooms[0]){
  finish(s,slot,b.winner);
  }else if(!slot&&op==='reset'&&s.phase!=='lobby'){
- Object.assign(s,{phase:'lobby',round:0,score:[0,0],results:[null,null],rooms:[],tickets:[]});
+ Object.assign(s,{phase:'lobby',round:0,score:[0,0],rooms:[],tickets:[]});
  s.players.forEach(p=>{if(p)p.ready=false;});
  }else if(s.phase==='lobby'){
  if(op==='invite'&&!slot){
@@ -74,12 +74,12 @@ export async function POST(req:Request){
  }
  else if(op==='ready')s.players[slot]!.ready=b.ready===true;
  else if(op==='pick'&&valid(b.fighter)){s.players[slot]!.fighter=b.fighter;s.players[slot]!.ready=false;}
- else if(!slot&&op==='settings'&&Number.isInteger(b.rounds)&&b.rounds>=1&&b.rounds<=20&&[0,50,100].includes(b.power)){
- s.rounds=b.rounds;s.rotate=!!b.rotate;s.power=b.power;s.players.forEach(p=>{if(p)p.ready=false;});
+ else if(!slot&&op==='settings'&&[0,50,100].includes(b.power)){
+ s.power=b.power;s.players.forEach(p=>{if(p)p.ready=false;});
  }else if(!slot&&op==='swap'&&[2,3].includes(b.other)){
  for(const list of [s.keys,s.players,s.accounts]) [list[1],list[b.other]]=[list[b.other],list[1]];
  s.players.forEach(p=>{if(p)p.ready=false;});
- }else if(!slot&&op==='start'&&s.players.every(p=>p?.ready)){s.round=1;s.phase='fight';}
+ }else if(!slot&&op==='start'&&s.players.every(p=>p?.ready)){s.round=1;s.rounds=TEAM_GOAL;s.phase='fight';}
  else return fail('Alle vier müssen bereit sein.');
  }else return fail('Runde bereits gewechselt');
  if(op!=='poll'){
@@ -89,18 +89,17 @@ export async function POST(req:Request){
  await db`DELETE FROM tekme_teams WHERE expires<now()`;
  await db`INSERT INTO tekme_teams(code,data) VALUES(${id},${JSON.stringify(s)}::jsonb)`;
  }else if(s.round>before){
- s.rooms=[code(),code()];s.tickets=s.keys.map(secret);
+ const [left,right]=pairing(s),watch=secret();
+ s.rooms=[code()];s.tickets=s.keys.map((_,i)=>i===left||i===right?secret():watch);
  const rows=await db`WITH changed AS (UPDATE tekme_teams SET data=${JSON.stringify(s)}::jsonb WHERE code=${id} AND (data->>'version')::int=${old} RETURNING code)
- INSERT INTO tekme_rooms(code,host_hash,guest_hash,expires_at)
- SELECT v.*,now()+interval '6 hours' FROM changed CROSS JOIN (VALUES
- (${s.rooms[0]},${hash(s.tickets[0])},${hash(s.tickets[pairing(s,0)[1]])}),
- (${s.rooms[1]},${hash(s.tickets[1])},${hash(s.tickets[pairing(s,1)[1]])})) v RETURNING code`;
+ INSERT INTO tekme_rooms(code,host_hash,guest_hash,watch_hash,expires_at)
+ SELECT ${s.rooms[0]},${hash(s.tickets[left])},${hash(s.tickets[right])},${hash(watch)},now()+interval '6 hours' FROM changed RETURNING code`;
  if(!rows.length)continue;
  }else if(!(await db`UPDATE tekme_teams SET data=${JSON.stringify(s)}::jsonb WHERE code=${id} AND (data->>'version')::int=${old} RETURNING code`).length)continue;
  }
  const {keys,rooms,tickets,accounts,invites,...visible}=s;
  const roster=slot===0?{accounts,invites}:{};
- return Response.json({...visible,...roster,code:id,slot,room:rooms[pairing(s,slot)[0]],ticket:tickets[slot],token:creating||joining?token:undefined});
+ return Response.json({...visible,...roster,code:id,slot,room:rooms[0],ticket:tickets[slot],token:creating||joining?token:undefined});
  }
  return fail('Bitte erneut versuchen',409);
  }catch(e){console.error('Teamraum',e instanceof Error?e.message.slice(0,100):'Fehler');return fail('Teamdienst nicht erreichbar',503);}

@@ -12,7 +12,7 @@ export function ArenaMenu({team,online,training,campaign}:{team:()=>void;online:
    <div><p className="menu-kicker"><i/> TEKME ARCADE <b>01 / 02</b></p><h1 id="command-title">BEREIT FÜRS<br/><em>DUELL?</em></h1><p className="command-subtitle">Spiel gegen einen Freund oder übe erst mal gegen die KI.</p></div>
    <div className="command-play">
     <button className="command-cta" onClick={online}><Users weight="bold"/><span><strong>Mit Freund spielen</strong><small>Privates Duell · 1 gegen 1</small></span><ArrowRight/></button>
-    <button className="command-train" onClick={team}><Users weight="fill"/><span><strong>Teamkampf</strong><small>2 gegen 2 · Bis zu 20 Runden</small></span><ArrowRight/></button>
+    <button className="command-train" onClick={team}><Users weight="fill"/><span><strong>Teamkampf</strong><small>2 gegen 2 · Zuerst 10 Siege</small></span><ArrowRight/></button>
     <button className="command-train" onClick={training}><GameController weight="duotone"/><span><strong>Erst mal trainieren</strong><small>Allein gegen die KI</small></span><ArrowRight/></button>
     <button className="command-train command-campaign" onClick={campaign}><MapTrifold weight="duotone"/><span><strong>Kampagne</strong><small>Neun Story-Kämpfe · XP und Münzen</small></span><ArrowRight/></button>
    </div>

@@ -47,7 +47,7 @@ export default function Home(){
  const arena=DEFAULT_ARENA;
  const [entered,setEntered]=useState(false),[controlScale,setControlScale]=useState(1),[controlOpacity,setControlOpacity]=useState(.68),[fluid,setFluid]=useState(false),[earned,setEarned]=useState<{xp:number;coins:number;level:number}|null>(null);
  const [joined,setJoined]=useState<Session|null>(null);
- const [team,setTeam]=useState(false);
+ const [team,setTeam]=useState(false),[teamFight,setTeamFight]=useState(false);
  useEffect(()=>{if(new URLSearchParams(location.search).has('team'))setTeam(true)},[]);
  const [selected,setSelected]=useState(0),[modal,setModal]=useState<Modal>(null),[muted,setMuted]=useState(false),[profile,setProfile]=useState<Profile|null>(null),[dbReady,setDbReady]=useState(false);
  const [authMode,setAuthMode]=useState<'login'|'register'>('register'),[error,setError]=useState(''),[busy,setBusy]=useState(false),[copied,setCopied]=useState(false);
@@ -81,7 +81,7 @@ export default function Home(){
  const [invitedFriend,setInvitedFriend]=useState<string|null>(null),[duelBusy,setDuelBusy]=useState(false);
  const [roomCode,setRoomCode]=useState(''),[joinCode,setJoinCode]=useState(''),[roomStatus,setRoomStatus]=useState(''),[networkError,setNetworkError]=useState(''),[isHost,setIsHost]=useState(true),[roomOpen,setRoomOpen]=useState(false);
  const [players,setPlayers]=useState<[LobbyPlayer|null,LobbyPlayer|null]>([null,null]),[match,setMatch]=useState<Match|null>(null),[hud,setHUD]=useState<World|null>(null),[paused,setPaused]=useState(false),[ping,setPing]=useState<number|null>(null),[portraitDismiss,setPortraitDismiss]=useState(false);
- const music=useArcadeMusic({track:match?'fight':'menu',muted,paused:!!match&&(paused||hud?.phase==='over'||!!networkError)});
+ const music=useArcadeMusic({track:match||teamFight?'fight':'menu',muted,paused:!!match&&(paused||hud?.phase==='over'||!!networkError)});
  const input=useRef<Input>(blankInput()),remoteInput=useRef({input:blankInput(),time:0}),guestReady=useRef<string|null>(null),worldRef=useRef<World|null>(null),lastPacketAt=useRef(0),network=useRef<ArenaNetwork|null>(null),playersRef=useRef(players),selectedRef=useRef(selected),profileRef=useRef(profile),matchRef=useRef(match),mounted=useRef(true);
  playersRef.current=players;selectedRef.current=selected;profileRef.current=profile;matchRef.current=match;
  const friendsButton=useRef<HTMLButtonElement>(null),friendsDrawer=useRef<HTMLElement>(null);
@@ -235,7 +235,7 @@ export default function Home(){
   <div role="status"><span>TEAMKAMPF · 2 GEGEN 2</span><strong>{invitation.username} lädt dich zum Teamkampf ein</strong></div>
   <div className="duel-toast-actions"><button className="secondary" disabled={busy||duelBusy} onClick={()=>respondTeam(false)}>Ablehnen</button><button className="primary" disabled={busy||duelBusy} onClick={()=>respondTeam(true)}>Beitreten</button></div>
  </aside>;
- if(team&&(entered||profile))return <Team key={joined?.code} initial={joined} popup={teamPopup} friends={social?.friends??[]} fighter={selected} name={profile?.username||''} muted={muted} exit={()=>{history.replaceState(null,'','/');setTeam(false);setJoined(null);void refreshSocial()}}/>;
+ if(team&&(entered||profile))return <Team onFight={setTeamFight} key={joined?.code} initial={joined} popup={teamPopup} friends={social?.friends??[]} fighter={selected} name={profile?.username||''} muted={muted} exit={()=>{history.replaceState(null,'','/');setTeam(false);setJoined(null);void refreshSocial()}}/>;
  return <main data-ui="mobile-2" className={match?'app in-match':`app tekme-view-${view}`}>
   {!match&&<>
    <div className="home-arena" style={{backgroundImage:`url(${ARENAS[arena].asset})`}}/><div className="home-scrim"/>

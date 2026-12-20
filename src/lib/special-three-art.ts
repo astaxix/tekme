@@ -19,8 +19,16 @@ function bill(c:CanvasRenderingContext2D,x:number,y:number,rotation:number,alpha
 export function windup(c:CanvasRenderingContext2D,kind:ThirdKind,p:number,reduced:boolean){
  c.save();c.globalAlpha=cap(p*7);const raise=1-Math.pow(1-cap(p*1.65),3);
  if(kind==='smoke'){
-  c.translate(25+raise*18,-188-raise*89);c.rotate(-.25);
-  c.scale(-1,1);art(c,34,-32,-12,71);
+  const lift=cap(p/.29),drop=cap((p-.64)/.36);
+  c.translate(61+29*(1-lift+drop),-270+26*(1-lift+drop));
+  c.rotate(.28+.33*drop);c.globalAlpha*=1-drop;
+  c.fillStyle='#422827';c.fillRect(0,-3,40,7);
+  c.fillStyle='#f0dcc1';c.fillRect(0,-2,37,5);
+  c.fillStyle='#ba835b';c.fillRect(0,-2,9,5);
+  c.shadowBlur=reduced?0:8;c.shadowColor='#ff5221';
+  c.fillStyle=p>.32&&p<.65?'#ffcd57':'#ef6029';c.fillRect(36,-2,4,5);
+  c.shadowBlur=0;c.globalAlpha*=.48;
+  art(c,28,44,-14,38);
  }else if(kind==='coffee'){
   c.translate(73,-180-raise*91);c.rotate(-.43*raise);
   art(c,33,0,0,86);
@@ -67,8 +75,12 @@ export function approach(c:CanvasRenderingContext2D,kind:ThirdKind,p:number,sx:n
   for(let i=0;i<9;i++)bill(c,sx+(tx-sx)*u+i*12*direction,floor-202+(i-4)*9-Math.sin(u*Math.PI)*(33+i*7),reduced?0:i*.6+u*5,cap(u*7));
  }else if(kind==='smoke'&&t>.65){
   const u=(t-.65)/.35;
-  c.save();c.globalAlpha=.83*u;
-  art(c,28+Math.min(3,Math.floor(u*4)),sx+(tx-sx)*u,floor-267+u*50,96+u*137);
+  c.save();
+  for(let j=0;j<(reduced?1:5);j++){
+   const v=cap(u-j*.135);
+   c.globalAlpha=(j?.33:.66)*cap(v*6)*cap((1-u)*3+(j?0:1));
+   art(c,31,sx+(tx-sx)*v,floor-270+v*40-9*Math.sin(v*5+j),30+155*v);
+  }
   c.restore();
  }
 }
@@ -102,8 +114,8 @@ export function aftermath(c:CanvasRenderingContext2D,kind:ThirdKind,p:number,sx:
  }else if(kind==='money'){
   for(let i=0;i<12;i++)bill(c,tx+Math.sin(i*7.9)*t*150,floor-183+t*(55+i*9)+Math.cos(i*5)*21,reduced?0:i*.63+direction*t*6,fade);
  }else if(kind==='smoke'){
-  c.globalAlpha=fade*(locked?.8:.48);
-  art(c,31,tx,floor-212-88*t,235+160*t);
+  c.globalAlpha=fade*(locked?.68:.48);
+  art(c,31,tx,floor-221-92*t,185+155*t);
  }else if(kind==='royal'){
   const x=hit?tx:sx;
   ring(c,x,floor,57+22*t,9+6*t,color,fade*.9);

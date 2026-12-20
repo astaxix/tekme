@@ -18,7 +18,7 @@ function hudSignature(w:World){
  return key;
 }
 
-type Props={startKey?:string;guestReady:React.RefObject<string|null>;onStartTimeout:()=>void;arena:ArenaId;characters:[number,number];mode:'training'|'online';host:boolean;network:ArenaNetwork|null;input:React.RefObject<Input>;worldRef:React.RefObject<World|null>;remoteInput:React.RefObject<{input:Input;time:number}>;paused:boolean;muted:boolean;fluid:boolean;onHUD:(w:World)=>void;hats:[boolean,boolean];hands?:[boolean,boolean];campaignSeed?:number;onCampaignWin?:(runs:CampaignRun[])=>void};
+type Props={watching?:boolean;startKey?:string;guestReady:React.RefObject<string|null>;onStartTimeout:()=>void;arena:ArenaId;characters:[number,number];mode:'training'|'online';host:boolean;network:ArenaNetwork|null;input:React.RefObject<Input>;worldRef:React.RefObject<World|null>;remoteInput:React.RefObject<{input:Input;time:number}>;paused:boolean;muted:boolean;fluid:boolean;onHUD:(w:World)=>void;hats:[boolean,boolean];hands?:[boolean,boolean];campaignSeed?:number;onCampaignWin?:(runs:CampaignRun[])=>void};
 export default function GameCanvas(props:Props){
  const [loading,setLoading]=useState<'load'|'peer'|false>('load');
  const canvas=useRef<HTMLCanvasElement>(null),latest=useRef(props);latest.current=props;
@@ -62,10 +62,10 @@ export default function GameCanvas(props:Props){
      }
     }else simulation=0;
     clock+=dt;
-    if(!v.paused&&v.mode==='online'){
+    if(!v.paused&&!v.watching&&v.mode==='online'){
      sendClock+=dt;
      if(v.host){
-      if(sendClock+1e-8>=SEND_STEP&&w.tick!==lastState){
+      if((sendClock+1e-8>=SEND_STEP||w.phase==='roundover')&&w.tick!==lastState){
        lastState=w.tick;sendClock=Math.max(0,sendClock-SEND_STEP)%SEND_STEP;v.network?.send({type:'state',world:w});
       }
      }else{

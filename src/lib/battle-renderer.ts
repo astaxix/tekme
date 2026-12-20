@@ -75,6 +75,7 @@ export class BattleRenderer{
   const extra=new Set(['poses','specials','vfx',...characters.flatMap(id=>extrasByFighter[id]??[])]);
   for(const name of extra)if(atlas[name])void decode(atlas[name].src);
   preloadArt(characters);
+  if(characters.includes(8))void decode('/animation/mila-tuck.webp');
   if(characters.includes(0))void decode(SIGMA_SPRITE);
   this.stage=document.createElement('canvas');
   this.shadowStamp=document.createElement('canvas');
@@ -116,13 +117,14 @@ export class BattleRenderer{
   if(p.character>=9||(p.character===2&&p.buff>0)){
    const t=p.actionTime,k=p.action;
    let index=0;
-   if(k==='crouch'||k==='kneel'||k==='knockdown')index=3;
+   if(k==='jump'||k==='crouch'||k==='kneel'||k==='knockdown')index=3;
    if(k==='punch'&&t>=.085&&t<.24)index=1;
    if((k==='kick'||k==='spinKick'||k==='airKick')&&t>=.13&&t<.41)index=2;
    if(k==='special3'&&p.character===11)index=Math.floor(t*9)%2;
    else if((k==='special'&&p.character===9||k==='special2'&&p.character>=10||k==='special3'&&p.character===10)&&t>.19&&t<.6)index=1;
    return {sheet:p.character===2?'crew2':names[p.character],index};
   }
+  if(p.character===1&&p.action==='special3')return {sheet:'robin',index:0};
   const loop=Math.floor(age*styles[p.character][0])%6;
   if(p.action==='frozen')return{sheet:names[p.character],index:0};
   if(p.character<8&&(p.action==='special'||p.action==='special2'||p.action==='special3')){
@@ -291,7 +293,10 @@ export class BattleRenderer{
   if(mouse){
    const u=clamp((p.actionTime-MAUSIG.takeoff)/(MAUSIG.land-MAUSIG.takeoff),0,1);
    drawMilaMouse(c,u<1?1-u*2:0,p.actionTime,this.reduced);
-  }else if(p.lookBuff==='sigma'){
+  }else if(p.character===8&&p.action==='jump'&&load('/animation/mila-tuck.webp').naturalWidth){
+   c.drawImage(load('/animation/mila-tuck.webp'),-133,-278,266,277);
+   if(this.hats[slot])this.earbud(8,-238,230);
+  }else if(p.lookBuff==='sigma'&&p.action!=='jump'){
    const first=atlas.dennis.frames[0],img=load(SIGMA_SPRITE);
    if(img.complete&&img.naturalWidth){
     const scale=342/atlas.dennis.heightRef,grounded=p.action==='walk',kick=p.action==='kick'||p.action==='airKick'||p.action==='spinKick';
@@ -509,7 +514,7 @@ export class BattleRenderer{
    thorsten(c,throwing,p.actionTime-(throwing?THIRD[10].active:.3),p.x,FLOOR-p.y,p.facing,aim?dx:reach,aim?p.y-q.y:0);
   });
   world.players.forEach((p,i)=>{if((p.action==='special'||p.action==='special2')&&!p.hit&&p.actionTime<.3){const fighter=FIGHTERS[p.character],kind=p.action==='special'?fighter.skill1:fighter.skill2;if(kind==='influencer'||kind==='michael'||kind==='lovers'){const q=world.players[1-i];this.crew(kind,this.actors[i]?.x??p.x,this.actors[1-i]?.x??q.x,p.facing,p.actionTime);}}});
-  world.players.forEach((p,i)=>{const third=THIRD[p.character];if(p.character<9&&p.action==='special3'&&!p.hit&&p.actionTime<third.active){const q=world.players[1-i];approach(c,third.kind,p.actionTime/third.active,p.x+p.facing*62,q.x-p.facing*47,FLOOR-p.y,p.facing,this.reduced);}});
+  world.players.forEach((p,i)=>{const third=THIRD[p.character];if(p.character<9&&p.action==='special3'&&!p.hit&&p.actionTime<third.active){const q=world.players[1-i];approach(c,third.kind,p.actionTime/third.active,p.x+p.facing*62,third.kind==='smoke'?p.x+p.facing*clamp((q.x-p.x)*p.facing,90,370):q.x-p.facing*47,FLOOR-p.y,p.facing,this.reduced);}});
   for(const e of world.skills)this.skill(e,world);
   world.players.forEach((p,i)=>{const a=this.actors[i];if(a&&(p.frozenUntil??0)>world.time)milaIce(c,a.x,FLOOR-a.y,p.frozenUntil!-world.time,1+(p.lookBuff==='fiveMinutes'?a.buff*.34:p.lookBuff==='coffee'?a.buff*.24:p.lookBuff||p.character===3?a.buff*.2:0),this.reduced);});
   for(const e of world.effects){const id=e.id??Math.floor(world.tick/15)*2;if(!this.seen.has(id)){this.seen.add(id);this.emit(e.x,e.y,e.block,e.kind||'punch');if(this.seen.size>512)this.seen.clear();}const t=clamp(1-e.t/.22,0,1),kick=['kick','airKick','spinKick'].includes(e.kind);this.vfx(kick?1:0,t,e.x,e.y,e.block?100:180,e.block?.48:.76);this.impactMark(e.x,e.y,t,e.block,kick);

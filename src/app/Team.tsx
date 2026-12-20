@@ -13,7 +13,7 @@ import './team.css';
 
 type Cmd={op:string;[k:string]:unknown};
 function Duel({s,send,muted}:{s:Session;send:(cmd:Cmd)=>Promise<void>;muted:boolean}){
- const [a,b]=pairing(s,s.slot),host=s.slot===a,side=host?0:1;
+ const [a,b]=pairing(s),host=s.slot===a,watching=!host&&s.slot!==b,side=host?0:1;
  const chars:[number,number]=[s.players[a]!.fighter,s.players[b]!.fighter];
  const names:[string,string]=[s.players[a]!.name,s.players[b]!.name];
  const input=useRef(blankInput()),remote=useRef({input:blankInput(),time:0}),ready=useRef<string|null>(null);
@@ -26,6 +26,7 @@ function Duel({s,send,muted}:{s:Session;send:(cmd:Cmd)=>Promise<void>;muted:bool
    if(!host&&m.type==='state'&&(m.world as World)?.players?.length===2)world.current=m.world as World;
   };
   n.onOpen=()=>setNet(n);n.onError=setError;n.connect();
+  if(watching)return ()=>n.close();
   const keys:Record<string,keyof typeof input.current>={a:'left',d:'right',w:'up',s:'down',j:'punch',k:'kick',l:'block',i:'special',o:'special2',p:'special3'};
   const key=(e:KeyboardEvent)=>{const k=keys[e.key.toLowerCase()];if(k)input.current[k]=e.type==='keydown'};
   const clear=()=>{input.current=blankInput()};
@@ -37,19 +38,20 @@ function Duel({s,send,muted}:{s:Session;send:(cmd:Cmd)=>Promise<void>;muted:bool
  useEffect(()=>{
   if(!host||!ended)return;
   const report=()=>void send({op:'result',room:s.room,winner:hud!.winner});
-  report();const timer=setInterval(report,2200);return()=>clearInterval(timer);
+  const delay=setTimeout(report,950),timer=setInterval(report,2200);return()=>{clearTimeout(delay);clearInterval(timer)};
  },[ended]);
  return <section className="match-screen">
- {net&&<GameCanvas characters={chars} arena="salon" mode="online" host={host} network={net} startKey={s.room} guestReady={ready} onStartTimeout={()=>setError('Gegner nicht verbunden')} input={input} worldRef={world} remoteInput={remote} paused={ended||!!error} muted={muted} fluid={false} onHUD={setHud} hats={[false,false]}/>}
- <BattleHUD characters={chars} names={names} localSlot={side} world={hud}/>
- <BattleControls input={input} character={chars[side]} energy={hud?.players[side].energy??0} scale={1} opacity={.75} disabled={!net||!!error||ended}/>
+ {net&&<GameCanvas watching={watching} characters={chars} arena="salon" mode="online" host={host} network={net} startKey={s.room} guestReady={ready} onStartTimeout={()=>setError('Gegner nicht verbunden')} input={input} worldRef={world} remoteInput={remote} paused={ended||!!error} muted={muted} fluid={false} onHUD={setHud} hats={[false,false]}/>}
+ <BattleHUD characters={chars} names={names} localSlot={watching?-1:side} world={hud}/>
+ {!watching&&<BattleControls input={input} character={chars[side]} energy={hud?.players[side].energy??0} scale={1} opacity={.75} disabled={!net||!!error||ended}/>}
  {(error||!net||ended||hud?.phase==='intro')&&<div className="round-call"><small>{names.join(' vs. ')}</small><strong>{error||(!net?'Verbinden …':ended?'K.O.':'Runde '+s.round)}</strong></div>}
  </section>
 }
 
-export default function Team({fighter,name,exit,muted,initial,popup,friends}:{initial:Session|null;popup:React.ReactNode;friends:Buddy[];fighter:number;name:string;exit:()=>void;muted:boolean}){
+export default function Team({fighter,name,exit,muted,initial,popup,friends,onFight}:{onFight:(active:boolean)=>void;initial:Session|null;popup:React.ReactNode;friends:Buddy[];fighter:number;name:string;exit:()=>void;muted:boolean}){
  const [s,set]=useState<Session|null>(initial),[code,change]=useState(''),[nick,rename]=useState(name),[error,warn]=useState(''),[copied,copy]=useState(false);
  const [picks,pick]=useState<string[]|null>(null);
+ useEffect(()=>{onFight(s?.phase==="fight");return()=>onFight(false)},[s?.phase,onFight]);
  const auth=useRef({code:initial?.code||'',token:initial?.token||''}),busy=useRef(false);
  useEffect(()=>{change(new URLSearchParams(location.search).get('team')||'')},[]);
  async function send(cmd:Cmd){
@@ -74,12 +76,12 @@ export default function Team({fighter,name,exit,muted,initial,popup,friends}:{in
   const tick=async()=>{await send({op:'poll'});if(alive)timer=setTimeout(tick,1350)};
   timer=setTimeout(tick,950);return()=>{alive=false;clearTimeout(timer)};
  },[s?.code]);
- const quit=()=>{if(s?.phase==='fight'&&s.results[lane]!==null&&!confirm('Teamkampf für alle beenden?'))return;if(s)void send({op:'leave'});exit()};
- const host=s?.slot===0,me=s?.players[s.slot],lane=s?pairing(s,s.slot)[0]:0;
- const settings=(v:Cmd)=>void send({rounds:s?.rounds,power:s?.power,rotate:s?.rotate,...v});
- if(s?.phase==='fight'&&s.results[lane]===null)return <main className="app in-match team-match">
+ const quit=()=>{if(s)void send({op:'leave'});exit()};
+ const host=s?.slot===0,me=s?.players[s.slot];
+ const settings=(v:Cmd)=>void send({power:s?.power,...v});
+ if(s?.phase==='fight')return <main className="app in-match team-match">
  <Duel key={s.room} s={s} muted={muted} send={send}/>
- <div className="team-strip">A {s.score.join(' : ')} B · {s.round}/{s.rounds} {error}</div>
+ <div className="team-strip">{!pairing(s).includes(s.slot)?'LIVE · Du bist gleich dran · ':''}A {s.score.join(' : ')} B · Ziel 10 {error}</div>
  <button className="team-stop" onClick={()=>{if(confirm('Teamkampf für alle beenden?'))quit()}}>Beenden</button></main>;
  const free=s?.players.filter(p=>!p).length??0;
  const available=friends.filter(f=>f.accepted&&!s?.accounts?.includes(f.id));
@@ -93,7 +95,7 @@ export default function Team({fighter,name,exit,muted,initial,popup,friends}:{in
  <button onClick={quit}>{s?'Verlassen':'Zurück'}</button></header>
  {!s&&popup}
  {error&&<p role="alert">{error}</p>}
- {!s?<div className="team-entry"><div><h2>Vier Freunde. Zwei Arenen.</h2><p>1 und 2 gegen 3 und 4. Beide Duelle laufen gleichzeitig. Jeder K.o. bringt einen Teampunkt.</p>
+ {!s?<div className="team-entry"><div><h2>Vier Freunde. Ein Teamduell.</h2><p>1 gegen 3, dann 2 gegen 4. Die anderen schauen live zu. Wer zuerst 10 Siege hat, gewinnt.</p>
  <input aria-label="Spielername" placeholder="Dein Name" value={nick} maxLength={16} onChange={e=>rename(e.target.value)}/>
  <button className="go" onClick={()=>send({op:'create',fighter,name:nick})}>Teamraum erstellen</button></div>
  <div><h2>Einladung erhalten?</h2><input placeholder="Raumcode" aria-label="Teamcode" value={code} maxLength={8} onChange={e=>change(e.target.value.toUpperCase().trim())}/><button disabled={code.length!==8} onClick={()=>send({op:'join',fighter,name:nick,code})}>Team beitreten</button></div></div>:<>
@@ -114,17 +116,15 @@ export default function Team({fighter,name,exit,muted,initial,popup,friends}:{in
  <button className="go" disabled={!chosen.length&&!pending.length} onClick={()=>send({op:'invite',ids:chosen})}>{pending.length?'Auswahl speichern':chosen.length===1?'1 Freund einladen':chosen.length+' Freunde einladen'}</button>
  </div></div>}
  <div className="rules">
- <label>Runden<select disabled={!host} value={s.rounds} onChange={e=>settings({op:'settings',rounds:+e.target.value})}>{Array.from({length:20},(_,i)=><option key={i}>{i+1}</option>)}</select></label>
- <label>Gegner<select disabled={!host} value={+s.rotate} onChange={e=>settings({op:'settings',rotate:!!+e.target.value})}><option value="1">Wechselnd</option><option value="0">Fest</option></select></label>
  <label>Start-PP<select disabled={!host} value={s.power} onChange={e=>settings({op:'settings',power:+e.target.value})}>{[0,50,100].map(n=><option key={n}>{n}</option>)}</select></label>
  {host&&<label>Tauschen<select value="" onChange={e=>send({op:'swap',other:+e.target.value})}><option value="">Teams</option><option value="2">2 ↔ 3</option><option value="3">2 ↔ 4</option></select></label>}
  </div>
- <p>1 gegen 3 · 2 gegen 4 {s.rotate?' → danach 1 gegen 4 · 2 gegen 3':''} · 1 Punkt pro Sieg</p>
+ <p>Abwechselnd 1 gegen 3 und 2 gegen 4 · Die anderen schauen zu · Erstes Team mit 10 Siegen gewinnt</p>
  <footer><select aria-label="Fighter" value={me?.fighter} onChange={e=>send({op:'pick',fighter:+e.target.value})}>{FIGHTERS.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select>
  <button className="go" onClick={()=>send({op:'ready',ready:!me?.ready})}>{me?.ready?'Bereit ✓':'Ich bin bereit'}</button>
  {host&&<button disabled={!s.players.every(p=>p?.ready)} onClick={()=>send({op:'start'})}>Teamkampf starten</button>}</footer></>:<div className="team-result">
  <h2>Team A　{s.score.join(' : ')}　Team B</h2>
- <p>Runde {s.round}/{s.rounds} · {s.phase==='fight'?'Das andere Duell läuft noch …':s.score[0]===s.score[1]?'Unentschieden':'Team '+(s.score[0]>s.score[1]?'A':'B')+' gewinnt!'}</p>
+ <p>Team {s.score[0]>s.score[1]?'A':'B'} gewinnt nach {s.round} Runden!</p>
  {host&&<button onClick={()=>send({op:'reset'})}>Zurück zur Lobby</button>}</div>}
  </>}
  </section></main>
