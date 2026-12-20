@@ -2,6 +2,9 @@ import {FIGHTERS} from './fighters';
 import {THIRD} from './special-three';
 
 const originals = {
+ drink:'6 Sekunden größer und 40 % stärker.',jesus:'Jesus stürmt vor und stößt den Gegner zurück.',
+ gas:'Eine Gaswolke vergiftet nahe Gegner für 4 Sekunden.',chair:'Ein Rentner im Rollstuhl rammt den Gegner.',
+ doner:'Ein fliegender Döner trifft auf Distanz.',eat:'6 Sekunden größer und 40 % stärker.',
  influencer:'Drei Fans stürmen heran, treffen den Gegner und stoßen ihn zurück.',
  breath:'Der Atem trifft auf kurze Distanz und verursacht bei einem sauberen Treffer 4 Sekunden Giftschaden.',
  perfume:'Das Parfüm benebelt den Gegner für 3 Sekunden, verlangsamt ihn und unterbricht ihn kurz.',

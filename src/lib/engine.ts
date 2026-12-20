@@ -27,22 +27,44 @@ export const SKILL_COST=[50,50,50] as const;
 // World-space distance from the fighter's planted anchor through the visible
 // contact pose, plus a small allowance for the opposing torso.
 export const CONTACT_REACH={
- punch:[151,177,154,158,165,155,148,158,156],
- kick:[168,183,181,173,169,170,174,181,173],
+ punch:[151,177,154,158,165,155,148,158,156,152,152,154],
+ kick:[168,183,181,173,169,170,174,181,173,180,180,180],
 } as const;
 const STAGE_MIN=110,STAGE_MAX=1170,BODY_DISTANCE=100;
 export const HURTBOX_EDGE=22;
 function blockedEdge(q:Player){
  if(q.action==='block')return HURTBOX_EDGE+9;
- return HURTBOX_EDGE+[0,3,4,2,0,0,0,0,-3][q.character];
+ return HURTBOX_EDGE+[0,3,4,2,0,0,0,0,-3,0,0,3][q.character];
 }
 function moveTowards(current:number,target:number,amount:number){
  return Math.abs(target-current)<=amount?target:current+Math.sign(target-current)*amount;
 }
 
 export function hurt(p:Player,amount:number){const absorbed=Math.min(p.tempHp,amount);p.tempHp-=absorbed;p.hp=Math.max(0,p.hp-Math.max(0,amount-absorbed));}
+function newSkill(w:World,slot:number,kind:string){
+ const p=w.players[slot],q=w.players[1-slot],dx=(q.x-p.x)*p.facing;
+ const buff=kind==='eat'||kind==='drink',close=kind==='care'||kind==='fury'||kind==='gas';
+ const reach=close?210:620,blocked=q.action==='block';
+ const hit=!buff&&dx>0&&dx<=reach&&Math.abs(q.y-p.y)<(kind==='chair'?80:140);
+ const duration=buff?1:kind==='care'||kind==='joke'?2:.86;
+ w.skills.push({kind,owner:slot,target:1-slot,sourceX:p.x,targetX:hit?q.x:p.x+p.facing*reach,t:duration,duration,hit,locked:hit&&!blocked,cue:w.tick*2+slot});
+ if(buff){p.buff=6;return;}
+ if(!hit)return;
+ if(kind==='joke'||kind==='care'){
+  if(!blocked){q.frozenUntil=w.time+2;q.action='frozen';q.vx=q.vy=q.actionTime=0;}
+  return;
+ }
+ if(kind==='gas'){if(!blocked)q.poison=4;return;}
+ hurt(q,(kind==='fury'?28:22)*(blocked?.13:1)*(p.buff>0?1.4:1));
+ w.effects.push({id:w.tick*2+slot,kind,x:q.x,y:FLOOR-q.y-155,t:.22,block:blocked});
+ if(!blocked){
+  if(kind!=='doner')q.x=Math.max(STAGE_MIN,Math.min(STAGE_MAX,q.x+p.facing*106));
+  q.action='hit';q.actionTime=0;q.vx=0;
+ }
+}
 function skill(w:World,slot:number,second:boolean){
  const p=w.players[slot],q=w.players[1-slot],f=FIGHTERS[p.character],kind=second?f.skill2:f.skill1;
+ if(p.character>=9)return newSkill(w,slot,kind);
  if(kind==='fiveMinutes'){
   p.lookBuff=kind;p.buff=5;p.tempHp=25;
   w.skills.push({kind,owner:slot,target:slot,sourceX:p.x,targetX:p.x,t:.82,duration:.82,cue:w.tick*2+slot});
@@ -126,6 +148,7 @@ function skill(w:World,slot:number,second:boolean){
 }
 function thirdSkill(w:World,slot:number){
  const p=w.players[slot],q=w.players[1-slot],{kind}=THIRD[p.character];
+ if(kind==='joke'||kind==='care'||kind==='fury')return newSkill(w,slot,kind);
  const forwards=(q.x-p.x)*p.facing,difference=Math.abs(q.y-p.y);
  if(kind==='bitchLook'){
   const connected=forwards>0&&forwards<=630&&difference<115&&q.hp>0&&q.action!=='ko';

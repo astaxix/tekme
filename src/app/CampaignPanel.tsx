@@ -18,7 +18,7 @@ const chapters=[
 export default function CampaignPanel({nextStage,signedIn,onStart,onSignIn,busy=false}:{
  nextStage:number;signedIn:boolean;onStart:()=>void;onSignIn?:()=>void;busy?:boolean;
 }){
- const total=FIGHTERS.length, cleared=Math.min(total,Math.max(0,Number.isFinite(nextStage)?Math.trunc(nextStage):0)), done=cleared===total;
+ const total=chapters.length, cleared=Math.min(total,Math.max(0,Number.isFinite(nextStage)?Math.trunc(nextStage):0)), done=cleared===total;
  const rival=FIGHTERS[cleared], chapter=chapters[cleared];
  return <section className="tek-campaign" aria-labelledby="tek-campaign-title">
   <header className="tek-campaign-heading">
@@ -38,7 +38,7 @@ export default function CampaignPanel({nextStage,signedIn,onStart,onSignIn,busy=
   {signedIn?<div className="tek-campaign-rewards" aria-label="Kampagnenbelohnungen"><span><Lightning aria-hidden="true"/>80 XP</span><span><Coins aria-hidden="true"/>35 Münzen</span><small>Pro Erstsieg · Finale zusätzlich 200 XP + 185 Münzen</small></div>:<div className="tek-campaign-guest"><span>Als Gast spielbar, aber ohne XP und Münzen.</span>{onSignIn&&<button type="button" onClick={onSignIn}>Anmelden</button>}</div>}
   <section className="tek-campaign-chapters" aria-label="Alle Kapitel">
    <div className="tek-campaign-route-label"><h3>Alle Kapitel</h3><span>STORY-ROUTE / {total} STATIONEN</span></div>
-   <ol>{FIGHTERS.map((fighter,i)=>{
+   <ol>{FIGHTERS.slice(0,total).map((fighter,i)=>{
     const state=i<cleared?'cleared':i===cleared?'current':'locked';
     return <li key={fighter.id} data-state={state} aria-current={state==='current'?'step':undefined}>
      <span className="tek-campaign-number">{String(i+1).padStart(2,'0')}</span>

@@ -18,7 +18,9 @@ import {FLOOR,WIDTH,MAUSIG,STRIKE_TIMING,type Player,type SkillEffect,type World
 
 type Frame={x:number;y:number;w:number;h:number;anchor:number;baseline:number};
 type Sheet={src:string;width:number;height:number;cols:number;rows:number;frames:Frame[];heightRef:number};
-const atlas={...atlasData,...haraldAtlas,...milaAtlas,...milaPunchAtlas,...milaKickAtlas} as Record<string,Sheet>;
+import crew from "./crew.json";
+import {crewEffect} from "./crew-effect";
+const atlas={...crew,...atlasData,...haraldAtlas,...milaAtlas,...milaPunchAtlas,...milaKickAtlas} as Record<string,Sheet>;
 // Guard boots occupy the first 25 rows of the next grid cell.
 for(const f of atlas.poses.frames.slice(7,14)){f.h=263;f.baseline=262;}
 const poseScale=[
@@ -27,7 +29,7 @@ const poseScale=[
  [.84,.94,.91,.96],[.77,.91,.83,.88],[.79,.92,.86,.90],
  [.79,.92,.86,.91],[.95,.95,1.21,.96],[1,1,1,1]
 ];
-const names=['dennis','robin','florian','backennecker','laura','karin','bettina','harald','mila'];
+const names=['dennis','robin','crew2','backennecker','laura','karin','bettina','harald','mila','crew9','crew10','crew11'];
 const images=new Map<string,HTMLImageElement>();
 function load(src:string){let image=images.get(src);if(!image){image=new Image();image.decoding='async';image.src=src;images.set(src,image);}return image;}
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
@@ -110,6 +112,16 @@ export class BattleRenderer{
   c.fillStyle=floor;c.fillRect(0,h*.71,w,h*.29);
  }
  frameFor(p:Player,age:number,stride=0){
+  if(p.character>=9||p.character===2){
+   const t=p.actionTime,k=p.action;
+   let index=0;
+   if(k==='crouch'||k==='kneel'||k==='knockdown')index=3;
+   if(k==='punch'&&t>=.085&&t<.24)index=1;
+   if((k==='kick'||k==='spinKick'||k==='airKick')&&t>=.13&&t<.41)index=2;
+   if(k==='special3'&&p.character===11)index=Math.floor(t*9)%2;
+   else if((k==='special'&&p.character===9||k==='special2'&&p.character>=10||k==='special3'&&p.character===10)&&t>.19&&t<.6)index=1;
+   return {sheet:names[p.character],index};
+  }
   const loop=Math.floor(age*styles[p.character][0])%6;
   if(p.action==='frozen')return{sheet:names[p.character],index:0};
   if(p.character<8&&(p.action==='special'||p.action==='special2'||p.action==='special3')){
@@ -198,7 +210,7 @@ export class BattleRenderer{
  warmFighterContacts(characters:[number,number]){
   if(this.directSprites||this.quality<.8)return;
   for(const id of new Set(characters)){
-   const strike=id===8?'mila-punch':names[id];
+   if(id>=9||id===2)continue;const strike=id===8?'mila-punch':names[id];
    for(const [sheet,index] of [[names[id],0],[strike,id===8?3:15],[id===8?'mila-kick':names[id],id===8?3:21]] as const){
     const data=atlas[sheet],img=load(data.src);if(img.complete&&img.naturalWidth)this.litSprite(sheet,index,img,data.frames[index]);
    }
@@ -229,7 +241,7 @@ export class BattleRenderer{
   const wasAir=a.y>4,oldX=a.x,previousStride=a.stride;a.previousTime=p.actionTime;a.action=p.action;a.age+=dt;a.x+=(p.x-a.x)*(1-Math.exp(-dt*(p.action==='hit'?36:25)));a.y+=(p.y-a.y)*(1-Math.exp(-dt*30));if(wasAir&&p.y===0&&a.y<8)this.ground(a.x);
   if(p.action==='walk'&&p.y===0)a.stride+=(a.x-oldX)*p.facing;
   a.buff+=(Number(p.buff>0)-a.buff)*(1-Math.exp(-dt*7));a.facing=p.facing;
-  const grow=p.character===3||p.lookBuff?1+a.buff*(p.lookBuff==='fiveMinutes'?.34:p.lookBuff==='coffee'?.24:.20):1,buzzed=p.character===2&&a.buff>.20,buzzWobble=buzzed&&!this.reduced&&['walk','idle','special2'].includes(p.action)?Math.sin(this.clock*9+slot)*.047*a.buff:0;
+  const grow=p.character===3||p.character>=9||p.lookBuff?1+a.buff*(p.lookBuff==='fiveMinutes'?.34:p.lookBuff==='coffee'?.24:.20):1,buzzed=p.character===2&&a.buff>.20,buzzWobble=buzzed&&!this.reduced&&['walk','idle','special2'].includes(p.action)?Math.sin(this.clock*9+slot)*.047*a.buff:0;
   c.save();c.translate(a.x,FLOOR-a.y);c.scale(p.facing*grow,grow);
   if(!this.reduced)motion(c,p,a.stride,a.age,this.quality>.75);
   if(p.rising&&(p.action==='punch'||p.action==='airKick')){
@@ -268,12 +280,8 @@ export class BattleRenderer{
     if(!this.reduced)c.scale(1+.033*brace,1-.085*brace);
    }else c.rotate(-.055*Math.sin(t*Math.PI));
   }
-  const frame=this.frameFor(p,a.age,a.stride),buzzSheet=frame.sheet==='florian'?'florian-buzzed':frame.sheet==='poses'?'florian-buzzed-poses':frame.sheet==='specials'?'florian-buzzed-specials':null;
-  // Keep the original bottle pose until he swallows, then reveal his actual
-  // alternate sprite. The frame weight changes, not his world-space height.
-  const bigBellyPose=buzzed&&atlas.cameos&&(
-   p.action==='idle'||(p.action==='special2'&&p.actionTime>.51)
-  );
+  const frame=this.frameFor(p,a.age,a.stride);
+  if((p.character>=9||p.character===2)&&p.action==='walk'&&!this.reduced)c.translate(0,-8*Math.abs(Math.sin(a.stride/37)));
   const mouse=p.character===8&&p.action==='special'&&p.actionTime>=MAUSIG.takeoff&&p.actionTime<MAUSIG.revert;
   if(mouse){
    const u=clamp((p.actionTime-MAUSIG.takeoff)/(MAUSIG.land-MAUSIG.takeoff),0,1);
@@ -287,8 +295,7 @@ export class BattleRenderer{
     c.translate(strike*(kick?7:13),bounce);c.rotate(strike*(kick?.055:.065));
     c.drawImage(img,-first.anchor*scale,-first.baseline*scale,first.w*scale,first.h*scale);if(this.hats[slot])this.earbud(0,-first.baseline*scale,first.h*scale);
    }else this.fighterSprite(slot,p.character,frame.sheet,frame.index);
-  }else if(bigBellyPose)this.fighterSprite(slot,p.character,'cameos',5);
-  else this.fighterSprite(slot,p.character,buzzed&&buzzSheet&&atlas[buzzSheet]?buzzSheet:frame.sheet,frame.index);
+  }else this.fighterSprite(slot,p.character,frame.sheet,frame.index);
   if(p.character===3&&p.action==='special3')this.royalCrown(p.actionTime);
   if(p.character===4&&p.action==='special2'&&p.actionTime>=.19&&p.actionTime<.42){
    const t=p.actionTime,extension=clamp((t-.19)/.11,0,1);
@@ -302,7 +309,7 @@ export class BattleRenderer{
    c.restore();
   }
   if(!mouse&&this.hands[slot]&&!(p.character===4&&p.action==='special2'))drawHeldBottle(c,p,this.reduced);
-  if(p.action==='special3'&&p.actionTime<THIRD[p.character].active){const third=THIRD[p.character];windup(c,third.kind,p.actionTime/third.active,this.reduced);}
+  if(p.character<9&&p.action==='special3'&&p.actionTime<THIRD[p.character].active){const third=THIRD[p.character];windup(c,third.kind,p.actionTime/third.active,this.reduced);}
   c.restore();
   if(!this.reduced&&(p.action==='airKick'||p.action==='spinKick')){
    const air=p.action==='airKick',t=STRIKE_TIMING[p.action],progress=clamp(p.actionTime/t.duration,0,1);
@@ -360,6 +367,7 @@ export class BattleRenderer{
  }
  skill(e:SkillEffect,w:World){
   const c=this.ctx,progress=clamp(1-e.t/e.duration,0,1),owner=w.players[e.owner],target=w.players[e.target],direction=e.targetX>=e.sourceX?1:-1,fade=Math.sin(progress*Math.PI),sx=this.actors[e.owner]?.x??e.sourceX,tx=this.actors[e.target]?.x??e.targetX;
+  if(owner.character>=9)return crewEffect(c,e.kind,progress,sx,FLOOR-owner.y,e.hit?tx:e.targetX,owner.facing,!!e.locked);
   if(!this.reduced)choreography(c,e.kind,progress,sx,FLOOR-owner.y,e.hit===false?e.targetX:tx,FLOOR-(e.hit===false?owner.y:target.y),direction,this.quality>.75,()=>this.sprite(target.character,names[target.character],0,113));
   const third=THIRD.find(t=>t.kind===e.kind);
   if(e.kind==='bitchLook'){milaGaze(c,e.sourceX,FLOOR-292-owner.y,e.hit?tx:e.targetX,FLOOR-224-(e.hit?target.y:owner.y),progress,e.locked===true,direction,this.reduced);return;}
@@ -480,7 +488,7 @@ export class BattleRenderer{
   c.globalAlpha=1;
   world.players.forEach((p,i)=>this.actor(p,i,drawDt));
   world.players.forEach((p,i)=>{if((p.action==='special'||p.action==='special2')&&!p.hit&&p.actionTime<.3){const fighter=FIGHTERS[p.character],kind=p.action==='special'?fighter.skill1:fighter.skill2;if(kind==='influencer'||kind==='michael'||kind==='lovers'){const q=world.players[1-i];this.crew(kind,this.actors[i]?.x??p.x,this.actors[1-i]?.x??q.x,p.facing,p.actionTime);}}});
-  world.players.forEach((p,i)=>{const third=THIRD[p.character];if(p.action==='special3'&&!p.hit&&p.actionTime<third.active){const q=world.players[1-i];approach(c,third.kind,p.actionTime/third.active,p.x+p.facing*62,q.x-p.facing*47,FLOOR-p.y,p.facing,this.reduced);}});
+  world.players.forEach((p,i)=>{const third=THIRD[p.character];if(p.character<9&&p.action==='special3'&&!p.hit&&p.actionTime<third.active){const q=world.players[1-i];approach(c,third.kind,p.actionTime/third.active,p.x+p.facing*62,q.x-p.facing*47,FLOOR-p.y,p.facing,this.reduced);}});
   for(const e of world.skills){if(e.cue!==undefined&&!this.seenSpecials.has(e.cue)){if(this.seenSpecials.size>128)this.seenSpecials.clear();this.seenSpecials.add(e.cue);this.onSpecial?.(e.kind);}this.skill(e,world);}
   world.players.forEach((p,i)=>{const a=this.actors[i];if(a&&(p.frozenUntil??0)>world.time)milaIce(c,a.x,FLOOR-a.y,p.frozenUntil!-world.time,1+(p.lookBuff==='fiveMinutes'?a.buff*.34:p.lookBuff==='coffee'?a.buff*.24:p.lookBuff||p.character===3?a.buff*.2:0),this.reduced);});
   for(const e of world.effects){const id=e.id??Math.floor(world.tick/15)*2;if(!this.seen.has(id)){this.seen.add(id);this.emit(e.x,e.y,e.block,e.kind||'punch');if(this.seen.size>512)this.seen.clear();}const t=clamp(1-e.t/.22,0,1),kick=['kick','airKick','spinKick'].includes(e.kind);this.vfx(kick?1:0,t,e.x,e.y,e.block?100:180,e.block?.48:.76);this.impactMark(e.x,e.y,t,e.block,kick);

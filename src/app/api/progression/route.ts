@@ -1,3 +1,4 @@
+import {FIGHTERS} from '@/lib/fighters';
 import {randomBytes,randomUUID} from 'node:crypto';
 import {NextResponse} from 'next/server';
 import {currentUser,sql} from '@/lib/db';
@@ -9,7 +10,14 @@ async function prepare(){
   const db=sql();
   await db.transaction([
    db`SELECT pg_advisory_xact_lock(1740099322)`,
-   db`ALTER TABLE tekme_users ADD COLUMN IF NOT EXISTS campaign_stage smallint NOT NULL DEFAULT 0 CHECK(campaign_stage BETWEEN 0 AND 9), ADD COLUMN IF NOT EXISTS airpods_owned boolean NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS airpods_fighters smallint NOT NULL DEFAULT 0 CHECK(airpods_fighters BETWEEN 0 AND 511), ADD COLUMN IF NOT EXISTS bottle_owned boolean NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS bottle_fighters smallint NOT NULL DEFAULT 0 CHECK(bottle_fighters BETWEEN 0 AND 511)`,
+   db`ALTER TABLE tekme_users ADD COLUMN IF NOT EXISTS campaign_stage smallint NOT NULL DEFAULT 0 CHECK(campaign_stage BETWEEN 0 AND 9), ADD COLUMN IF NOT EXISTS airpods_owned boolean NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS airpods_fighters smallint NOT NULL DEFAULT 0 CHECK(airpods_fighters BETWEEN 0 AND 4095), ADD COLUMN IF NOT EXISTS bottle_owned boolean NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS bottle_fighters smallint NOT NULL DEFAULT 0 CHECK(bottle_fighters BETWEEN 0 AND 4095)`,
+   db`DO $$ BEGIN
+    IF NOT EXISTS (SELECT FROM pg_constraint WHERE conrelid='tekme_users'::regclass AND conname='tekme_gear12') THEN
+     ALTER TABLE tekme_users DROP CONSTRAINT IF EXISTS tekme_users_airpods_fighters_check,
+       DROP CONSTRAINT IF EXISTS tekme_users_bottle_fighters_check,
+       ADD CONSTRAINT tekme_gear12 CHECK(airpods_fighters BETWEEN 0 AND 4095 AND bottle_fighters BETWEEN 0 AND 4095);
+    END IF;
+   END $$`,
    db`CREATE TABLE IF NOT EXISTS tekme_campaign_attempts (user_id text PRIMARY KEY REFERENCES tekme_users(id) ON DELETE CASCADE, attempt uuid UNIQUE NOT NULL, fighter smallint NOT NULL, stage smallint NOT NULL, seed bigint NOT NULL, expires_at timestamptz NOT NULL DEFAULT now()+interval '20 minutes', awarded boolean NOT NULL DEFAULT false)`,
    db`ALTER TABLE tekme_campaign_attempts ADD COLUMN IF NOT EXISTS awarded boolean NOT NULL DEFAULT false`,
   ]);
@@ -18,7 +26,7 @@ async function prepare(){
 }
 function json(value:unknown,status=200){return NextResponse.json(value,{status,headers:{'Cache-Control':'no-store'}});}
 const fail=(message:string,status:number)=>json({error:message},status);
-const fightersFromMask=(value:unknown)=>Array.from({length:CAMPAIGN_STAGES},(_,i)=>i).filter(i=>(Number(value)&(1<<i))!==0);
+const fightersFromMask=(value:unknown)=>Array.from({length:FIGHTERS.length},(_,i)=>i).filter(i=>(Number(value)&(1<<i))!==0);
 const view=(row:Record<string,unknown>):CampaignProgress=>({
  stage:Number(row.campaign_stage),xp:Number(row.xp),coins:Number(row.coins),
  airpodsOwned:row.airpods_owned===true,airpodsFighters:fightersFromMask(row.airpods_fighters),
@@ -54,7 +62,7 @@ export async function POST(req:Request){
   await prepare();
   if(action==='start'){
    const fighter=body.fighter;
-   if(typeof fighter!=='number'||!Number.isInteger(fighter)||fighter<0||fighter>=CAMPAIGN_STAGES)return fail('Ungültiger Kämpfer.',400);
+   if(typeof fighter!=='number'||!Number.isInteger(fighter)||fighter<0||fighter>=FIGHTERS.length)return fail('Ungültiger Kämpfer.',400);
    const progress=await read(id);
    if(progress.stage>=CAMPAIGN_STAGES)return fail('Kampagne bereits abgeschlossen.',409);
    const attempt=randomUUID(),seed=randomBytes(4).readUInt32LE();
@@ -100,7 +108,7 @@ export async function POST(req:Request){
    }
    if(action==='equip'&&typeof body.equipped==='boolean'){
     const fighter=body.fighter;
-    if(typeof fighter!=='number'||!Number.isInteger(fighter)||fighter<0||fighter>=CAMPAIGN_STAGES)return fail('Ungültiger Kämpfer.',400);
+    if(typeof fighter!=='number'||!Number.isInteger(fighter)||fighter<0||fighter>=FIGHTERS.length)return fail('Ungültiger Kämpfer.',400);
     const bit=1<<fighter;
     const [row]=await db`UPDATE tekme_users
       SET airpods_fighters=CASE WHEN NOT ${airpods}::boolean THEN airpods_fighters WHEN ${body.equipped}::boolean THEN airpods_fighters | ${bit}::int ELSE airpods_fighters & ~${bit}::int END,

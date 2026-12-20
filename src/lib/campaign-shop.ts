@@ -1,3 +1,4 @@
+import {FIGHTERS} from '@/lib/fighters';
 import {blankInput,createWorld,step,type Input} from './engine';
 import {createTrainingOpponent} from './training-opponent';
 
@@ -32,7 +33,7 @@ export function validateCampaignRuns(payload:unknown):CampaignRun[]|null{
  return payload as CampaignRun[];
 }
 export function replayCampaign(fighter:number,stage:number,seed:number,runs:CampaignRun[]){
- if(!Number.isInteger(fighter)||fighter<0||fighter>=CAMPAIGN_STAGES||!Number.isInteger(stage)||stage<0||stage>=CAMPAIGN_STAGES)return false;
+ if(!Number.isInteger(fighter)||fighter<0||fighter>=FIGHTERS.length||!Number.isInteger(stage)||stage<0||stage>=CAMPAIGN_STAGES)return false;
  const world=createWorld(fighter,stage);
  const ai=createTrainingOpponent(campaignRandom(seed));
  let over=false;

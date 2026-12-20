@@ -4,7 +4,7 @@ import './battle.css';
 import './mobile.css';
 export const metadata: Metadata = {
   title: 'TekMe — Deine Crew. Deine Arena.',
-  description: 'Acht Fighter. 24 Specials. Fordere deine Freunde zum 1v1 heraus — direkt im Browser.',
+  description: 'Zwölf Fighter. 36 Specials. Fordere deine Freunde zum 1v1 heraus — direkt im Browser.',
   manifest: '/manifest.webmanifest',
   icons: {icon:'/icon.svg',apple:'/icon.svg'},
   appleWebApp: {capable:true, statusBarStyle:'black-translucent',title:'TekMe'},

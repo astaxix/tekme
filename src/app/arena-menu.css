@@ -31,7 +31,7 @@
 .dossier-head{display:flex;justify-content:space-between;align-items:end;gap:10px;margin-bottom:clamp(10px,2vh,20px)}
 .dossier-head>p{color:#e1cfc2;max-width:215px;font-size:12px;text-align:right}
 .dossier-head h1{font-size:clamp(30px,5.2vw,72px);margin-top:8px;white-space:normal;outline:none}
-.dossier-roster{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px;min-width:0}
+.dossier-roster{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;min-width:0}
 .dossier-roster button{position:relative;min-width:0;min-height:56px;height:clamp(56px,12vh,102px);display:flex;align-items:end;justify-content:flex-start;background:#231821e8;border:1px solid var(--menu-line);border-radius:7px;overflow:hidden;padding:0 5px 5px;text-align:left;isolation:isolate}
 .dossier-roster button:before{content:'';position:absolute;inset:30% 0 0;z-index:-1;background:linear-gradient(0deg,#1b141ef6,transparent)}
 .dossier-roster .dossier-sprite{position:absolute;height:135%;right:0;bottom:-50%;z-index:-2}
@@ -258,7 +258,7 @@
 .tek-training>h3{margin-top:12px;font-size:clamp(15px,3vw,21px)}
 .tek-training .modal-intro{margin:5px 0 0}
 .tek-training .training-start{width:auto;min-width:min(100%,280px)}
-@media (min-width:750px){.tek-training .training-roster{grid-template-columns:repeat(9,minmax(0,1fr))}}
+@media (min-width:750px){.tek-training .training-roster{grid-template-columns:repeat(12,minmax(0,1fr))}}
 
 .dossier-roster>button[style]{background:radial-gradient(ellipse at 70% 22%,color-mix(in srgb,var(--fighter-accent),#231821 71%),#211924 75%)}
 .dossier-roster>button[style].is-inspected{border-color:var(--fighter-accent);box-shadow:inset 0 -2px var(--fighter-accent)}
@@ -276,7 +276,7 @@
 @media (orientation:landscape) and (max-height:650px){
  body .dossier-view{padding:5px 0}
  .dossier-view .dossier-head,.dossier-view .dossier-description>h3,.dossier-view .move-cost kbd,.dossier-view .dossier-name>span{display:none}
- .dossier-view .dossier-roster{gap:3px;grid-template-columns:repeat(9,minmax(0,1fr))}
+ .dossier-view .dossier-roster{gap:3px;grid-template-columns:repeat(12,minmax(0,1fr))}
  .dossier-view .dossier-roster button{height:clamp(44px,14dvh,80px);min-height:44px;padding:2px}
  .dossier-view .dossier-sheet{grid-template-columns:25% 1fr;margin-top:5px;min-height:0}
  .dossier-view .dossier-portrait{min-height:0}
