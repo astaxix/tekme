@@ -30,7 +30,7 @@ const poseScale=[
  [.84,.94,.91,.96],[.77,.91,.83,.88],[.79,.92,.86,.90],
  [.79,.92,.86,.91],[.95,.95,1.21,.96],[1,1,1,1]
 ];
-const names=['dennis','robin','crew2','backennecker','laura','karin','bettina','harald','mila','crew9','crew10','crew11'];
+const names=['dennis','robin','florian','backennecker','laura','karin','bettina','harald','mila','crew9','crew10','crew11'];
 const images=new Map<string,HTMLImageElement>();
 function load(src:string){let image=images.get(src);if(!image){image=new Image();image.decoding='async';image.src=src;images.set(src,image);}return image;}
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
@@ -40,7 +40,7 @@ type Actor={x:number;y:number;action:string;age:number;buff:number;previousTime:
 const fullExtension=STRIKE_TIMING.punch.active;
 const cameoHeight=[1.14,1.02,.76,.76,.76];
 const CROWN_SPRITE='/animation/royal-crown.svg';
-const extrasByFighter:Record<number,string[]>={0:['cameos'],2:['florian-buzzed','florian-buzzed-poses','florian-buzzed-specials'],5:['cameos','florian'],7:['harald-poses','harald-specials'],8:['mila-poses','mila-specials','mila-punch','mila-kick']};
+const extrasByFighter:Record<number,string[]>={0:['cameos'],2:['crew2'],5:['cameos','florian'],7:['harald-poses','harald-specials'],8:['mila-poses','mila-specials','mila-punch','mila-kick']};
 function battleImages(characters:readonly number[],arena:ArenaId){
  return [ARENAS[arena].asset,...new Set(characters.map(id=>atlas[names[id]].src))];
 }
@@ -114,7 +114,7 @@ export class BattleRenderer{
   c.fillStyle=floor;c.fillRect(0,h*.71,w,h*.29);
  }
  frameFor(p:Player,age:number,stride=0){
-  if(p.character>=9||p.character===2){
+  if(p.character>=9||(p.character===2&&p.buff>0)){
    const t=p.actionTime,k=p.action;
    let index=0;
    if(k==='crouch'||k==='kneel'||k==='knockdown')index=3;
@@ -122,7 +122,7 @@ export class BattleRenderer{
    if((k==='kick'||k==='spinKick'||k==='airKick')&&t>=.13&&t<.41)index=2;
    if(k==='special3'&&p.character===11)index=Math.floor(t*9)%2;
    else if((k==='special'&&p.character===9||k==='special2'&&p.character>=10||k==='special3'&&p.character===10)&&t>.19&&t<.6)index=1;
-   return {sheet:names[p.character],index};
+   return {sheet:p.character===2?'crew2':names[p.character],index};
   }
   const loop=Math.floor(age*styles[p.character][0])%6;
   if(p.action==='frozen')return{sheet:names[p.character],index:0};
@@ -216,7 +216,7 @@ export class BattleRenderer{
  warmFighterContacts(characters:[number,number]){
   if(this.directSprites||this.quality<.8)return;
   for(const id of new Set(characters)){
-   if(id>=9||id===2)continue;const strike=id===8?'mila-punch':names[id];
+   if(id>=9)continue;const strike=id===8?'mila-punch':names[id];
    for(const [sheet,index] of [[names[id],0],[strike,id===8?3:15],[id===8?'mila-kick':names[id],id===8?3:21]] as const){
     const data=atlas[sheet],img=load(data.src);if(img.complete&&img.naturalWidth)this.litSprite(sheet,index,img,data.frames[index]);
    }
@@ -247,7 +247,7 @@ export class BattleRenderer{
   const wasAir=a.y>4,oldX=a.x,previousStride=a.stride;a.previousTime=p.actionTime;a.action=p.action;a.age+=dt;a.x+=(p.x-a.x)*(1-Math.exp(-dt*(p.action==='hit'?36:25)));a.y+=(p.y-a.y)*(1-Math.exp(-dt*30));if(wasAir&&p.y===0&&a.y<8)this.ground(a.x);
   if(p.action==='walk'&&p.y===0)a.stride+=(a.x-oldX)*p.facing;
   a.buff+=(Number(p.buff>0)-a.buff)*(1-Math.exp(-dt*7));a.facing=p.facing;
-  const grow=p.character===3||p.character>=9||p.lookBuff?1+a.buff*(p.lookBuff==='fiveMinutes'?.34:p.lookBuff==='coffee'?.24:.20):1,buzzed=p.character===2&&a.buff>.20,buzzWobble=buzzed&&!this.reduced&&['walk','idle','special2'].includes(p.action)?Math.sin(this.clock*9+slot)*.047*a.buff:0;
+  const grow=(p.character===2&&p.buff>0)||p.character===3||p.character>=9||p.lookBuff?1+a.buff*(p.lookBuff==='fiveMinutes'?.34:p.lookBuff==='coffee'?.24:.20):1,buzzed=p.character===2&&p.buff>0,buzzWobble=buzzed&&!this.reduced&&['walk','idle','special2'].includes(p.action)?Math.sin(this.clock*9+slot)*.047*a.buff:0;
   c.save();c.translate(a.x,FLOOR-a.y);c.scale(p.facing*grow,grow);
   if(!this.reduced)motion(c,p,a.stride,a.age,this.quality>.75);
   if(p.rising&&(p.action==='punch'||p.action==='airKick')){
@@ -287,7 +287,7 @@ export class BattleRenderer{
    }else c.rotate(-.055*Math.sin(t*Math.PI));
   }
   const frame=this.frameFor(p,a.age,a.stride);
-  if((p.character>=9||p.character===2)&&p.action==='walk'&&!this.reduced)c.translate(0,-8*Math.abs(Math.sin(a.stride/37)));
+  if((p.character>=9||(p.character===2&&p.buff>0))&&p.action==='walk'&&!this.reduced)c.translate(0,-8*Math.abs(Math.sin(a.stride/37)));
   const mouse=p.character===8&&p.action==='special'&&p.actionTime>=MAUSIG.takeoff&&p.actionTime<MAUSIG.revert;
   if(mouse){
    const u=clamp((p.actionTime-MAUSIG.takeoff)/(MAUSIG.land-MAUSIG.takeoff),0,1);

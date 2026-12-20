@@ -1,0 +1,30 @@
+.teams{position:fixed;inset:0;overflow:auto;background:linear-gradient(100deg,#130e19f5,#24121de8),url(/arena-wohnzimmer.webp) center/cover;color:#fff4ea;padding:2dvh max(4vw,env(safe-area-inset-left),env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom));display:grid;align-items:safe center}
+.teams section{width:min(100%,960px);margin:auto}
+.teams header,.teams footer,.lineup,.rules,.team-entry{display:flex;align-items:center;gap:1vw}
+.teams header{justify-content:space-between}
+.teams h1,.teams h2{font:italic 400 clamp(22px,6dvh,46px) TekmeDisplay,sans-serif}
+.teams h1 span{color:#ff7356}
+.teams p{font-size:clamp(11px,3dvh,16px);margin:2dvh 0;color:#ead0be}
+.teams button,.teams input,.teams select,.team-stop{background:#312638;color:#fff5e3;border:1px solid #ffffff36;border-radius:7px;min-height:44px;padding:5px 1vw;font-size:clamp(11px,1.5vw,16px);font-weight:700;min-width:0}
+.teams option{background:#201824}
+.teams .go{background:#ffc198;color:#251321}
+.teams button:disabled{opacity:.52}
+.team-entry>div,.lineup>div{flex:1;background:#211926dc;border:1px solid #ffffff30;border-radius:9px;padding:2vw;min-width:0}
+.team-entry{margin-top:4dvh;align-items:stretch}
+.team-entry input,.team-entry button{width:100%;margin-top:7px}
+.lineup{margin:2dvh 0}
+.lineup>div{position:relative;overflow:hidden;padding:1.6dvh 1vw;height:clamp(62px,23dvh,170px);background:linear-gradient(115deg,#533042,#b14132)}
+.lineup>div:nth-child(n+3){background:linear-gradient(115deg,#25243f,#326b98)}
+.lineup b,.lineup small{position:relative;display:block;z-index:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:1px 2px 3px #000;font-size:clamp(11px,1.6vw,17px)}
+.lineup small{margin-top:3dvh;font-size:clamp(10px,1.3vw,14px)}
+.lineup .dossier-sprite{position:absolute;height:128%;right:0;bottom:-34%}
+.rules label{flex:1;font-size:11px;color:#ffbe94}
+.rules select{display:block;width:100%;margin-top:2px}
+.teams footer>*{flex:1}
+.team-result{text-align:center}
+.team-strip,.team-stop{position:absolute;z-index:15;top:3px;font-size:12px}
+.team-strip{left:50%;transform:translateX(-50%);color:white;background:#211424dc;padding:4px 12px;border-radius:5px}
+.team-stop{right:max(4px,env(safe-area-inset-right))}
+.team-match .round-dots{visibility:hidden}
+@media(orientation:portrait){.lineup,.team-entry,.rules,.teams footer{flex-wrap:wrap}.lineup>div,.rules label{flex:1 0 43%}.team-entry>div{flex-basis:100%}.teams header{flex-wrap:wrap}}
+@media(orientation:landscape) and (max-height:420px){.command-play{gap:4px}.command-play button{min-height:44px;padding:4px 9px}}

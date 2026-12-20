@@ -12,6 +12,7 @@ import {ARENAS,DEFAULT_ARENA,parseArena,type ArenaId} from '@/lib/arenas';
 import BattleControls from './BattleControls';
 import BattleHUD from './BattleHUD';
 import DuelVoice,{SoloVoiceHint} from './DuelVoice';
+import Team from './Team';
 import GameEntry from './GameEntry';
 import ShopPanel from './ShopPanel';
 import CampaignPanel from './CampaignPanel';
@@ -30,7 +31,7 @@ async function progressApi<T>(body?:Record<string,unknown>,signal?:AbortSignal):
  const payload=await response.json();if(!response.ok)throw new Error(payload.error||'Fortschritt konnte nicht geladen werden.');return payload as T;
 }
 const validChar=(n:unknown):n is number=>typeof n==='number'&&Number.isInteger(n)&&n>=0&&n<FIGHTERS.length;
-function Sprite({id,className=''}:{id:number;className?:string}){if(id>=9||id===2)return <div aria-hidden="true" className={'sprite '+className} style={{background:(id===11?'url(/animation/mike-hair.svg) center bottom / contain no-repeat,':'')+'url(/animation/card'+id+'.webp) center bottom / contain no-repeat'}}/>;if(id===8)return <div aria-hidden="true" className={`sprite mila-sprite ${className}`}/>;if(id===7)return <div aria-hidden="true" className={`sprite harald-sprite ${className}`}/>;return <div aria-hidden="true" className={`sprite ${id>=5?'extra-sprite':''} ${className}`} style={id>=5?{backgroundPosition:`${(id-5)*100}% 0%`}:{backgroundPosition:`${id*25}% center`}}/>;}
+function Sprite({id,className=''}:{id:number;className?:string}){if(id>=9)return <div aria-hidden="true" className={'sprite '+className} style={{background:(id===11?'url(/animation/mike-hair.svg) center bottom / contain no-repeat,':'')+'url(/animation/card'+id+'.webp) center bottom / contain no-repeat'}}/>;if(id===8)return <div aria-hidden="true" className={`sprite mila-sprite ${className}`}/>;if(id===7)return <div aria-hidden="true" className={`sprite harald-sprite ${className}`}/>;return <div aria-hidden="true" className={`sprite ${id>=5?'extra-sprite':''} ${className}`} style={id>=5?{backgroundPosition:`${(id-5)*100}% 0%`}:{backgroundPosition:`${id*25}% center`}}/>;}
 function Logo(){return <span className="logo">TEK<span>ME</span></span>;}
 export default function Home(){
  const [notice,setNotice]=useState('');
@@ -44,6 +45,8 @@ export default function Home(){
  const showFighters=()=>{setInspected(null);transition('fighters');};
  const arena=DEFAULT_ARENA;
  const [entered,setEntered]=useState(false),[controlScale,setControlScale]=useState(1),[controlOpacity,setControlOpacity]=useState(.68),[fluid,setFluid]=useState(false),[earned,setEarned]=useState<{xp:number;coins:number;level:number}|null>(null);
+ const [team,setTeam]=useState(false);
+ useEffect(()=>{if(new URLSearchParams(location.search).has('team'))setTeam(true)},[]);
  const [selected,setSelected]=useState(0),[modal,setModal]=useState<Modal>(null),[muted,setMuted]=useState(false),[profile,setProfile]=useState<Profile|null>(null),[dbReady,setDbReady]=useState(false);
  const [authMode,setAuthMode]=useState<'login'|'register'>('register'),[error,setError]=useState(''),[busy,setBusy]=useState(false),[copied,setCopied]=useState(false);
  const authReturn=useRef<Modal|'shop'|'campaign'>(null);
@@ -214,6 +217,7 @@ export default function Home(){
   }catch(e){setNotice(e instanceof Error?e.message:'Einladung kann gerade nicht beantwortet werden.');setTimeout(()=>setNotice(''),5000);}
   finally{setDuelBusy(false);}
  };
+ if(team&&(entered||profile))return <Team fighter={selected} name={profile?.username||''} muted={muted} exit={()=>{history.replaceState(null,'','/');setTeam(false)}}/>;
  return <main data-ui="mobile-2" className={match?'app in-match':`app tekme-view-${view}`}>
   {!match&&<>
    <div className="home-arena" style={{backgroundImage:`url(${ARENAS[arena].asset})`}}/><div className="home-scrim"/>
@@ -234,7 +238,7 @@ export default function Home(){
      {view==='menu'?<button className="menu-next" onClick={showFighters}>Weiter <ArrowRight/></button>:<button className="menu-next menu-back" onClick={showMenu}><ArrowLeft/> Zurück</button>}
     </div>
    </header>
-   {view==='menu'?<><ArenaMenu online={()=>{setModal('online');setNetworkError('');}} training={startTraining} campaign={()=>showProgress('campaign')}/><div className="arcade-music-dock"><MusicSwitch enabled={music.enabled} onToggle={music.toggle}/></div></>:
+   {view==='menu'?<><ArenaMenu team={()=>setTeam(true)} online={()=>{setModal('online');setNetworkError('');}} training={startTraining} campaign={()=>showProgress('campaign')}/><div className="arcade-music-dock"><MusicSwitch enabled={music.enabled} onToggle={music.toggle}/></div></>:
     view==='fighters'?<FighterSelection inspected={inspected} selected={selected} choose={id=>{choose(id);setInspected(id);setProgressError(null);}} training={startTraining} online={()=>{setModal('online');setNetworkError('');}} airpodsOwned={progress?.airpodsOwned} airpodsFighters={progress?.airpodsFighters} gearBusy={progressBusy} gearMessage={progressError} onEquip={(id,flag)=>void shopAction('equip','airpods-pro',id,flag)} bottleOwned={progress?.bottleOwned} bottleFighters={progress?.bottleFighters} onBottleEquip={(id,flag)=>void shopAction('equip','broken-bottle',id,flag)} onShop={()=>showProgress('shop')}/>:
     view==='shop'?<ShopPanel coins={profile?.coins??null} onLogin={()=>showAccount('login','shop')} owned={progress?.airpodsOwned} busy={progressBusy} feedback={progressError} onBuy={()=>void shopAction('buy')} bottleOwned={progress?.bottleOwned} onBuyBottle={()=>void shopAction('buy','broken-bottle')} onFighters={()=>{setInspected(selected);transition('fighters');setProgressError(null);}}/>:
     view==='training'?<TrainingPanel opponent={opponent} choose={setOpponent} fighter={selected} start={()=>beginSolo(opponent)}/>:<><CampaignPanel nextStage={profile?progress?.stage??0:guestStage} signedIn={Boolean(profile)} onStart={()=>void startCampaign()} onSignIn={()=>showAccount('login','campaign')} busy={progressBusy}/>{progressError&&<p className="error-message" role="alert">{progressError}</p>}</>}

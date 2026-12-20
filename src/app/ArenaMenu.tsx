@@ -6,12 +6,13 @@ import {fighterGuide} from '@/lib/fighter-guide';
 import {SKILL_COST} from '@/lib/engine';
 import './arena-menu.css';
 
-export function ArenaMenu({online,training,campaign}:{online:()=>void;training:()=>void;campaign:()=>void}){
+export function ArenaMenu({team,online,training,campaign}:{team:()=>void;online:()=>void;training:()=>void;campaign:()=>void}){
  return <section className="command-menu" aria-labelledby="command-title">
   <div className="command-hero">
    <div><p className="menu-kicker"><i/> TEKME ARCADE <b>01 / 02</b></p><h1 id="command-title">BEREIT FÜRS<br/><em>DUELL?</em></h1><p className="command-subtitle">Spiel gegen einen Freund oder übe erst mal gegen die KI.</p></div>
    <div className="command-play">
     <button className="command-cta" onClick={online}><Users weight="bold"/><span><strong>Mit Freund spielen</strong><small>Privates Duell · 1 gegen 1</small></span><ArrowRight/></button>
+    <button className="command-train" onClick={team}><Users weight="fill"/><span><strong>Teamkampf</strong><small>2 gegen 2 · Bis zu 20 Runden</small></span><ArrowRight/></button>
     <button className="command-train" onClick={training}><GameController weight="duotone"/><span><strong>Erst mal trainieren</strong><small>Allein gegen die KI</small></span><ArrowRight/></button>
     <button className="command-train command-campaign" onClick={campaign}><MapTrifold weight="duotone"/><span><strong>Kampagne</strong><small>Neun Story-Kämpfe · XP und Münzen</small></span><ArrowRight/></button>
    </div>
@@ -20,7 +21,7 @@ export function ArenaMenu({online,training,campaign}:{online:()=>void;training:(
 }
 
 export function Portrait({id,large=false,equipped=false}:{id:number;large?:boolean;equipped?:boolean}){
- return <div aria-hidden={!large} role={large?'img':undefined} aria-label={large?`Charakterbild: ${FIGHTERS[id].name}`:undefined} className={`dossier-sprite ${large?'dossier-large':''}`} data-menu-fighter={id} data-airpods={equipped||undefined} style={id>=9||id===2?{background:(id===11?'url(/animation/mike-hair.svg) center bottom / contain no-repeat,':'')+'url(/animation/card'+id+'.webp) center bottom / contain no-repeat'}:id===8?undefined:{backgroundPosition:`${(id/7)*100}% 0`}}/>;
+ return <div aria-hidden={!large} role={large?'img':undefined} aria-label={large?`Charakterbild: ${FIGHTERS[id].name}`:undefined} className={`dossier-sprite ${large?'dossier-large':''}`} data-menu-fighter={id} data-airpods={equipped||undefined} style={id>=9?{background:(id===11?'url(/animation/mike-hair.svg) center bottom / contain no-repeat,':'')+'url(/animation/card'+id+'.webp) center bottom / contain no-repeat'}:id===8?undefined:{backgroundPosition:`${(id/7)*100}% 0`}}/>;
 }
 
 export function FighterSelection({inspected,selected,choose,training,online,airpodsOwned=false,airpodsFighters=[],onEquip,onShop,bottleOwned=false,bottleFighters=[],onBottleEquip,gearBusy=false,gearMessage}:{inspected:number|null;selected:number;choose:(id:number)=>void;training:()=>void;online:()=>void;airpodsOwned?:boolean;airpodsFighters?:number[];onEquip?:(fighter:number,equipped:boolean)=>void;onShop?:()=>void;bottleOwned?:boolean;bottleFighters?:number[];onBottleEquip?:(fighter:number,equipped:boolean)=>void;gearBusy?:boolean;gearMessage?:string|null}){
