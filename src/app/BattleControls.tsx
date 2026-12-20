@@ -6,7 +6,7 @@ import {FIGHTERS} from '@/lib/fighters';
 import {SKILL_COST,type Input} from '@/lib/engine';
 import {THIRD} from '@/lib/special-three';
 
-type Props={input:RefObject<Input>;character:number;energy:number;scale:number;opacity:number;disabled:boolean};
+type Props={input:RefObject<Input>;character:number;energy:number;scale:number;opacity:number;disabled:boolean;handWeapon?:boolean};
 const directions=['left','right','up','down'] as const;
 
 type AxialDirection=-1|0|1;
@@ -144,7 +144,7 @@ function ActionButton({input,control,label,className,ready=true,children,style}:
  }} onPointerUp={release} onPointerCancel={cancel} onLostPointerCapture={release} onKeyDown={e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();e.stopPropagation();if(ready){key.current=true;rememberTap();sync();}}}} onKeyUp={e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();e.stopPropagation();key.current=false;sync();}}} onBlur={()=>{if(key.current){key.current=false;sync();}}}>{children}</button>;
 }
 
-export default function BattleControls({input,character,energy,scale,opacity,disabled}:Props){
+export default function BattleControls({input,character,energy,scale,opacity,disabled,handWeapon=false}:Props){
  const fighter=FIGHTERS[character];
  const specials=[{control:'special',name:fighter.special,key:'I',roman:'I'},{control:'special2',name:fighter.special2,key:'O',roman:'II'},{control:'special3',name:THIRD[character].name,key:'P',roman:'III'}] as const;
  const style={'--controls-scale':scale,'--controls-opacity':opacity} as CSSProperties;
@@ -154,7 +154,7 @@ export default function BattleControls({input,character,energy,scale,opacity,dis
    <div className="ability-pair">{specials.map(({control,name,key,roman},index)=>{const cost=SKILL_COST[index],ready=!disabled&&energy>=cost;return <ActionButton key={control} input={input} control={control} label={index===0?'Spezialangriff':`Spezialangriff ${index+1}`} ready={ready} className={`ability-control ${ready?'is-ready':''}`} style={{'--charge':`${Math.min(1,energy/cost)*100}%`,'gridColumn':index+1} as CSSProperties}><span className="ability-number"><Lightning weight="fill"/>{roman}</span><span className="ability-copy"><strong title={name}>{name}</strong><small>{ready?'BEREIT':`${cost} PP`}</small></span><kbd>{key}</kbd></ActionButton>;})}</div>
    <div className="combat-actions">
    <ActionButton input={input} control="block" label="Blocken" ready={!disabled} className="combat-button guard-control"><Shield weight="duotone"/><span>BLOCK</span><kbd>L</kbd></ActionButton>
-   <ActionButton input={input} control="punch" label="Schlagen" ready={!disabled} className="combat-button punch-control"><HandFist weight="fill"/><span>SCHLAG</span><kbd>J</kbd></ActionButton>
+   <ActionButton input={input} control="punch" label={handWeapon?"Mit Bierflasche schlagen":"Schlagen"} ready={!disabled} className="combat-button punch-control"><HandFist weight="fill"/><span>{handWeapon?"FLASCHE":"SCHLAG"}</span><kbd>J</kbd></ActionButton>
    <ActionButton input={input} control="kick" label="Treten" ready={!disabled} className="combat-button kick-control"><SneakerMove weight="fill"/><span>KICK</span><kbd>K</kbd></ActionButton>
    </div>
   </div>

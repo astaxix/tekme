@@ -17,12 +17,12 @@ function hudSignature(w:World){
  return key;
 }
 
-type Props={arena:ArenaId;characters:[number,number];mode:'training'|'online';host:boolean;network:ArenaNetwork|null;input:React.RefObject<Input>;worldRef:React.RefObject<World|null>;remoteInput:React.RefObject<{input:Input;time:number}>;paused:boolean;muted:boolean;fluid:boolean;onHUD:(w:World)=>void;hats:[boolean,boolean];campaignSeed?:number;onCampaignWin?:(runs:CampaignRun[])=>void};
+type Props={arena:ArenaId;characters:[number,number];mode:'training'|'online';host:boolean;network:ArenaNetwork|null;input:React.RefObject<Input>;worldRef:React.RefObject<World|null>;remoteInput:React.RefObject<{input:Input;time:number}>;paused:boolean;muted:boolean;fluid:boolean;onHUD:(w:World)=>void;hats:[boolean,boolean];hands?:[boolean,boolean];campaignSeed?:number;onCampaignWin?:(runs:CampaignRun[])=>void};
 export default function GameCanvas(props:Props){
  const [loading,setLoading]=useState(true);
  const canvas=useRef<HTMLCanvasElement>(null),latest=useRef(props);latest.current=props;
  useEffect(()=>{
-  const p=latest.current,renderer=new BattleRenderer(canvas.current!,p.characters,p.arena,p.hats);if(p.mode==='training'||p.host)p.worldRef.current=createWorld(...p.characters);
+  const p=latest.current,renderer=new BattleRenderer(canvas.current!,p.characters,p.arena,p.hats,p.hands);if(p.mode==='training'||p.host)p.worldRef.current=createWorld(...p.characters);
   const rival=p.mode==='training'?createTrainingOpponent(p.campaignSeed===undefined?undefined:campaignRandom(p.campaignSeed)):null,neutral=blankInput();
   const runs:CampaignRun[]=[];let campaignTicks=0,campaignSubmitted=false;
   if(p.fluid)renderer.setQuality(.72);
@@ -30,7 +30,7 @@ export default function GameCanvas(props:Props){
   let wasPaused=false,frames=0,slowFrames=0,steadyWindows=0,qualityIndex=0,lastHUD='',qualityOverride=p.fluid;
   const desktop=!matchMedia('(pointer:coarse)').matches;
   const observer=new ResizeObserver(()=>renderer.resize());observer.observe(canvas.current!);
-  renderer.ready.then(()=>{loaded=true;if(alive){renderer.renderStage();renderer.warmContact();setLoading(false);}});
+  renderer.ready.then(()=>{loaded=true;if(alive){renderer.renderStage();renderer.warmContact();renderer.warmFighterContacts(p.characters);setLoading(false);}});
   const unlock=()=>{try{audio??=new AudioContext();if(audio.state==='suspended')void audio.resume();}catch{}};
   window.addEventListener('pointerdown',unlock);window.addEventListener('keydown',unlock);
   renderer.onImpact=(block,kick)=>{
@@ -118,5 +118,5 @@ export default function GameCanvas(props:Props){
   frame=requestAnimationFrame(loop);
   return()=>{alive=false;cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('pointerdown',unlock);window.removeEventListener('keydown',unlock);void audio?.close();};
  },[]);
- return <><canvas ref={canvas} width={1280} height={720} aria-label="TekMe Kampfarena" data-arena={props.arena} data-fluid={props.fluid} data-hats={props.hats.map(Number).join(",")} className="game-canvas"/>{loading&&<div className="arena-loading" role="status"><strong>DEINE ARENA WIRD VORBEREITET</strong><span>Fighter und Animationen werden geladen …</span><i/></div>}</>;
+ return <><canvas ref={canvas} width={1280} height={720} aria-label="TekMe Kampfarena" data-arena={props.arena} data-fluid={props.fluid} data-hats={props.hats.map(Number).join(",")} data-hands={(props.hands??[false,false]).map(Number).join(",")} className="game-canvas"/>{loading&&<div className="arena-loading" role="status"><strong>DEINE ARENA WIRD VORBEREITET</strong><span>Fighter und Animationen werden geladen …</span><i/></div>}</>;
 }

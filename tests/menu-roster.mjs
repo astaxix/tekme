@@ -18,7 +18,7 @@ try{
   await expect(page.locator('.command-hub')).toHaveCount(0);
   await expect(page.getByRole('button',{name:'Meine Kämpfe',exact:true})).toHaveCount(0);
   await expect(page.getByRole('button',{name:'DENO auswählen'})).toHaveCount(0);
-  expect(await nav.locator('button').allTextContents()).toEqual(['Start','Kämpfer','Shop','So spielst du']);
+  expect(await nav.locator('button').allTextContents()).toEqual(['Start','Kämpfer','Shop','Kampagne','So spielst du']);
   const friendsRect=await friends.boundingBox(),levelRect=await level.boundingBox();
   expect(friendsRect.x+friendsRect.width<=levelRect.x&&friendsRect.height===44).toBe(true);
   await friends.click();
@@ -33,8 +33,9 @@ try{
   await expect(friends).toBeFocused();
   await level.click();await expect(page.getByRole('dialog',{name:'Dein Profil'})).toBeVisible();
   await page.getByRole('button',{name:'Schließen',exact:true}).click();
-  await shop.click();await expect(page.getByRole('dialog',{name:'Shop'})).toBeVisible();
-  await page.getByRole('button',{name:'Schließen',exact:true}).click();
+  await shop.click();await expect(page.getByRole('region',{name:'Shop'})).toBeVisible();
+  await expect(page.getByRole('dialog',{name:'Shop'})).toHaveCount(0);
+  await page.getByRole('button',{name:'Zurück',exact:true}).click();
   const next=page.getByRole('button',{name:'Weiter',exact:true});const nextBox=await next.boundingBox();
   expect(nextBox.x+nextBox.width<=width&&nextBox.height>=44).toBe(true);
   if(width===844||width===390)await page.screenshot({path:`/tmp/tekme-lobby-menu-${width}.png`});

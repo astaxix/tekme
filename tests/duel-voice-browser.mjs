@@ -65,6 +65,13 @@ try{
  await mic(host).click();await expect(status(host)).toHaveAttribute('data-voice','waiting');
  expect(await captures(guest)).toBe(0);
  await mic(guest).click();
+ if(process.env.VOICE_BUTTON_ONLY==='1'){
+  await expect.poll(()=>captures(host)).toBe(1);await expect.poll(()=>captures(guest)).toBe(1);
+  await expect.poll(()=>packets.length).toBeGreaterThan(0);
+  await mic(host).click();await expect.poll(()=>activeTracks(host)).toBe(0);
+  await expect(mic(guest)).toBeVisible();expect(errors).toEqual([]);
+  console.log('Two browser contexts: MIC buttons visible, both off at start, capture only after consent, signaling forwarded, local mic released when switched off.');
+ }else{
  const verifyAudio=async()=>{
   for(const p of [host,guest]){
    await expect(status(p)).toHaveAttribute('data-voice','live',{timeout:20000});
@@ -82,4 +89,5 @@ try{
  if(!live)for(const kind of ['ready','offer','answer','ice','off'])expect(packets).toContain(kind);
  expect(errors).toEqual([]);
  console.log('Both browsers received actual WebRTC audio packets; opt-in, off/on, and release on leave passed.');
+}
 }finally{await browser.close();}

@@ -218,10 +218,10 @@
 
 .command-play .command-campaign{border-color:#e3a9d375}
 .command-campaign>svg:first-child{color:#f3b2db}
-.modal-training .training-roster{margin:18px 0;grid-template-columns:repeat(3,minmax(0,1fr))}
-.modal-training .training-roster button{height:clamp(50px,12vh,74px)}
-.modal-training .training-roster .dossier-sprite{bottom:-39%;right:5%}
-.modal-training .training-start{width:100%;margin-top:12px}
+.tek-training .training-roster{margin:18px 0;grid-template-columns:repeat(3,minmax(0,1fr))}
+.tek-training .training-roster button{height:clamp(50px,12vh,74px)}
+.tek-training .training-roster .dossier-sprite{bottom:-39%;right:5%}
+.tek-training .training-start{width:100%;margin-top:12px}
 .fighter-equipment{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;padding:4px 7px;border:1px solid #a68eac52;border-radius:6px;background:#1f1826}
 .fighter-equipment>div{display:flex;align-items:center;gap:7px;min-width:0}
 .fighter-equipment svg{width:19px;color:#edc4df}
@@ -230,6 +230,45 @@
 .fighter-equipment button{min-height:44px;font-size:10px;font-weight:800;color:#ffe1ed;border:1px solid #dda7c876;padding:0 10px;border-radius:5px}
 .fighter-equipment button[aria-pressed=true]{background:#e3b2cc;color:#251321}
 .fighter-gear-message{font-size:10px;color:#e5bed7;margin-top:5px}
-.dossier-sprite[data-airpods=true]:after{content:'';position:absolute;top:18%;left:48%;width:1.55%;height:2.8%;border-radius:40% 40% 32% 32%;background:#fffaf6;box-shadow:1px 0 #737891}
 .match-overlay .campaign-result .primary{margin-block:5px}
 .campaign-result .no-rewards{margin-block:7px}
+
+.tekme-view-shop>.home-arena,.tekme-view-campaign>.home-arena{opacity:.34}
+.tekme-view-shop>.home-scrim,.tekme-view-campaign>.home-scrim{background:linear-gradient(180deg,#12101b37,#11101a 570px)}
+.arcade-music-dock{display:flex;justify-content:flex-end;align-items:center;margin:auto 0 12px}
+.arcade-music-switch{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 10px;border:1px solid #deb5cd54;border-radius:6px;background:#1f1827;color:#efdae7;font-weight:800;font-size:10px;letter-spacing:.055em}
+.arcade-music-switch svg{width:16px;height:16px;color:#edb3d4}
+.arcade-music-switch strong{min-width:30px;text-align:center;padding:4px 3px;border-radius:3px;background:#633859;color:#ffe7f5;font-size:9px}
+.arcade-music-switch[aria-pressed=false] strong{background:#332b3a;color:#c7b9cc}
+.pause-music{display:flex;justify-content:flex-end;margin-top:5px}
+.pause-music .arcade-music-switch{min-height:34px}
+@media (orientation:portrait) and (max-width:900px){
+ .app .arena-nav>nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+ .app .arena-nav>nav>button:nth-child(n){padding:0 1px;font-size:clamp(7px,2.2vw,10px);letter-spacing:.025em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+@media (orientation:landscape) and (max-width:720px){
+ .app .arena-nav>nav{gap:9px}
+ .app .arena-nav>nav>button:nth-child(n){font-size:8px;letter-spacing:.015em}
+ .arcade-music-dock{margin-bottom:5px}
+}
+
+.tek-training{width:min(100%,1040px);margin:0 auto;padding:clamp(17px,5vh,48px) 0}
+.tek-training .eyebrow{margin-bottom:7px}
+.tek-training>h2{font:italic 900 clamp(35px,8vw,72px)/1 TekmeDisplay,sans-serif}
+.tek-training>h3{margin-top:12px;font-size:clamp(15px,3vw,21px)}
+.tek-training .modal-intro{margin:5px 0 0}
+.tek-training .training-start{width:auto;min-width:min(100%,280px)}
+@media (min-width:750px){.tek-training .training-roster{grid-template-columns:repeat(9,minmax(0,1fr))}}
+
+.dossier-roster>button[style]{background:radial-gradient(ellipse at 70% 22%,color-mix(in srgb,var(--fighter-accent),#231821 71%),#211924 75%)}
+.dossier-roster>button[style].is-inspected{border-color:var(--fighter-accent);box-shadow:inset 0 -2px var(--fighter-accent)}
+.dossier-roster>button[style]>small{color:var(--fighter-accent)}
+.dossier-sheet .dossier-name>p{color:var(--fighter-accent,#ffc096)}
+.dossier-sheet .dossier-index{color:color-mix(in srgb,var(--fighter-accent,#ffc096) 24%,transparent)}
+.dossier-sheet .dossier-portrait{background:radial-gradient(ellipse at 67% 28%,color-mix(in srgb,var(--fighter-accent,#e49274) 40%,#2d2233),#231a29 77%)}
+.dossier-sheet .dossier-name h2{text-shadow:0 3px 22px #261622b0}
+
+.dossier-sprite[data-menu-fighter="7"],.dossier-sprite[data-menu-fighter="8"]{filter:contrast(1.07) saturate(1.08)}
+.dossier-large[data-menu-fighter="7"],.dossier-large[data-menu-fighter="8"]{filter:contrast(1.07) saturate(1.08) drop-shadow(0 10px 12px #160c17)}
+
+@media (pointer:coarse),(max-width:900px){.match-screen .ability-control,.match-screen .combat-button{backdrop-filter:none;-webkit-backdrop-filter:none}}

@@ -5,8 +5,10 @@ export const CAMPAIGN_STEP=1/60;
 export const CAMPAIGN_STAGES=9;
 export const CAMPAIGN_MAX_TICKS=60*60*15;
 export const AIRPODS_PRO_PRICE=500;
+export const BOTTLE_PRICE=250;
+export type CampaignShopItem='airpods-pro'|'broken-bottle';
 export type CampaignRun=[number,number];
-export type CampaignProgress={stage:number;xp:number;coins:number;airpodsOwned:boolean;airpodsFighters:number[]};
+export type CampaignProgress={stage:number;xp:number;coins:number;airpodsOwned:boolean;airpodsFighters:number[];bottleOwned:boolean;bottleFighters:number[]};
 const keys=Object.keys(blankInput()) as (keyof Input)[];
 export function campaignInputMask(input:Input){return keys.reduce((mask,key,i)=>input[key]?mask|(1<<i):mask,0);}
 export function campaignInput(mask:number){const input=blankInput();keys.forEach((key,i)=>{input[key]=Boolean(mask&(1<<i));});return input;}

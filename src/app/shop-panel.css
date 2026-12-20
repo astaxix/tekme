@@ -47,3 +47,29 @@
  .tek-shop-copy{padding:10px 12px}
  .tek-shop-purchase{margin-top:3px}
 }
+.tek-shop{width:min(100%,1080px);margin-inline:auto;gap:clamp(12px,2.1vw,22px);padding:10px clamp(4px,1.8vw,22px) 25px}
+.tek-shop-header{padding:4px 0 11px;border-bottom:1px solid #ffffff22;align-items:end}
+.tek-shop-overline{font-size:.72rem;letter-spacing:.13em;margin:0}
+.tek-shop-header h2{margin:4px 0 0;font-size:clamp(2rem,7vw,4.2rem);font-weight:950;line-height:.96;letter-spacing:-.055em}
+.tek-shop-wallet{padding:clamp(8px,2vw,15px);border-radius:11px;background:linear-gradient(140deg,#674733,#2c242a);border-color:#c6916b75}
+.tek-shop-wallet small{font-size:.6rem}.tek-shop-wallet strong{font-size:clamp(.83rem,3vw,1.25rem)}
+.tek-shop-category{padding-bottom:8px}.tek-shop-category span:last-child{font-size:.68rem}
+.tek-shop-card{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);border-radius:16px}
+.tek-shop-stage{min-height:clamp(255px,42vw,485px);background:radial-gradient(ellipse at 50% 49%,#748199 0%,#353b50 44%,#171923 78%)}
+.tek-shop-stage::after{content:"";position:absolute;inset:13px;pointer-events:none;border:1px solid #e8e9ff25;z-index:-1}
+.tek-shop-stage>span,.tek-shop-stage>small{position:absolute;color:#e5e3fc;font-size:.62rem;font-weight:800;letter-spacing:.12em}
+.tek-shop-stage>span{left:21px;top:21px}.tek-shop-stage>small{right:21px;bottom:21px}
+.tek-shop-stage .tek-shop-pixel{width:clamp(190px,33vw,385px);max-width:84%;filter:drop-shadow(0 16px 18px #131018ba)}
+.tek-shop-copy{padding:clamp(15px,3.8vw,46px);gap:10px}
+.tek-shop-copy h3{font-size:clamp(1.65rem,5vw,3.3rem);margin:0}
+.tek-shop-copy>p{font-size:.94rem;margin:0}
+.tek-shop-item-meta{font-size:.67rem}
+.tek-shop-spec{display:grid;gap:6px;margin:6px 0;padding:9px 0;border-block:1px solid #ffffff22}
+.tek-shop-spec div{display:flex;justify-content:space-between;gap:12px;font-size:.82rem}
+.tek-shop-spec dt{color:#c6bdc9}.tek-shop-spec dd{margin:0;text-align:right;font-weight:750}
+.tek-shop-price{font-size:1.13rem}.tek-shop-action{font-size:.86rem}
+.tek-shop-footer p,.tek-shop-footer span{font-size:.82rem}
+.tek-shop-action:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media(max-width:620px){.tek-shop-card{grid-template-columns:1fr}.tek-shop-stage{min-height:227px;border-right:0;border-bottom:1px solid #ffffff13}.tek-shop-stage .tek-shop-pixel{width:min(63%,265px)}}
+.tek-shop-card--bottle .tek-shop-stage{background:radial-gradient(ellipse at 50% 49%,#94704c 0%,#4b3831 44%,#201923 78%)}
+.tek-shop-copy .tek-shop-item-note{margin-top:5px;font-size:.81rem;color:#ffd2af}

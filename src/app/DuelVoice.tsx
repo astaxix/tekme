@@ -118,9 +118,18 @@ export default function DuelVoice({host,send,receiver}:{host:boolean;send:(messa
  const active=['waiting','connecting','live','play'].includes(state);
  const detail=error||labels[state];
  return <div className="duel-voice" data-voice={state}>
-  <button type="button" className="icon-button duel-mic" onClick={()=>toggle.current()} disabled={state==='permission'} aria-pressed={active} aria-label={active?'Sprachchat ausschalten':'Sprachchat einschalten'} title={detail}>{active?<Microphone weight="fill"/>:<MicrophoneSlash/>}</button>
+  <button type="button" className="icon-button duel-mic" onClick={()=>toggle.current()} disabled={state==='permission'} aria-pressed={active} aria-label={active?'Sprachchat ausschalten':'Sprachchat einschalten'} title={detail}>{active?<Microphone weight="fill"/>:<MicrophoneSlash/>}<span aria-hidden="true">MIC</span></button>
   <audio ref={audio} autoPlay playsInline/>
   <span className="voice-status" role="status">{detail}</span>
   {state==='play'&&<button type="button" className="voice-play" onClick={()=>activateAudio.current()}><SpeakerHigh/> Ton abspielen</button>}
+ </div>;
+}
+
+export function SoloVoiceHint(){
+ const [open,setOpen]=useState(false);
+ const hint='Sprachchat ist nur im privaten Freundesduell verfügbar.';
+ return <div className="duel-voice solo-voice" data-voice="solo">
+  <button type="button" className="icon-button duel-mic" aria-label="Mikrofon im Solo-Modus" aria-expanded={open} aria-controls="solo-voice-hint" onClick={()=>setOpen(!open)} title={hint}><MicrophoneSlash aria-hidden="true"/><span aria-hidden="true">MIC</span></button>
+  <span className="voice-status" id="solo-voice-hint" role="status" hidden={!open}>{open?hint:''}</span>
  </div>;
 }

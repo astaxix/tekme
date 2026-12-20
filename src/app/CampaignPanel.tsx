@@ -20,17 +20,24 @@ export default function CampaignPanel({nextStage,signedIn,onStart,onSignIn,busy=
 }){
  const total=FIGHTERS.length, cleared=Math.min(total,Math.max(0,Number.isFinite(nextStage)?Math.trunc(nextStage):0)), done=cleared===total;
  const rival=FIGHTERS[cleared], chapter=chapters[cleared];
- return <section className="tek-campaign" aria-label="Kampagne">
+ return <section className="tek-campaign" aria-labelledby="tek-campaign-title">
+  <header className="tek-campaign-heading">
+   <div><p>TEKME / SOLO-STORY</p><h2 id="tek-campaign-title">Kampagne</h2></div>
+   <span className="tek-campaign-mode">9 KAPITEL</span>
+  </header>
   <div className="tek-campaign-lead">
+   <span className="tek-campaign-chapter-art" aria-hidden="true">{String(done?total:cleared+1).padStart(2,'0')}</span>
+   <div className="tek-campaign-lead-copy">
    <div className="tek-campaign-kicker">{done?'STORY ABGESCHLOSSEN':`KAPITEL ${String(cleared+1).padStart(2,'0')} / ${String(total).padStart(2,'0')}`}</div>
    <h3>{done?'Du hast den Ring erobert':chapter?.[0]}</h3>
    <p>{done?'Alle neun Kämpfe gewonnen. Du hast die Kampagne abgeschlossen.':chapter?.[1]}</p>
    <div className="tek-campaign-progress"><progress value={cleared} max={total} aria-label="Abgeschlossene Kampagnenkämpfe"/><span>{cleared}/{total} Siege</span></div>
+   {!done&&<button type="button" className="tek-campaign-start" disabled={busy} onClick={onStart}><span>{cleared?'Kampagne fortsetzen':'Kampagne starten'} <small>gegen {rival?.name}</small></span><ArrowRight aria-hidden="true"/></button>}
+   </div>
   </div>
   {signedIn?<div className="tek-campaign-rewards" aria-label="Kampagnenbelohnungen"><span><Lightning aria-hidden="true"/>80 XP</span><span><Coins aria-hidden="true"/>35 Münzen</span><small>Pro Erstsieg · Finale zusätzlich 200 XP + 185 Münzen</small></div>:<div className="tek-campaign-guest"><span>Als Gast spielbar, aber ohne XP und Münzen.</span>{onSignIn&&<button type="button" onClick={onSignIn}>Anmelden</button>}</div>}
-  {!done&&<button type="button" className="tek-campaign-start" disabled={busy} onClick={onStart}><span>{cleared?'Kampagne fortsetzen':'Kampagne starten'} <small>gegen {rival?.name}</small></span><ArrowRight aria-hidden="true"/></button>}
-  <details className="tek-campaign-chapters">
-   <summary>Alle Kapitel <span>{total}</span></summary>
+  <section className="tek-campaign-chapters" aria-label="Alle Kapitel">
+   <div className="tek-campaign-route-label"><h3>Alle Kapitel</h3><span>STORY-ROUTE / {total} STATIONEN</span></div>
    <ol>{FIGHTERS.map((fighter,i)=>{
     const state=i<cleared?'cleared':i===cleared?'current':'locked';
     return <li key={fighter.id} data-state={state} aria-current={state==='current'?'step':undefined}>
@@ -39,6 +46,6 @@ export default function CampaignPanel({nextStage,signedIn,onStart,onSignIn,busy=
      <span className="tek-campaign-state">{state==='cleared'?<><Check aria-hidden="true"/> Gewonnen</>:state==='current'?'Spielbar':<><LockSimple aria-hidden="true"/> Gesperrt</>}</span>
     </li>;
    })}</ol>
-  </details>
+  </section>
  </section>;
 }

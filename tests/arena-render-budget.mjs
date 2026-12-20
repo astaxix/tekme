@@ -22,6 +22,7 @@ try{
  await Promise.all([page.waitForResponse(r=>r.url().endsWith('/api/auth')),page.goto(base)]);
  await page.getByRole('button',{name:/als gast spielen/i}).click();
  await page.getByRole('button',{name:/erst mal trainieren/i}).click();
+ await page.getByRole('button',{name:/gegen robin trainieren/i}).click();
  await expect(page.locator('.arena-loading')).toBeHidden({timeout:30000});
  const canvas=page.locator('.game-canvas');
  const measured=await canvas.evaluate(async el=>{

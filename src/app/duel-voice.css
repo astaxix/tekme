@@ -7,3 +7,12 @@
 .duel-voice .voice-status{pointer-events:none}
 .duel-voice[data-voice="off"]:not(:focus-within):not(:hover) .voice-status,.duel-voice[data-voice="live"]:not(:focus-within):not(:hover) .voice-status,.duel-voice[data-voice="play"] .voice-status{width:1px;height:1px;overflow:hidden;padding:0;border:0;clip-path:inset(50%)}
 .duel-voice .voice-play{display:flex;align-items:center;gap:6px;min-height:44px}
+
+.match-top .duel-voice>.duel-mic{min-width:46px;width:auto;height:44px;padding:4px 8px;display:inline-flex;align-items:center;justify-content:center;gap:4px;border-radius:9px}
+.duel-mic span{font-size:8px;font-weight:900;letter-spacing:.045em}
+.match-top .duel-mic svg{width:17px;height:17px}
+.match-top .solo-voice>.duel-mic{border-color:#a499ac66;color:#d2c8d6}
+@media (orientation:landscape) and (max-height:450px){
+ .match-top .duel-voice>.duel-mic{height:36px;min-width:42px;padding:3px 6px}
+ .match-top .duel-mic svg{width:15px;height:15px}
+}

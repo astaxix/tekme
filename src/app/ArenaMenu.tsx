@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useRef} from 'react';
+import {useEffect,useRef,type CSSProperties} from 'react';
 import {ArrowRight,Check,GameController,Headphones,Lightning,MapTrifold,Users} from '@phosphor-icons/react';
 import {FIGHTERS} from '@/lib/fighters';
 import {fighterGuide} from '@/lib/fighter-guide';
@@ -23,7 +23,7 @@ export function Portrait({id,large=false,equipped=false}:{id:number;large?:boole
  return <div aria-hidden={!large} role={large?'img':undefined} aria-label={large?`Charakterbild: ${FIGHTERS[id].name}`:undefined} className={`dossier-sprite ${large?'dossier-large':''}`} data-menu-fighter={id} data-airpods={equipped||undefined} style={id===8?undefined:{backgroundPosition:`${(id/7)*100}% 0`}}/>;
 }
 
-export function FighterSelection({inspected,selected,choose,training,online,airpodsOwned=false,airpodsFighters=[],onEquip,onShop,gearBusy=false,gearMessage}:{inspected:number|null;selected:number;choose:(id:number)=>void;training:()=>void;online:()=>void;airpodsOwned?:boolean;airpodsFighters?:number[];onEquip?:(fighter:number,equipped:boolean)=>void;onShop?:()=>void;gearBusy?:boolean;gearMessage?:string|null}){
+export function FighterSelection({inspected,selected,choose,training,online,airpodsOwned=false,airpodsFighters=[],onEquip,onShop,bottleOwned=false,bottleFighters=[],onBottleEquip,gearBusy=false,gearMessage}:{inspected:number|null;selected:number;choose:(id:number)=>void;training:()=>void;online:()=>void;airpodsOwned?:boolean;airpodsFighters?:number[];onEquip?:(fighter:number,equipped:boolean)=>void;onShop?:()=>void;bottleOwned?:boolean;bottleFighters?:number[];onBottleEquip?:(fighter:number,equipped:boolean)=>void;gearBusy?:boolean;gearMessage?:string|null}){
  const detail=useRef<HTMLElement>(null),heading=useRef<HTMLHeadingElement>(null);
  useEffect(()=>{heading.current?.focus({preventScroll:true});},[]);
  useEffect(()=>{
@@ -33,9 +33,9 @@ export function FighterSelection({inspected,selected,choose,training,online,airp
  return <div className="dossier-view">
   <div className="dossier-head"><div><p className="menu-kicker"><i/> CHARAKTERAUSWAHL <b>02 / 02</b></p><h1 ref={heading} tabIndex={-1}>WÄHLE DEINEN <em>FIGHTER.</em></h1></div><p>Tippe auf einen Fighter, um sein Profil und alle drei Specials zu sehen.</p></div>
   <section className="dossier-roster" aria-label="Charakterauswahl">
-   {FIGHTERS.map(c=><button key={c.id} onClick={()=>choose(c.id)} className={c.id===inspected?'is-inspected':''} aria-label={`${c.name} auswählen`} aria-pressed={c.id===inspected} aria-current={c.id===selected?'true':undefined}><small>{String(c.id+1).padStart(2,'0')}</small><Portrait id={c.id}/><strong>{c.name}</strong>{c.id===selected&&<Check className="dossier-check" weight="bold"/>}</button>)}
+   {FIGHTERS.map(c=><button key={c.id} onClick={()=>choose(c.id)} className={c.id===inspected?'is-inspected':''} aria-label={`${c.name} auswählen`} aria-pressed={c.id===inspected} aria-current={c.id===selected?'true':undefined} style={{'--fighter-accent':c.color} as CSSProperties}><small>{String(c.id+1).padStart(2,'0')}</small><Portrait id={c.id}/><strong>{c.name}</strong>{c.id===selected&&<Check className="dossier-check" weight="bold"/>}</button>)}
   </section>
-  {f?<article className="dossier-sheet" data-fighter-theme={f.id===7?'optic':f.id===8?'mila':undefined} ref={detail} aria-labelledby="dossier-name" key={f.id}>
+  {f?<article className="dossier-sheet" data-fighter-theme={f.id===7?'optic':f.id===8?'mila':undefined} style={{'--fighter-accent':f.color} as CSSProperties} ref={detail} aria-labelledby="dossier-name" key={f.id}>
    <div className="dossier-portrait"><span className="dossier-index" aria-hidden="true">{String(f.id+1).padStart(2,'0')}</span><Portrait id={f.id} large equipped={airpodsFighters.includes(f.id)}/><div className="dossier-name"><p>{f.style}</p><h2 id="dossier-name">{f.name}</h2><span>{f.title}</span></div></div>
    <div className="dossier-description">
     <h3>FÄHIGKEITEN <span>03 SPECIALS</span></h3>
@@ -43,8 +43,12 @@ export function FighterSelection({inspected,selected,choose,training,online,airp
      {fighterGuide(f.id).map((ability,i)=><li key={ability.roman}><div className="move-badge"><Lightning weight="fill"/><span>{ability.roman}</span></div><div><h4>{ability.name}</h4><p>{ability.description}</p></div><div className="move-cost"><b>{SKILL_COST[i]} PP</b><kbd>{ability.key}</kbd></div></li>)}
     </ol>
     <div className="fighter-equipment">
-     <div><Headphones weight="duotone"/><span><b>Hüte</b><small>{airpodsFighters.includes(f.id)?'AirPods Pro ausgerüstet':airpodsOwned?'AirPods Pro verfügbar':'AirPods Pro · im Shop'}</small></span></div>
+     <div><Headphones weight={airpodsFighters.includes(f.id)?"fill":"duotone"}/><span><b>Hüte</b><small>{airpodsFighters.includes(f.id)?'AirPods Pro ausgerüstet':airpodsOwned?'AirPods Pro verfügbar':'AirPods Pro · im Shop'}</small></span></div>
      {airpodsOwned?<button type="button" aria-pressed={airpodsFighters.includes(f.id)} disabled={gearBusy} onClick={()=>onEquip?.(f.id,!airpodsFighters.includes(f.id))}>{airpodsFighters.includes(f.id)?'Ablegen':'Anlegen'}</button>:<button type="button" onClick={onShop}>Zum Shop</button>}
+    </div>
+    <div className="fighter-equipment fighter-hand">
+     <div><GameController weight={bottleFighters.includes(f.id)?"fill":"duotone"}/><span><b>Hand</b><small>{bottleFighters.includes(f.id)?'Bierflasche ausgerüstet':bottleOwned?'Kaputte Bierflasche verfügbar':'Kaputte Bierflasche · im Shop'}</small></span></div>
+     {bottleOwned?<button type="button" aria-label={bottleFighters.includes(f.id)?'Bierflasche ablegen':'Bierflasche anlegen'} aria-pressed={bottleFighters.includes(f.id)} disabled={gearBusy} onClick={()=>onBottleEquip?.(f.id,!bottleFighters.includes(f.id))}>{bottleFighters.includes(f.id)?'Ablegen':'Anlegen'}</button>:<button type="button" aria-label="Bierflasche im Shop ansehen" onClick={onShop}>Zum Shop</button>}
     </div>
     {gearMessage&&<p className="fighter-gear-message" role="status">{gearMessage}</p>}
     <div className="dossier-actions"><button className="dossier-fight" onClick={training}>Mit {f.name} trainieren <ArrowRight/></button><button className="dossier-duel" onClick={online}>Mit Freund spielen <Users/></button></div>
