@@ -17,7 +17,7 @@ export function unlockSound(){
   if(ctx.state!=='running')void ctx.resume().catch(()=>{});
   if(!loading&&!bank){
    loading=true;
-   fetch('/audio/arena-fx-v2.mp3').then(r=>r.arrayBuffer()).then(b=>ctx!.decodeAudioData(b))
+   fetch('/audio/arena-fx-duo.mp3').then(r=>r.arrayBuffer()).then(b=>ctx!.decodeAudioData(b))
     .then(b=>{bank=b;}).catch(()=>{}).finally(()=>{loading=false;});
   }
  }catch{/* Gameplay remains available without Web Audio. */}
@@ -41,7 +41,7 @@ export function play(key:string,level:number,rate=1,x=640,to=x){
 }
 
 // Track animation starts separately from contacts so misses still have a swing.
-const pitch=[1.11,1.04,.83,.94,1.19,1.1,1.06,.87,1.26,.98,.91,.78];
+const pitch=[1.11,1.04,.83,.94,1.19,1.1,1.06,.87,1.26,.98,.91,.78,.9,1.02];
 export function battleSound(emit=play){
  let phase='',lastTick=-1,quiet=false;
  const last=[0,1].map(()=>({action:'',age:0,y:0,foot:0}));

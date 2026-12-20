@@ -19,10 +19,12 @@ import {FLOOR,WIDTH,MAUSIG,STRIKE_TIMING,type Player,type SkillEffect,type World
 
 type Frame={x:number;y:number;w:number;h:number;anchor:number;baseline:number};
 type Sheet={src:string;width:number;height:number;cols:number;rows:number;frames:Frame[];heightRef:number};
+import duo from './duo.json';
+import {duoPose,glow,rush} from './duo-art';
 import crew from "./crew.json";
 import {thorsten} from './thorsten';
 import {crewEffect} from "./crew-effect";
-const atlas={...crew,...atlasData,...haraldAtlas,...milaAtlas,...milaPunchAtlas,...milaKickAtlas} as Record<string,Sheet>;
+const atlas={...duo,...crew,...atlasData,...haraldAtlas,...milaAtlas,...milaPunchAtlas,...milaKickAtlas} as Record<string,Sheet>;
 // Guard boots occupy the first 25 rows of the next grid cell.
 for(const f of atlas.poses.frames.slice(7,14)){f.h=263;f.baseline=262;}
 const poseScale=[
@@ -31,7 +33,7 @@ const poseScale=[
  [.84,.94,.91,.96],[.77,.91,.83,.88],[.79,.92,.86,.90],
  [.79,.92,.86,.91],[.95,.95,1.21,.96],[1,1,1,1]
 ];
-const names=['dennis','robin','florian','backennecker','laura','karin','bettina','harald','mila','crew9','crew10','crew11'];
+const names=['dennis','robin','florian','backennecker','laura','karin','bettina','harald','mila','crew9','crew10','crew11','crew12','crew13'];
 const images=new Map<string,HTMLImageElement>();
 function load(src:string){let image=images.get(src);if(!image){image=new Image();image.decoding='async';image.src=src;images.set(src,image);}return image;}
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
@@ -75,6 +77,7 @@ export class BattleRenderer{
   const extra=new Set(['poses','specials','vfx',...characters.flatMap(id=>extrasByFighter[id]??[])]);
   for(const name of extra)if(atlas[name])void decode(atlas[name].src);
   preloadArt(characters);
+  if(characters.some(id=>id>=12))void decode('/animation/rush.webp');
   if(characters.includes(8))void decode('/animation/mila-tuck.webp');
   if(characters.includes(0))void decode(SIGMA_SPRITE);
   this.stage=document.createElement('canvas');
@@ -122,7 +125,7 @@ export class BattleRenderer{
    if((k==='kick'||k==='spinKick'||k==='airKick')&&t>=.13&&t<.41)index=2;
    if(k==='special3'&&p.character===11)index=Math.floor(t*9)%2;
    else if((k==='special'&&p.character===9||k==='special2'&&p.character>=10||k==='special3'&&p.character===10)&&t>.19&&t<.6)index=1;
-   return {sheet:p.character===2?'crew2':names[p.character],index};
+   return {sheet:p.character===2?'crew2':names[p.character],index:p.character>=12?duoPose(p,index):index};
   }
   if(p.character===1&&p.action==='special3')return {sheet:'robin',index:0};
   const loop=Math.floor(age*styles[p.character][0])%6;
@@ -287,6 +290,12 @@ export class BattleRenderer{
     if(!this.reduced)c.scale(1+.033*brace,1-.085*brace);
    }else c.rotate(-.055*Math.sin(t*Math.PI));
   }
+  if(p.character===12&&p.buff>0)glow(c,true,this.clock);
+  if(p.character===13&&p.action==='special')glow(c,false,p.actionTime);
+  if(p.character===12&&p.action==='special2'&&p.actionTime>.18){
+   const u=Math.sin(p.actionTime*24);
+   c.translate(8*u-10,-9+4*u);c.rotate(.16);
+  }
   const frame=this.frameFor(p,a.age,a.stride);
   if((p.character>=9||(p.character===2&&p.buff>0))&&p.action==='walk'&&!this.reduced)c.translate(0,-8*Math.abs(Math.sin(a.stride/37)));
   const mouse=p.character===8&&p.action==='special'&&p.actionTime>=MAUSIG.takeoff&&p.actionTime<MAUSIG.revert;
@@ -379,6 +388,17 @@ export class BattleRenderer{
   if(e.kind==='spew'||e.kind==='finger'){
    const dir=e.targetX>=e.sourceX?1:-1;
    return thorsten(c,e.kind==='finger',e.duration-e.t,e.sourceX,FLOOR-owner.y,dir,Math.abs(e.targetX-e.sourceX),e.hit?owner.y-target.y:0);
+  }
+  if(e.kind==='bettina'||e.kind==='kids')return rush(c,load('/animation/rush.webp'),e.kind,progress,e.sourceX,FLOOR,e.targetX,direction);
+  if(e.kind==='inject'&&e.locked){
+   c.save();c.globalAlpha=1-progress;c.fillStyle='#beff48';
+   for(let j=0;j<12;j++){c.beginPath();c.arc(tx+Math.sin(j*3.1+progress*4)*63,FLOOR-184-progress*130+j*6,3+j%4,0,Math.PI*2);c.fill();}
+   c.restore();return;
+  }
+  if(e.kind==='sniff'&&e.locked){
+   c.save();c.translate(sx+direction*35,FLOOR-192);c.scale(direction,1);c.lineWidth=3;c.strokeStyle='#f7ffbe';
+   for(let i=0;i<3;i++){const u=(progress*3+i/3)%1;c.globalAlpha=Math.sin(u*Math.PI);c.beginPath();c.moveTo(112-u*45,i*11);c.quadraticCurveTo(102-u*45,i*12-12,96-u*45,i*11-6);c.stroke();}
+   c.restore();return;
   }
   if(owner.character>=9)return crewEffect(c,e.kind,progress,e.kind==='eat'||e.kind==='drink'?sx:e.sourceX,FLOOR-owner.y,e.targetX,direction,!!e.locked);
   if(!this.reduced)choreography(c,e.kind,progress,sx,FLOOR-owner.y,e.hit===false?e.targetX:tx,FLOOR-(e.hit===false?owner.y:target.y),direction,this.quality>.75,()=>this.sprite(target.character,names[target.character],0,113));
@@ -506,7 +526,8 @@ export class BattleRenderer{
     const k=third?THIRD[p.character].kind:p.action==='special'?f.skill1:f.skill2;
     const t=p.actionTime/(third?THIRD[p.character].active:.3)-1;
     const q=world.players[1-i],dx=(q.x-p.x)*p.facing;
-    if(t<0&&k!=='finger'&&k!=='spew')crewEffect(c,k,t,p.x,FLOOR-p.y,dx>0&&dx<=620&&Math.abs(q.y-p.y)<(k==='chair'?80:140)?q.x:p.x+p.facing*620,p.facing,false);
+    if(t<0&&(k==='bettina'||k==='kids'))rush(c,load('/animation/rush.webp'),k,t,p.x,FLOOR,dx>0&&dx<=620&&Math.abs(q.y-p.y)<78?q.x:p.x+p.facing*620,p.facing);
+    else if(t<0&&k!=='finger'&&k!=='spew')crewEffect(c,k,t,p.x,FLOOR-p.y,dx>0&&dx<=620&&Math.abs(q.y-p.y)<(k==='chair'?80:140)?q.x:p.x+p.facing*620,p.facing,false);
    }
    if(p.character!==10||p.hit||(p.action!=='special'&&p.action!=='special3'))return;
    const q=world.players[1-i],throwing=p.action==='special3',reach=throwing?620:355;

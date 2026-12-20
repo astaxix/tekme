@@ -11,5 +11,7 @@ export const THIRD = [
 {"kind": "joke", "name": "SCHLECHTER WITZ", "description": "Friert den Gegner für 2 Sekunden ein.", "active": 0.42, "duration": 0.98},
 {"kind": "finger", "name": "FINGERWURF", "description": "Zieht seinen Finger ab und wirft ihn für 22 Schaden auf den Gegner.", "active": 0.42, "duration": 0.98},
 {"kind": "fury", "name": "AUSRASTEN", "description": "Schlägt um sich und schleudert den Gegner zurück.", "active": 0.42, "duration": 0.98},
+ {kind:'fame',name:'FAME',description:'Strahlt in Gold, wächst und verursacht 6 Sekunden lang 40 % mehr Schaden.',active:.43,duration:1},
+ {kind:'bettina',name:'BETTINA RUFEN',description:'Bettina stürmt mit ihrer Spritze heran und rennt den Gegner um.',active:.52,duration:1.04},
 ] as const;
 export type ThirdKind=typeof THIRD[number]['kind'];

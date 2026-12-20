@@ -2,6 +2,8 @@ import {FIGHTERS} from './fighters';
 import {THIRD} from './special-three';
 
 const originals = {
+ kids:'Drei Kinder stürmen heran und werfen den Gegner um.',sniff:'Dreht den Gegner im Nahkampf um und hält ihn beim Schnüffeln kurz fest.',
+ busy:'2,4 Sekunden unverwundbar am Telefon. Die Aura schadet Gegnern in der Nähe.',inject:'Ein Stich im Nahkampf vergiftet den Gegner für 4 Sekunden.',
  drink:'6 Sekunden größer und 40 % stärker.',jesus:'Jesus stürmt vor und stößt den Gegner zurück.',
  spew:'Speit einen braunen Schwall nach vorn und vergiftet den Gegner für 4 Sekunden.',chair:'Ein Rentner im Rollstuhl rammt den Gegner.',
  doner:'Ein fliegender Döner trifft auf Distanz.',eat:'6 Sekunden größer und 40 % stärker.',
