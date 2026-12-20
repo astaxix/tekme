@@ -12,7 +12,23 @@ test('Dennis: Influencer knocks back and breath poisons over time',()=>{const a=
 test('Robin: perfume hazes and hacking immobilizes with damage',()=>{const a=cast(1);assert.ok(a.players[1].haze>0);const b=cast(1,true),x=b.players[1].x;b.players[1].input.right=true;advance(b,.5);assert.equal(b.players[1].x,x);assert.ok(b.players[1].hacked>0);assert.ok(b.players[1].hp<88);});
 test('Florian: Maniac damages; Berauscht adds temporary health and strength',()=>{assert.ok(cast(2).players[1].hp<80);const w=cast(2,true);assert.ok(w.players[0].buff>0);assert.equal(w.players[0].tempHp,25);advance(w,7);assert.equal(w.players[0].buff,0);assert.equal(w.players[0].tempHp,0);});
 test('Backennecker: Coaching freezes; Flexen gives a temporary buff',()=>{assert.ok(cast(3).players[1].stun>0);const w=cast(3,true);assert.ok(w.players[0].buff>7);assert.equal(w.players[0].tempHp,25);});
-test('Laura: Emo Power is a three hit slash; Anfurzen poisons',()=>{const w=cast(4);assert.ok(w.players[1].hp<=73);assert.equal(w.players[0].combo,3);assert.ok(cast(4,true).players[1].poison>0);});
+test('Laura: Emo Power stays a three-hit combo; Fake Nails scratches without poison',()=>{
+ const emo=cast(4);assert.ok(emo.players[1].hp<=73);assert.equal(emo.players[0].combo,3);
+ const nails=cast(4,true);assert.equal(nails.players[1].hp,78);assert.equal(nails.players[0].energy,50);
+ assert.equal(nails.players[1].poison,0);assert.equal(nails.players[1].haze,0);
+ assert.equal(nails.players[0].combo,2);assert.equal(nails.skills[0].kind,'fakeNails');
+});
+test('Fake Nails can be blocked and whiffs outside its short range',()=>{
+ for(const blocked of [true,false]){
+  const w=fight(4);w.players[0].energy=100;
+  if(blocked)w.players[1].input.block=true;
+  else w.players[1].x=1100;
+  step(w,1/60);
+  w.players[0].input.special2=true;advance(w,.44);
+  assert.equal(w.players[1].hp,blocked?95:100);
+  assert.equal(w.players[0].combo,0);
+ }
+});
 test('specials respect range and blocking',()=>{const w=fight(0);w.players[0].energy=100;w.players[1].x=1100;w.players[0].input.special2=true;advance(w,.4);assert.equal(w.players[1].poison,0);assert.equal(w.players[1].hp,100);});
 test('three KO wins finish a match; the round has no time limit',()=>{const w=fight();w.players[0].wins=2;w.players[1].hp=1;w.players[0].input.punch=true;advance(w,.3);assert.equal(w.phase,'over');assert.equal(w.players[0].wins,3);const unlimited=fight();advance(unlimited,70);assert.equal(unlimited.phase,'fight');assert.ok(unlimited.time>=70);assert.equal(unlimited.players[0].wins,0);unlimited.players[1].hp=0;step(unlimited,1/60);assert.equal(unlimited.phase,'roundover');advance(unlimited,3.2);assert.equal(unlimited.round,2);assert.equal(unlimited.players[0].hp,100);assert.equal(unlimited.players[1].poison,0);});
 test('inputs accept only boolean controls',()=>{assert.deepEqual(sanitizeInput({punch:'true',kick:true,x:100}),{...blankInput(),kick:true});});

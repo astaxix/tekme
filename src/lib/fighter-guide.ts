@@ -11,7 +11,7 @@ const originals = {
  coaching:'Eine saubere Ansage verursacht Schaden und betäubt den Gegner für 1,8 Sekunden.',
  flex:'Beim Flexen wird Backennecker für 8 Sekunden größer und stärker, mit bis zu 25 Extra-Lebenspunkten.',
  slash:'Laura setzt aus der Nähe eine schnelle Dreierkombo an.',
- fart:'Eine Wolke vergiftet den Gegner für 4 Sekunden und verlangsamt ihn kurz.',
+ fakeNails:'Zwei schnelle Kratzer aus kurzer Distanz. Ein Block fängt den Großteil des Schadens ab.',
  michael:'Michael rennt quer durch die Arena, trifft den Gegner und stößt ihn zurück.',
  lovers:'Michael, Florian und der Typ in Arbeitshose stürmen gemeinsam auf den Gegner zu und stoßen ihn zurück.',
  pills:'Die Tabletten verursachen nach dem Treffer 4 Sekunden Giftschaden.',

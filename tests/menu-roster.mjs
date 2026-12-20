@@ -1,7 +1,7 @@
 import {chromium,expect} from '@playwright/test';
 const base=process.env.TEST_URL||'http://localhost:4557';
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||chromium.executablePath(),headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
-const names=['DENO','ROBIN','FLORIAN','BACKENNECKER','LAURA','KARIN','BETTINA','HARALD'];
+const names=['DENO','ROBIN','FLORIAN','BACKENNECKER','LAURA','KARIN','BETTINA','HARALDO'];
 const third=['SIGMA','EINEN RAUCHEN','AFFEN RUFEN','KÖNIGLICH','TYSON RUFEN','KAFFEE TRINKEN','REICHTUM','SNIPER'];
 try{
  for(const [width,height,isMobile] of [[320,568,true],[390,844,true],[667,320,true],[844,390,true],[1440,900,false]]){
@@ -61,6 +61,11 @@ try{
    await expect(img).toHaveAttribute('data-menu-fighter',String(id));portraits.push((await img.boundingBox()).height);
    await expect(page.locator('.dossier-moves li')).toHaveCount(3);
    await expect(page.locator('.dossier-moves li').nth(2)).toContainText(third[id]);
+   if(id===4){
+    await expect(page.locator('.dossier-moves li').nth(0)).toContainText('EMO POWER');
+    await expect(page.locator('.dossier-moves li').nth(1)).toContainText('FAKE NAILS');
+    await expect(page.locator('.dossier-moves li').nth(1)).toContainText('50 PP');
+   }
    expect(await page.locator('.dossier-moves p').evaluateAll(ps=>ps.every(p=>p.textContent.length>=24))).toBe(true);
    await expect(page.locator('.dossier-moves li').last()).toContainText('50 PP');
    if(id===1&&[390,844,1440].includes(width))await page.screenshot({path:`/tmp/tekme-lobby-profile-${width}.png`,fullPage:true});

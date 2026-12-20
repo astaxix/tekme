@@ -54,17 +54,27 @@ function skill(w:World,slot:number,second:boolean){
   w.effects.push({id:w.tick*2+slot,kind,x:q.x-p.facing*38,y:FLOOR-22-q.y,t:.22,block:blocked});
   return;
  }
- const ranges:Record<string,number>={influencer:1100,breath:310,perfume:340,hack:700,maniac:530,coaching:700,slash:260,fart:310,michael:1100,lovers:1100,pills:550,scalpel:260};
+ if(kind==='fakeNails'){
+  const forwards=(q.x-p.x)*p.facing;
+  const hit=forwards>0&&forwards<=225&&Math.abs(q.y-p.y)<=85&&q.action!=='ko';
+  const blocked=hit&&q.action==='block',cue=w.tick*2+slot;
+  w.skills.push({kind,owner:slot,target:1-slot,sourceX:p.x,targetX:hit?q.x:p.x+p.facing*160,t:.62,duration:.62,hit,cue});
+  if(!hit)return;
+  hurt(q,(blocked?5:22)*(p.buff>0?1.35:1));
+  if(!blocked){q.action='hit';q.actionTime=0;p.combo+=2;p.lastHit=0;}
+  w.effects.push({id:cue,kind,x:q.x,y:FLOOR-150-q.y,t:.22,block:blocked});
+  return;
+ }
+ const ranges:Record<string,number>={influencer:1100,breath:310,perfume:340,hack:700,maniac:530,coaching:700,slash:260,michael:1100,lovers:1100,pills:550,scalpel:260};
  const reach=ranges[kind]??0;
  w.skills.push({kind,owner:slot,target:1-slot,sourceX:p.x,targetX:q.x,t:['influencer','michael','lovers'].includes(kind)?1.5:kind==='rage'||kind==='flex'?1.3:1.1,duration:['influencer','michael','lovers'].includes(kind)?1.5:kind==='rage'||kind==='flex'?1.3:1.1});
  if(kind==='rage'||kind==='flex'){delete p.lookBuff;p.buff=kind==='rage'?6:8;p.tempHp=Math.min(30,p.tempHp+25);return;}
  if(Math.abs(p.x-q.x)>reach||Math.abs(p.y-q.y)>120)return;
  const blocked=q.action==='block',mul=blocked?.28:1;
- const damages:Record<string,number>={influencer:24,breath:7,perfume:13,hack:12,maniac:22,coaching:16,slash:27,fart:5,michael:25,lovers:32,pills:8,scalpel:30};
+ const damages:Record<string,number>={influencer:24,breath:7,perfume:13,hack:12,maniac:22,coaching:16,slash:27,michael:25,lovers:32,pills:8,scalpel:30};
  hurt(q,(damages[kind]??10)*mul*(p.buff>0?1.35:1));
  if(!blocked){
-  if(kind==='breath'||kind==='fart'||kind==='pills')q.poison=4;
-  if(kind==='fart')q.haze=2.5;
+  if(kind==='breath'||kind==='pills')q.poison=4;
   if(kind==='perfume'){q.haze=3;q.stun=.45;}
   if(kind==='hack'){q.stun=1.8;q.hacked=3;}
   if(kind==='coaching')q.stun=1.8;

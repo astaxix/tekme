@@ -250,7 +250,7 @@ export class BattleRenderer{
   if(['influencer','michael','lovers'].includes(e.kind)){
    if(e.kind==='influencer'){if(progress<.15){this.vfx(0,progress/.15,tx,FLOOR-250,170,.95);c.save();c.strokeStyle=`rgba(242,231,211,${1-progress/.15})`;c.lineWidth=1.5;c.strokeRect(tx-62,FLOOR-295,124,165);c.restore();}}
    this.crew(e.kind,sx,e.targetX,direction,.3+e.duration-e.t);
-  }else if(['breath','perfume','fart'].includes(e.kind)){
+  }else if(['breath','perfume'].includes(e.kind)){
    const row=e.kind==='perfume'?2:3,travel=ease(progress),x=sx+(tx-sx)*travel;
    this.vfx(row,progress,x,FLOOR-175,420,Math.min(1,fade*1.5),direction<0?Math.PI:0);
    
@@ -265,6 +265,24 @@ export class BattleRenderer{
    this.vfx(0,progress,sx,FLOOR-135,390,.55,-Math.PI*.5);
   }else if(e.kind==='pills'){
    const x=sx+(tx-sx)*ease(progress),y=FLOOR-205-Math.sin(progress*Math.PI)*45;c.save();c.translate(x,y);c.rotate(progress*4);c.fillStyle='#f5e1cd';c.beginPath();c.roundRect(-15,-6,30,12,6);c.fill();c.beginPath();c.rect(0,-6,15,12);c.clip();c.fillStyle='#cf6c68';c.fillRect(0,-7,15,14);c.restore();if(progress>.3)this.vfx(3,(progress-.3)/.7,tx,FLOOR-150,280,.45);
+  }else if(e.kind==='fakeNails'){
+   const x=e.hit?tx-direction*20:e.targetX,y=FLOOR-152-(e.hit?target.y:owner.y);
+   for(let j=0;j<2;j++){
+    const u=clamp((progress-j*.24)*1.64,0,1);
+    if(u<=0||u>=1)continue;
+    const glow=Math.sin(u*Math.PI)*(e.hit?1:.66);
+    c.save();c.translate(x,y+j*23);c.scale(direction,1);c.rotate(j?-.15:.12);
+    if(!this.reduced){c.shadowColor='#ff60bf';c.shadowBlur=12;}
+    c.lineCap='round';
+    for(let k=0;k<3;k++){
+     const d=(k-1)*11;
+     c.beginPath();c.moveTo(-66,-41+d);
+     c.quadraticCurveTo(-3,-48+d,53,28+d);
+     c.globalAlpha=glow*.84;c.strokeStyle='#ed549f';c.lineWidth=7-u*3;c.stroke();
+     c.globalAlpha=glow*.83;c.strokeStyle='#fff0fb';c.lineWidth=2;c.stroke();
+    }
+    c.restore();
+   }
   }else if(e.kind==='slash'||e.kind==='scalpel'){
    for(let j=0;j<3;j++){const t=clamp(progress*1.5-j*.13,0,1);if(t>0&&t<1)this.vfx(1,t,tx+(j-1)*17,FLOOR-170,330,.85,-.35+j*.25);}
 
