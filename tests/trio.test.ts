@@ -29,11 +29,3 @@ test('Wolf locks syrup to the victim, grows or knocks down',()=>{
  assert.ok(cast(19,'special2',1).p.buff>4);
  assert.equal(cast(19,'special3',1.2).q.action,'knockdown');
 });
-test('Moonwalk slides back, vocals restrain and poison, nose hits after flight',()=>{
- const moon=cast(22,'special',.9);
- assert.ok(moon.p.x<390&&moon.q.hp<100&&moon.q.holdUntil>moon.w.time);
- const song=cast(22,'special2',1);
- assert.ok(song.q.poison>3&&song.q.holdUntil>song.w.time);
- assert.equal(cast(22,'special3',.5).q.hp,100);
- assert.equal(cast(22,'special3',.8).q.hp,74);
-});

@@ -30,14 +30,14 @@ export const SKILL_COST=[50,50,50] as const;
 // World-space distance from the fighter's planted anchor through the visible
 // contact pose, plus a small allowance for the opposing torso.
 export const CONTACT_REACH={
- punch:[151,177,154,158,165,155,148,158,156,152,152,154,166,172,174,191,168,196,180,205,202,199,210],
- kick:[168,183,181,173,169,170,174,181,173,180,180,180,203,201,211,216,183,219,197,217,221,219,218],
+ punch:[151,177,154,158,165,155,148,158,156,152,152,154,166,172,174,191,168,196,180,205,202,199],
+ kick:[168,183,181,173,169,170,174,181,173,180,180,180,203,201,211,216,183,219,197,217,221,219],
 } as const;
 const STAGE_MIN=110,STAGE_MAX=1170,BODY_DISTANCE=100;
 export const HURTBOX_EDGE=22;
 function blockedEdge(q:Player){
  if(q.action==='block')return HURTBOX_EDGE+9;
- return HURTBOX_EDGE+[0,3,4,2,0,0,0,0,-3,0,0,3,1,2,1,1,-1,5,0,1,3,2,1][q.character];
+ return HURTBOX_EDGE+[0,3,4,2,0,0,0,0,-3,0,0,3,1,2,1,1,-1,5,0,1,3,2][q.character];
 }
 function moveTowards(current:number,target:number,amount:number){
  return Math.abs(target-current)<=amount?target:current+Math.sign(target-current)*amount;
@@ -47,22 +47,6 @@ export const onCall=(p:Player)=>p.character===13&&p.action==='special'&&p.action
 export function hurt(p:Player,amount:number){if(onCall(p))return;const absorbed=Math.min(p.tempHp,amount);p.tempHp-=absorbed;p.hp=Math.max(0,p.hp-Math.max(0,amount-absorbed));}
 function newSkill(w:World,slot:number,kind:string){
  const p=w.players[slot],q=w.players[1-slot],dx=(q.x-p.x)*p.facing;
- if(kind==='moonwalk'||kind==='vocal'||kind==='nose'){
-  const nose=kind==='nose',song=kind==='vocal',range=nose?920:550;
-  const duration=nose?.42:song?1.5:1;
-  const hit=dx>0&&dx<=range&&Math.abs(q.y-p.y)<165,block=q.action==='block',cue=w.tick*2+slot;
-  w.skills.push({kind,owner:slot,target:1-slot,sourceX:p.x,targetX:hit?q.x:p.x+p.facing*range,hit,locked:hit&&!block,cue,t:duration,duration});
-  if(!hit)return;
-  const damage=block?2:nose?26:song?4:16;
-  hurt(q,damage);
-  w.effects.push({id:cue,kind,x:q.x,y:FLOOR-q.y-250,t:.22,block,damage});
-  if(block)return;
-  q.action='hit';q.actionTime=q.vx=q.vy=0;
-  if(nose)q.stun=.25;
-  else q.holdUntil=w.time+duration;
-  if(song)q.poison=4;
-  return;
- }
  if(kind==='wine'||kind==='disciples'||kind==='scripture'){
   const read=kind==='scripture',duration=read?1.6:kind==='wine'?6:3;
   const hit=!read||(dx>0&&dx<=580&&Math.abs(q.y-p.y)<165),locked=read&&hit&&q.action!=='block';
@@ -281,7 +265,7 @@ function skill(w:World,slot:number,second:boolean){
 }
 function thirdSkill(w:World,slot:number){
  const p=w.players[slot],q=w.players[1-slot],{kind}=THIRD[p.character];
- if(kind==='joke'||kind==='finger'||kind==='fury'||kind==='fame'||kind==='bettina'||kind==='grin'||kind==='meditate'||kind==='hair'||kind==='belch'||kind==='cashRain'||kind==='pushLeap'||kind==='jet'||kind==='scripture'||kind==='nose')return newSkill(w,slot,kind);
+ if(kind==='joke'||kind==='finger'||kind==='fury'||kind==='fame'||kind==='bettina'||kind==='grin'||kind==='meditate'||kind==='hair'||kind==='belch'||kind==='cashRain'||kind==='pushLeap'||kind==='jet'||kind==='scripture')return newSkill(w,slot,kind);
  const forwards=(q.x-p.x)*p.facing,difference=Math.abs(q.y-p.y);
  if(kind==='bitchLook'){
   const connected=forwards>0&&forwards<=630&&difference<115&&q.hp>0&&q.action!=='ko';
@@ -379,8 +363,6 @@ export function step(w:World,dt:number){
   if(p.stun>0){p.vx=0;p.stun=Math.max(0,p.stun-dt);p.action='hit';p.actionTime=0;continue;}
   if(p.action==='hit'&&p.actionTime<.26){p.vx=0;continue;}
   if(attack&&p.actionTime<attack.duration){
-   if(p.character===22&&p.action==='special'&&p.actionTime>.3)
-    p.x=Math.max(STAGE_MIN,Math.min(STAGE_MAX,p.x-p.facing*dt*240));
    // Commit to the chosen screen direction until landing. Stop at body contact.
    if(p.rising&&(p.action==='punch'||p.action==='airKick')&&p.y>0){
     const gap=(q.x-p.x)*p.facing;

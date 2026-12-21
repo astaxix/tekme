@@ -64,3 +64,10 @@ test('Thomas heals and Lisbeth hits, poisons only with hair loss',()=>{
   assert.equal(q.poison>0,id===16&&move==='special3');
  }
 });
+test('Bingen can win the vote and ties exclude lower scoring maps',()=>{
+ const poll=ballot(4);
+ poll.votes=['salon','bingen','bathroom','bingen'];
+ assert.equal(winnerOf(poll),'bingen');
+ poll.votes=['bathroom','bingen',null,null];
+ assert.ok(['bathroom','bingen'].includes(winnerOf(poll)));
+});

@@ -45,7 +45,7 @@ test('five acts cover every fighter, with the original nine encounters preserved
   assert.equal(w.players[1].character,STORY[stage][0]);
   assert.ok(FIGHTERS[w.players[1].character]);
   assert.deepEqual(w.players.map(p=>p.energy),openingPower(stage));
-  assert.ok(['salon','bathroom'].includes(storyArena(stage)));
+  assert.ok(['salon','bathroom','bingen'].includes(storyArena(stage)));
   assert.equal(campaignReward(stage).coins,stage%9===8?220:35);
  }
 });

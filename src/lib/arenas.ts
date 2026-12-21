@@ -1,17 +1,22 @@
 export const ARENAS = {
  salon:{name:'Wohnzimmer',detail:'Lampenlicht · Holz & Leder',asset:'/arena-wohnzimmer.webp'},
  bathroom:{name:'Badezimmer',detail:'Mondlicht · Holz & Porzellan',asset:'/arena-badezimmer.webp'},
+ bingen:{name:'Büro Bingen',detail:'Abendlicht · Parkett',asset:'/arena-bingen.webp'},
 } as const;
 export type ArenaId=keyof typeof ARENAS;
 export const DEFAULT_ARENA:ArenaId='salon';
+export function isArena(value:unknown):value is ArenaId{ return typeof value==='string' && Object.hasOwn(ARENAS,value); }
 export function parseArena(value:unknown):ArenaId{
- return value==='bathroom'?'bathroom':DEFAULT_ARENA;
+ return isArena(value)?value:DEFAULT_ARENA;
 }
 export type Ballot={until:number;votes:(ArenaId|null)[]};
 export function ballot(size:number):Ballot{
  return {until:Date.now()+30000,votes:Array(size).fill(null)};
 }
 export function winnerOf({votes}:Ballot):ArenaId{
- const lead=votes.reduce((sum,id)=>sum+(id==='bathroom'?1:id==='salon'?-1:0),0);
- return (lead||Math.random()-.5)>0?'bathroom':'salon';
+ const ids=Object.keys(ARENAS) as ArenaId[];
+ const scores=ids.map(id=>votes.filter(v=>v===id).length);
+ const high=Math.max(...scores);
+ const tied=ids.filter((_,i)=>scores[i]===high);
+ return tied[Math.floor(Math.random()*tied.length)];
 }

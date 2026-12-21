@@ -1,4 +1,4 @@
-import {ballot,winnerOf} from '@/lib/arenas';
+import {ballot,winnerOf,isArena} from '@/lib/arenas';
 import {randomBytes} from 'node:crypto';
 import {sql,hash,initDB,currentUser} from '@/lib/db';
 import {FIGHTERS} from '@/lib/fighters';
@@ -59,7 +59,7 @@ export async function POST(req:Request){
  }else if(voting&&s.poll){
  const poll=s.poll;
  if(Date.now()<poll.until){
-  if(op==='vote'&&poll.until===b.until&&!poll.votes[slot]&&(b.arena==='salon'||b.arena==='bathroom')&&Date.now()<poll.until){poll.votes[slot]=b.arena;if(valid(b.fighter))s.players[slot]!.fighter=b.fighter;}
+  if(op==='vote'&&poll.until===b.until&&!poll.votes[slot]&&isArena(b.arena)&&Date.now()<poll.until){poll.votes[slot]=b.arena;if(valid(b.fighter))s.players[slot]!.fighter=b.fighter;}
   else if(op!=='poll')return fail('Abstimmung bereits geändert.');
  }
  if(Date.now()>=poll.until||poll.votes.every(Boolean)){

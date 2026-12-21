@@ -56,5 +56,5 @@
 .draft .draft-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
 .draft .draft-grid button{height:clamp(39px,10.6dvh,90px)}
 .draft .draft-grid .wildcard i{font-size:7dvh}
-.draft-grid .dossier-sprite:is([data-menu-fighter="17"],[data-menu-fighter="18"],[data-menu-fighter="19"],[data-menu-fighter="20"],[data-menu-fighter="21"],[data-menu-fighter="22"]){background-position:center top!important;aspect-ratio:1/1}
+.draft-grid .dossier-sprite:is([data-menu-fighter="17"],[data-menu-fighter="18"],[data-menu-fighter="19"],[data-menu-fighter="20"],[data-menu-fighter="21"]){background-position:center top!important;aspect-ratio:1/1}
 @media(max-height:380px){.draft .draft-grid button{height:10.3dvh}.draft{gap:4px;margin:4px auto}}

@@ -55,21 +55,15 @@ for name,f in [('strike',214),('heavy',152),('land',116),('step',264)]:
  if name=='heavy':hit(.035,112)
  save(name)
 metal(0,630);hit(.01,360);save('guard')
-for i,f in enumerate([153,132,95,115,252,205,186,101,279,124,111,85,109,138,169,96,217,79,163,131,101,120,171]):
+for i,f in enumerate([153,132,95,115,252,205,186,101,279,124,111,85,109,138,169,96,217,79,163,131,101,120]):
  t=np.arange(int(R*.31))/R
  phase=6.283*f*(t-.95*t*t+.00032*np.sin(t*75))
  v=signal.sawtooth(phase,.17)+.18*rng.normal(size=len(t))
  for h in (660+i%4*65,1150+f*2,2550):
   x[:len(t)]+=signal.lfilter(*signal.iirpeak(h,6,fs=R),v)*np.minimum(1,t*65)*np.exp(-13*t)
  air(0,.19,1040,.24);save('hurt'+str(i))
-for name in ['moonwalk','vocal','nose','wine','disciples','scripture','commandBow','buyout','jet','zerup','moreShake','pushLeap','dragon','gas','belch','cigarette','beerThrow','cashRain','slam','tandem','chorus','meditate','egg','inherit','hair','sing','chick','grin','kids','sniff','fame','busy','inject','bettina','influencer','breath','sigma','perfume','hack','smoke','maniac','rage','monkey','coaching','flex','royal','slash','fakeNails','tyson','michael','lovers','coffee','pills','scalpel','money','spy','footlick','sniper','mausig','fiveMinutes','bitchLook','doner','eat','joke','spew','chair','finger','drink','jesus','fury','intro','fight','roundover','over','select']:
- if name=='moonwalk':
-  for j in range(4):air(.18*j,.12,1800);sound(.18*j,.17,160,103,.45)
- elif name=='vocal':
-  for j,f in enumerate([392,494,587,784]):sound(.17*j,.35,f,f*1.03,.4)
- elif name=='nose':
-  air(.15,.55,1150);sound(.3,.4,740,198,.34);hit(.7,188)
- elif name=='wine':
+for name in ['wine','disciples','scripture','commandBow','buyout','jet','zerup','moreShake','pushLeap','dragon','gas','belch','cigarette','beerThrow','cashRain','slam','tandem','chorus','meditate','egg','inherit','hair','sing','chick','grin','kids','sniff','fame','busy','inject','bettina','influencer','breath','sigma','perfume','hack','smoke','maniac','rage','monkey','coaching','flex','royal','slash','fakeNails','tyson','michael','lovers','coffee','pills','scalpel','money','spy','footlick','sniper','mausig','fiveMinutes','bitchLook','doner','eat','joke','spew','chair','finger','drink','jesus','fury','intro','fight','roundover','over','select']:
+ if name=='wine':
   for j in range(5):metal(.1*j,520*1.25**j)
  elif name=='disciples':
   for j in range(3):air(.29*j,.24,900);hit(.29*j+.15,115)
@@ -209,5 +203,5 @@ for name in ['moonwalk','vocal','nose','wine','disciples','scripture','commandBo
  elif name=='sniper':
   metal(0,1240);hit(.18,109);air(.18,.072,3840,2);air(.19,.85,720,1.3)
  save(name)
-subprocess.run(['ffmpeg','-loglevel','error','-y','-f','f32le','-ar',str(R),'-ac','1','-i','-','-b:a','112k','public/audio/arena-fx-24.mp3'],input=np.concatenate(bank).astype('f').tobytes(),check=True)
+subprocess.run(['ffmpeg','-loglevel','error','-y','-f','f32le','-ar',str(R),'-ac','1','-i','-','-b:a','112k','public/audio/arena-fx-trio.mp3'],input=np.concatenate(bank).astype('f').tobytes(),check=True)
 json.dump(index,open('src/lib/foley.json','w'),indent=1)
