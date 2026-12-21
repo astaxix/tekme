@@ -16,7 +16,7 @@ test('training AI waits at each round start, then approaches a stationary player
 
 test('training AI notices committed strikes, with reaction time and no input reading',()=>{
  const w=fight(),rival=createTrainingOpponent(()=>.2),self=w.players[1],other=w.players[0];
- self.x=570;rival.input(w);
+ self.x=other.x+150;rival.input(w);
  // The CPU cannot react to a button or the first 30 ms of the pose.
  other.input.punch=true;other.action='punch';other.actionTime=.03;w.time=.04;
  assert.equal(rival.input(w).block,false);
@@ -26,7 +26,7 @@ test('training AI notices committed strikes, with reaction time and no input rea
 
 test('training AI can punish recovery and use a low attack against crouching',()=>{
  const w=fight(),rival=createTrainingOpponent(()=>.8),self=w.players[1],other=w.players[0];
- self.x=558;rival.input(w);w.time=.5;rival.input(w);
+ self.x=other.x+138;rival.input(w);w.time=.5;rival.input(w);
  other.action='kick';other.actionTime=.4;w.time=1;
  assert.ok(rival.input(w).punch);
  other.action='crouch';self.cooldown=0;w.time=1.5;
@@ -46,7 +46,7 @@ test('sparring stays active and varies attacks for all playable opponents',()=>{
 
 test('MontanaBlack AI can damage Die Gierige without starting energy',()=>{
  const w=fight(25,22);
- simulate(w,createTrainingOpponent(()=>.6),240);
+ simulate(w,createTrainingOpponent(()=>.6),420);
  assert.ok(w.players[0].hp<100);
 });
 

@@ -25,5 +25,6 @@ export const FIGHTERS = [
  {id:23,name:'CREEPY SPONGEBOB',title:'Tiefsee',style:'Netzjäger',color:'#ffe058',power:7,speed:9,defense:7,desc:'Jagt Gegner mit dem Netz und wächst durch Aufsaugen.',special:'UMARMEN',special2:'QUALLEN FISCHEN',skill1:'embrace',skill2:'jelly',range:1,damage:1,speedFactor:1},
  {id:24,name:'CREEPY PATRICK',title:'Kopflos',style:'Wirbel',color:'#ff869e',power:9,speed:6,defense:8,desc:'Wirft seinen Kopf und dreht im Nahkampf durch.',special:'KOPF WERFEN',special2:'AUSRASTER',skill1:'headshot',skill2:'whirl',range:1,damage:1,speedFactor:1},
  {id:25,name:'DIE GIERIGE',title:'Nur Bares ist Wahres',style:'Taschenwurf',color:'#73e5b3',power:8,speed:6,defense:8,desc:'Sie entdeckt jeden Geldschein. Wer ihr zu nahe kommt, bekommt die Einkaufstasche ab.',special:'GELD AUFHEBEN',special2:'TASCHE WERFEN',skill1:'banknote',skill2:'shoppingBag',range:1,damage:1,speedFactor:1},
+ {id:26,name:'JASON',title:'Letzter Anschluss',style:'Gleiswechsel',color:'#49efbc',power:9,speed:8,defense:6,desc:'Mit dem Sixer im Gepäck wechselt Jason blitzschnell die Seite. Ein Schrei genügt und der Zug rollt an.',special:'WASSERFLASCHEN WERFEN',special2:'ZUG RUFEN',skill1:'waterBottles',skill2:'train',range:1,damage:1,speedFactor:1},
 ] as const;
 export type FighterId = typeof FIGHTERS[number]['id'];

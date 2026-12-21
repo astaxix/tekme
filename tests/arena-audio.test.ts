@@ -18,7 +18,7 @@ test('each fighter has three unique special sounds and a hit reaction',()=>{
 test('a swing precedes impact, repeated snapshots do not repeat it, blocks suppress hurt',()=>{
  for(const block of [false,true]){
   const log:string[]=[],sound=battleSound(key=>log.push(key));
-  const w=createWorld(0,4);w.phase='fight';w.players[1].x=545;
+  const w=createWorld(0,4);w.phase='fight';w.players[1].x=w.players[0].x+125;
   w.players[0].input.punch=true;w.players[1].input.block=block;
   for(let i=0;i<17;i++){step(w,1/60);sound(w,false);sound(w,false);}
   assert.deepEqual(log,block?['fight','punch','guard']:['fight','punch','strike','hurt4']);

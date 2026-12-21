@@ -8,9 +8,9 @@ import oli from '../src/lib/oli.json';
 test('watchers smooth consecutive snapshots and skip stale or unrelated frames',()=>{
  const feed=new SpectatorFeed(1);
  const w=createWorld(0,1);w.phase='fight';
- w.tick=10;assert.ok(feed.push(structuredClone(w)));
+ const start=w.players[0].x;w.tick=10;assert.ok(feed.push(structuredClone(w)));
  w.players[0].x+=30;w.tick=13;assert.ok(feed.push(structuredClone(w)));
- assert.equal(feed.sample(1/60)?.players[0].x,430);
+ assert.equal(feed.sample(1/60)?.players[0].x,start+10);
  assert.equal(feed.push({...w,tick:11}),false);
  assert.equal(feed.push({...w,round:2,tick:45}),false);
  w.tick=780;assert.ok(feed.push(structuredClone(w)));

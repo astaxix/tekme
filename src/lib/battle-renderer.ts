@@ -2,6 +2,8 @@ import {enemy} from './engine';
 import {TEAM_WIDTH,TEAM_HEIGHT,BASELINE,teamScene} from './decks';
 import {currentTechnique} from './engine';
 import {turnPose,wind} from './directional';
+import {jasonPose,jasonArt,vanished,jasonImpact} from './jason';
+import jason from './jason.json';
 import shopper from './shopper.json';
 import {shopperPose,shopperArt} from './shopper';
 import extraAtlas from './expansion.json';
@@ -23,7 +25,7 @@ import {drawMilaMouse,milaAura,milaGaze,milaIce} from './mila-art';
 import {FIGHTERS} from './fighters';
 import {THIRD} from './special-three';
 import {aftermath,approach,windup} from './special-three-art';
-import {FLOOR,WIDTH,MAUSIG,STRIKE_TIMING,type Player,type SkillEffect,type World} from './engine';
+import {FLOOR,WIDTH,DUEL_EXTENSION,MAUSIG,STRIKE_TIMING,type Player,type SkillEffect,type World} from './engine';
 
 type Frame={x:number;y:number;w:number;h:number;anchor:number;baseline:number};
 type Sheet={src:string;width:number;height:number;cols:number;rows:number;frames:Frame[];heightRef:number};
@@ -43,7 +45,7 @@ import {duoPose,glow,rush} from './duo-art';
 import crew from "./crew.json";
 import {thorsten} from './thorsten';
 import {crewEffect} from "./crew-effect";
-const atlas={...shopper,...extraAtlas,...savior,...trump,...wolf,...dragon,...tandem,...oli,...duo,...crew,...atlasData,...haraldAtlas,...milaAtlas,...milaPunchAtlas,...milaKickAtlas} as Record<string,Sheet>;
+const atlas={...jason,...shopper,...extraAtlas,...savior,...trump,...wolf,...dragon,...tandem,...oli,...duo,...crew,...atlasData,...haraldAtlas,...milaAtlas,...milaPunchAtlas,...milaKickAtlas} as Record<string,Sheet>;
 // Guard boots occupy the first 25 rows of the next grid cell.
 for(const f of atlas.poses.frames.slice(7,14)){f.h=263;f.baseline=262;}
 const poseScale=[
@@ -52,7 +54,7 @@ const poseScale=[
  [.84,.94,.91,.96],[.77,.91,.83,.88],[.79,.92,.86,.90],
  [.79,.92,.86,.91],[.95,.95,1.21,.96],[1,1,1,1]
 ];
-const names=['dennis','robin','florian','backennecker','laura','karin','bettina','harald','mila','crew9','crew10','crew11','crew12','crew13','crew14','crew15','crew16','crew17','crew18','crew19','crew20','crew21','crew22','crew23','crew24','crew25'];
+const names=['dennis','robin','florian','backennecker','laura','karin','bettina','harald','mila','crew9','crew10','crew11','crew12','crew13','crew14','crew15','crew16','crew17','crew18','crew19','crew20','crew21','crew22','crew23','crew24','crew25','crew26'];
 const images=new Map<string,HTMLImageElement>();
 function load(src:string){let image=images.get(src);if(!image){image=new Image();image.decoding='async';image.src=src;images.set(src,image);}return image;}
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
@@ -93,6 +95,7 @@ export class BattleRenderer{
   this.directSprites=webkit||matchMedia('(pointer:coarse)').matches||matchMedia('(any-pointer:coarse)').matches;
   if(characters.includes(11))void decode("/animation/mike-hair.svg");
   const core=battleImages(characters,arena);
+  if(characters.includes(26))void decode('/animation/train.webp');
   this.ready=Promise.all(core.slice(1).map(decode)).then(()=>{this.stageDirty=true;});
   // Start loading during selection and never wait for optional effects or
   // alternate costumes before starting the countdown.
@@ -149,7 +152,7 @@ export class BattleRenderer{
    if((k==='kick'||k==='spinKick'||k==='airKick')&&t>=.13&&t<.41)index=2;
    if(k==='special3'&&p.character===11)index=Math.floor(t*9)%2;
    else if((k==='special'&&p.character===9||k==='special2'&&p.character>=10||k==='special3'&&p.character===10)&&t>.19&&t<.6)index=1;
-   return {sheet:p.character===2?'crew2':names[p.character],index:p.character===25?shopperPose(p,index):p.character>=12?duoPose(p,index):index};
+   return {sheet:p.character===2?'crew2':names[p.character],index:p.character===26?jasonPose(p,index):p.character===25?shopperPose(p,index):p.character>=12?duoPose(p,index):index};
   }
   if(p.character===1&&p.action==='special3')return {sheet:'robin',index:0};
   const loop=Math.floor(age*styles[p.character][0])%6;
@@ -273,6 +276,7 @@ export class BattleRenderer{
   const c=this.ctx;let a=this.actors[slot];if(!a){a={x:p.x,y:p.y,action:p.action,age:0,buff:0,previousTime:p.actionTime,facing:p.facing,stride:0,dip:0};this.actors[slot]=a;}
   const isNew=a.action!==p.action||p.actionTime<a.previousTime-.02;if(isNew){a.age=0;if(p.action==='jump')this.ground(p.x);}
   const wasAir=a.y>4,oldX=a.x,previousStride=a.stride;a.previousTime=p.actionTime;a.action=p.action;a.age+=dt;a.x+=(p.x-a.x)*(1-Math.exp(-dt*(p.action==='hit'?36:25)));a.y+=(p.y-a.y)*(1-Math.exp(-dt*30));if(wasAir&&p.y===0&&a.y<8)this.ground(a.x);
+  if(p.character===26&&p.action==='special3'){a.x=p.x;a.y=p.y;if(vanished(p))return;}
   if(p.action==='walk'&&p.y===0)a.stride+=(a.x-oldX)*p.facing;
   a.buff+=(Number(p.buff>0)-a.buff)*(1-Math.exp(-dt*7));a.facing=p.facing;
   const grow=(p.character===2&&p.buff>0)||p.character===3||p.character>=9||p.lookBuff?1+a.buff*(p.character>=23?.36:p.lookBuff==='fiveMinutes'?.34:p.lookBuff==='coffee'?.24:.20):1,buzzed=p.character===2&&p.buff>0,buzzWobble=buzzed&&!this.reduced&&['walk','idle','special2'].includes(p.action)?Math.sin(this.clock*9+slot)*.047*a.buff:0;
@@ -314,7 +318,7 @@ export class BattleRenderer{
    c.translate(-55*t,a.y*t/grow-19*bounce);
    const landed=load('/animation/landings.webp');
    if(t===1&&p.character>=17){
-    const center=clamp(a.x-p.facing*110,185,this.cameraX*2-185);
+    const center=clamp(a.x-p.facing*110,185-(this.teamStage?0:DUEL_EXTENSION),this.cameraX*2-185+(this.teamStage?0:DUEL_EXTENSION));
     c.translate((center-a.x)*p.facing/grow+55,0);
     this.sprite(p.character,names[p.character],7,328);c.restore();return;
    }
@@ -322,7 +326,7 @@ export class BattleRenderer{
     const row=Math.floor(p.character/3),col=p.character%3;
     const floor=[230,437,635,839,1031,1242][row];
     const left=[6,422,840][col];
-    const center=clamp(a.x-p.facing*110,185,this.cameraX*2-185);
+    const center=clamp(a.x-p.facing*110,185-(this.teamStage?0:DUEL_EXTENSION),this.cameraX*2-185+(this.teamStage?0:DUEL_EXTENSION));
     c.translate((center-a.x)*p.facing/grow+55,0);
     c.drawImage(landed,left,floor-175,412,175,-204,-150,408,173);
     c.restore();return;
@@ -449,6 +453,10 @@ export class BattleRenderer{
  }
  skill(e:SkillEffect,w:World){
   const c=this.ctx,progress=clamp(1-e.t/e.duration,0,1),owner=w.players[e.owner],target=w.players[e.target],direction=e.targetX>=e.sourceX?1:-1,fade=Math.sin(progress*Math.PI),sx=this.actors[e.owner]?.x??e.sourceX,tx=this.actors[e.target]?.x??e.targetX;
+  if(owner.character===26&&['waterBottles','train','sixer'].includes(e.kind)){
+   if(e.hit&&e.kind!=='train')jasonImpact(c,e.targetX,FLOOR-w.players[e.target].y-(e.kind==='sixer'?275:176),progress);
+   return;
+  }
   if(['banknote','shoppingBag','shame'].includes(e.kind))return;
   if(extras(c,e,w,(id,index,h)=>this.sprite(id,'crew'+id,index,h)))return;
   if(owner.character===21)return saviorArt(c,e,w,sx,tx,(index,size)=>this.sprite(21,'crew21',index,size));
@@ -594,7 +602,7 @@ export class BattleRenderer{
   // A fixed horizontal stage keeps a stationary fighter stationary on screen
   // when the opponent moves. Only confirmed impacts briefly shake the camera.
   const team=world.players.length===4;
-  this.cameraX=team?TEAM_WIDTH/2:640;this.zoom=1.04;
+  this.cameraX=team?TEAM_WIDTH/2:640;this.zoom=WIDTH/(WIDTH+2*DUEL_EXTENSION);
   this.renderStage();
   c.setTransform(this.dpr,0,0,this.dpr,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.imageSmoothingEnabled=true;
   c.drawImage(this.stage,0,0,this.w,this.h);
@@ -609,9 +617,9 @@ export class BattleRenderer{
     c.fillStyle='#3883b744';c.fillRect(0,0,24,45);c.restore();
    }
   }
-  const unit=team?this.h/TEAM_HEIGHT:Math.min(this.h/720*this.zoom,this.w/1340),shake=this.reduced?0:this.shake;this.shake*=Math.exp(-dt*23);
+  const unit=team?this.h/TEAM_HEIGHT:this.zoom*Math.min(this.h/720*1.04,this.w/(WIDTH+60)),shake=this.reduced?0:this.shake;this.shake*=Math.exp(-dt*23);
   c.save();c.translate(this.w/2-(team?this.w*TEAM_WIDTH/5200:this.cameraX*unit)+Math.sin(this.clock*95)*shake*unit,this.h*(team?BASELINE:.805)-FLOOR*unit+Math.cos(this.clock*112)*shake*.25*unit);c.scale(team?this.w/2600:unit,unit);c.imageSmoothingEnabled=false;
-  for(let i=0;i<world.players.length;i++){const p=world.players[i],x=this.actors[i]?.x??p.x;let lift=this.actors[i]?.y??p.y;
+  for(let i=0;i<world.players.length;i++){const p=world.players[i],x=this.actors[i]?.x??p.x;if(vanished(p))continue;let lift=this.actors[i]?.y??p.y;
    c.save();c.translate(0,-(p.base??0));lift-=p.base??0;
    const facing=p.facing, grounded=Math.max(0,1-lift/85);
    c.globalAlpha=Math.max(.29,.64-lift/510);const span=196+lift*.25;
@@ -628,6 +636,10 @@ export class BattleRenderer{
   c.globalAlpha=1;
   world.players.forEach((p,i)=>this.actor(p,i,drawDt));
   world.players.forEach((p,i)=>{
+   if(p.character===26){
+    jasonArt(c,p,world.players[enemy(world,i)],load('/animation/train.webp'));
+    return;
+   }
    if(p.character===25){
     shopperArt(c,p,world.players[enemy(world,i)],h=>this.sprite(25,'crew25',15,h));
     return;

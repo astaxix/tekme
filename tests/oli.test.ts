@@ -7,7 +7,7 @@ function cast(move:'special'|'special2'|'special3'){
  const w=createWorld(14,1);
  w.phase='fight';
  const [p,q]=w.players;
- p.energy=100;
+ q.x=p.x+440;p.energy=100;
  p.input[move]=true;
  step(w,1/60);
  p.input=blankInput();

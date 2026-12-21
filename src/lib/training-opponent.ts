@@ -1,4 +1,4 @@
-import {currentTechnique,techniques,blankInput, CONTACT_REACH, HURTBOX_EDGE, SKILL_COST, STRIKE_TIMING,type Action,type Input,type World} from './engine';
+import {stageStart,stageEnd,currentTechnique,techniques,blankInput, CONTACT_REACH, HURTBOX_EDGE, SKILL_COST, STRIKE_TIMING,type Action,type Input,type World} from './engine';
 import {THIRD} from './special-three';
 
 type Plan='wait'|'advance'|'backstep'|'guard'|'jab'|'kick'|'low'|'jump'|'special1'|'special2'|'special3';
@@ -27,7 +27,7 @@ export function createTrainingOpponent(random:()=>number=Math.random){
    if(w.phase!=='fight')return EMPTY;
    const self=w.players[1],other=w.players[0],now=w.time;
    const profile=styles[self.character]??styles[0],gap=Math.abs(other.x-self.x);
-   const toward=other.x<self.x?-1:1,roomBack=toward<0?1170-self.x:self.x-110;
+   const toward=other.x<self.x?-1:1,roomBack=toward<0?stageEnd(w)-self.x:self.x-stageStart(w);
    const myJab=CONTACT_REACH.punch[self.character]+HURTBOX_EDGE,myKick=CONTACT_REACH.kick[self.character]+HURTBOX_EDGE;
    const safeJab=Math.min(myJab,CONTACT_REACH.punch[other.character]+HURTBOX_EDGE)-22;
    if(round!==w.round){
