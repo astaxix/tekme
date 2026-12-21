@@ -54,6 +54,7 @@ export default function Home(){
  const [showResult,result]=useState(false);
  const [entered,setEntered]=useState(false),[controlScale,setControlScale]=useState(1),[controlOpacity,setControlOpacity]=useState(.68),[fluid,setFluid]=useState(false),[earned,setEarned]=useState<{xp:number;coins:number;level:number}|null>(null);
  const [joined,setJoined]=useState<Session|null>(null);
+ const [both,setBoth]=useState(false);
  const [team,setTeam]=useState(false),[teamFight,setTeamFight]=useState(false);
  useEffect(()=>{if(new URLSearchParams(location.search).has('team'))setTeam(true)},[]);
  const [selected,setSelected]=useState(0),[modal,setModal]=useState<Modal>(null),[muted,setMuted]=useState(false),[profile,setProfile]=useState<Profile|null>(null),[dbReady,setDbReady]=useState(false);
@@ -260,10 +261,10 @@ export default function Home(){
   finally{setDuelBusy(false);void refreshSocial();}
  };
  const teamPopup=invitation&&<aside className="duel-toast" aria-label="Team-Einladung">
-  <div role="status"><span>TEAMKAMPF · 2 GEGEN 2</span><strong>{invitation.username} lädt dich zum Teamkampf ein</strong></div>
+  <div role="status"><span>TEAM-EINLADUNG</span><strong>{invitation.username} lädt dich zum Teamkampf ein</strong></div>
   <div className="duel-toast-actions"><button className="secondary" disabled={busy||duelBusy} onClick={()=>respondTeam(false)}>Ablehnen</button><button className="primary" disabled={busy||duelBusy} onClick={()=>respondTeam(true)}>Beitreten</button></div>
  </aside>;
- if(team&&(entered||profile))return <Team onFight={setTeamFight} key={joined?.code} initial={joined} popup={teamPopup} friends={social?.friends??[]} fighter={selected} name={profile?.username||''} muted={muted} exit={()=>{history.replaceState(null,'','/');setTeam(false);setJoined(null);if(profile)void progressApi<{progress:CampaignProgress}>().then(r=>applyProgress(r.progress)).catch(()=>{});void refreshSocial()}}/>;
+ if(team&&(entered||profile))return <Team both={both} onFight={setTeamFight} key={joined?.code} initial={joined} popup={teamPopup} friends={social?.friends??[]} fighter={selected} name={profile?.username||''} muted={muted} exit={()=>{history.replaceState(null,'','/');setTeam(false);setJoined(null);if(profile)void progressApi<{progress:CampaignProgress}>().then(r=>applyProgress(r.progress)).catch(()=>{});void refreshSocial()}}/>;
  return <main data-ui="mobile-2" className={match?'app in-match':`app tekme-view-${view}`}>
   {!match&&<>
    <div className="home-arena" style={{backgroundImage:`url(${ARENAS[arena].asset})`}}/><div className="home-scrim"/>
@@ -284,7 +285,7 @@ export default function Home(){
      {view==='menu'?<button className="menu-next" onClick={showFighters}>Weiter <ArrowRight/></button>:<button className="menu-next menu-back" onClick={showMenu}><ArrowLeft/> Zurück</button>}
     </div>
    </header>
-   {view==='menu'?<><ArenaMenu xp={profile?.xp??0} coins={profile?.coins??0} shop={()=>showProgress('shop')} account={()=>showAccount(profile?'login':'register')} team={()=>setTeam(true)} online={()=>{setModal('online');setNetworkError('');}} training={startTraining} campaign={()=>showProgress('campaign')}/><div className="arcade-music-dock"><MusicSwitch enabled={music.enabled} onToggle={music.toggle}/></div></>:
+   {view==='menu'?<><ArenaMenu xp={profile?.xp??0} coins={profile?.coins??0} shop={()=>showProgress('shop')} account={()=>showAccount(profile?'login':'register')} team={v=>{setBoth(v);setTeam(true)}} online={()=>{setModal('online');setNetworkError('');}} training={startTraining} campaign={()=>showProgress('campaign')}/><div className="arcade-music-dock"><MusicSwitch enabled={music.enabled} onToggle={music.toggle}/></div></>:
     view==='fighters'?<FighterSelection inspected={inspected} selected={selected} choose={id=>{choose(id);setInspected(id);setProgressError(null);}} training={startTraining} online={()=>{setModal('online');setNetworkError('');}} airpodsOwned={progress?.airpodsOwned} airpodsFighters={progress?.airpodsFighters} gearBusy={progressBusy} gearMessage={progressError} onEquip={(id,flag)=>void shopAction('equip','airpods-pro',id,flag)} bottleOwned={progress?.bottleOwned} bottleFighters={progress?.bottleFighters} onBottleEquip={(id,flag)=>void shopAction('equip','broken-bottle',id,flag)} onShop={()=>showProgress('shop')}/>:
     view==='shop'?<ShopPanel bag={progress?.bag} trade={(action,item)=>void shopAction(action,item)} coins={profile?.coins??null} onLogin={()=>showAccount('login','shop')} owned={progress?.airpodsOwned} busy={progressBusy} feedback={progressError} onBuy={()=>void shopAction('buy')} bottleOwned={progress?.bottleOwned} onBuyBottle={()=>void shopAction('buy','broken-bottle')} onFighters={()=>{setInspected(selected);transition('fighters');setProgressError(null);}}/>:
     view==='training'?<TrainingPanel opponent={opponent} choose={setOpponent} fighter={selected} start={()=>beginSolo(opponent)}><ArenaPicker value={arena} onChange={setArena}/></TrainingPanel>:<><CampaignPanel nextStage={profile?progress?.stage??0:guestStage} signedIn={Boolean(profile)} onStart={()=>void startCampaign()} onSignIn={()=>showAccount('login','campaign')} busy={progressBusy}/>{progressError&&<p className="error-message" role="alert">{progressError}</p>}</>}

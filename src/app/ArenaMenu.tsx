@@ -6,7 +6,7 @@ import {fighterGuide} from '@/lib/fighter-guide';
 import {SKILL_COST} from '@/lib/engine';
 import './arena-menu.css';
 
-export function ArenaMenu({team,online,training,campaign,xp,coins,shop,account}:{xp:number;coins:number;shop:()=>void;account:()=>void;team:()=>void;online:()=>void;training:()=>void;campaign:()=>void}){
+export function ArenaMenu({team,online,training,campaign,xp,coins,shop,account}:{xp:number;coins:number;shop:()=>void;account:()=>void;team:(both:boolean)=>void;online:()=>void;training:()=>void;campaign:()=>void}){
  return <section className="command-menu" aria-labelledby="command-title">
   <div className="command-hero">
    <div><p className="menu-kicker"><i/> TEKME ARCADE <b>01 / 02</b></p><h1 id="command-title">BEREIT FÜRS<br/><em>DUELL?</em></h1><div className="home-balance">
@@ -15,7 +15,8 @@ export function ArenaMenu({team,online,training,campaign,xp,coins,shop,account}:
    </div></div>
    <div className="command-play">
     <button className="command-cta" onClick={online}><Users weight="bold"/><span><strong>Mit Freund spielen</strong><small>Privates Duell · 1 gegen 1</small></span><ArrowRight/></button>
-    <button className="command-train" onClick={team}><Users weight="fill"/><span><strong>Teamkampf</strong><small>2 gegen 2 · 10, 20 oder 30 Siege</small></span><ArrowRight/></button>
+    <button className="command-train" onClick={()=>team(false)}><Users weight="fill"/><span><strong>Team-Solo</strong><small>Abwechselnd · 1 gegen 1</small></span><ArrowRight/></button>
+    <button className="command-train command-squad" onClick={()=>team(true)}><Users weight="fill"/><span><strong>Teamgame</strong><small>Alle gleichzeitig · 2 gegen 2</small></span><ArrowRight/></button>
     <button className="command-train" onClick={training}><GameController weight="duotone"/><span><strong>Erst mal trainieren</strong><small>Allein gegen die KI</small></span><ArrowRight/></button>
     <button className="command-train command-campaign" onClick={campaign}><MapTrifold weight="duotone"/><span><strong>Kampagne</strong><small>45 Kapitel · 5 Akte · XP und Münzen</small></span><ArrowRight/></button>
    </div>

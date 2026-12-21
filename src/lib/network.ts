@@ -2,7 +2,7 @@ export type LobbyPlayer={name:string;character:number;ready:boolean;airpods?:boo
 export type Message={type:string;[key:string]:unknown};
 /** Vercel WebSocket connection. Room coordination lives in Postgres, not instance memory. */
 export class ArenaNetwork{
- socket:WebSocket|null=null;host=false;code='';closed=false;connected=false;token='';opened=false;attempt=0;
+ teamCode='';socket:WebSocket|null=null;host=false;code='';closed=false;connected=false;token='';opened=false;attempt=0;
  retry:ReturnType<typeof setTimeout>|null=null;
  onMessage:(m:Message)=>void=()=>{};onStatus:(s:string)=>void=()=>{};onError:(s:string)=>void=()=>{};onOpen:()=>void=()=>{};
  async open(code?:string,invitation?:{inviteTo:string}|{inviteId:string}){
@@ -12,7 +12,7 @@ export class ArenaNetwork{
  connect(){
   if(this.closed)return;
   this.retry=null;
-  const socket=new WebSocket(`${location.protocol==='https:'?'wss:':'ws:'}//${location.host}/api/live?room=${this.code}`,['tekme.v1',this.token]);this.socket=socket;
+  const socket=new WebSocket(`${location.protocol==='https:'?'wss:':'ws:'}//${location.host}/api/live?room=${this.code}${this.teamCode?"&team="+this.teamCode:""}`,['tekme.v1',this.token]);this.socket=socket;
   const timeout=setTimeout(()=>{if(this.socket===socket&&!this.closed){socket.close();this.onError('Der Online-Dienst antwortet nicht. Bitte versuche es erneut.');}},15000);
   socket.onmessage=event=>{let m:Message;try{m=JSON.parse(event.data);}catch{return;}
    if(m.type==='welcome'){clearTimeout(timeout);this.attempt=0;this.onStatus(this.host?'Raum offen. Lade deinen Freund ein.':'Mit der Lobby verbunden.');if(!this.opened){this.opened=true;this.onOpen();}if(m.peerConnected){this.connected=true;this.onMessage({type:'connected'});}return;}

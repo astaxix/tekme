@@ -81,7 +81,7 @@
  .battle-controls{--pad-edge:max(14px,calc(max(var(--safe-left,0px),var(--safe-right,0px)) + 8px))}
 }
 
-/* All six right-hand controls use the same square target. */
+/* All six right-hand controls use equally sized circular targets. */
 .battle-controls{--pad-tile:clamp(44px,calc(15cqh * var(--controls-scale)),80px);--pad-width:calc(var(--pad-tile)*3 + var(--pad-gap)*2)}
 .battle-controls .combat-cluster{width:var(--pad-width)}
 .battle-controls .ability-pair{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -98,7 +98,7 @@
 .battle-controls .ability-copy small{letter-spacing:.3px}
 
 /* Floating-direction stick: the first touch sets a neutral point. The two
-   thumbs have independent lanes; the opposite attack grid keeps equal tiles. */
+   thumbs have independent lanes; the opposite attack grid keeps equal targets. */
 .fight-joystick{
  position:absolute;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
  left:max(38px,calc(var(--safe-left,0px) + 18px));bottom:calc(var(--pad-bottom) + 14px);
@@ -173,3 +173,34 @@
   -webkit-backdrop-filter:none!important;
   backdrop-filter:none!important;
 }
+
+/* Keep iOS selection and image callouts out of multi-touch play. */
+.in-match .match-screen,
+.in-match .match-screen *:not(input,textarea,[contenteditable=true]),
+.in-match .team-stop{
+ -webkit-touch-callout:none;
+ -webkit-user-select:none;
+ user-select:none;
+ -webkit-user-drag:none;
+ -webkit-tap-highlight-color:transparent;
+}
+.match-screen .battle-controls button,
+.match-screen .match-top .icon-button,
+.match-screen .item-bar button{border-radius:50%}
+.match-screen .battle-controls button>*,
+.match-screen .item-bar button>*{pointer-events:none}
+.match-screen .ability-control{padding:3px;gap:1px}
+.match-screen .ability-control::after{
+ inset:0;height:auto;border-radius:50%;pointer-events:none;
+ background:conic-gradient(#ffbf80 var(--charge),#fff1 var(--charge));
+ -webkit-mask:radial-gradient(closest-side,transparent calc(100% - 3px),black calc(100% - 2px));
+ mask:radial-gradient(closest-side,transparent calc(100% - 3px),black calc(100% - 2px));
+ opacity:1;
+}
+.match-screen .ability-copy{width:93%}
+.match-screen .ability-copy strong{line-height:1.04;overflow-wrap:anywhere}
+.match-screen .ability-number{line-height:1}
+.match-screen .ability-control kbd{right:0;left:0;text-align:center}
+.match-screen .ability-control.is-ready{box-shadow:inset 0 0 12px #ffbd881f,0 0 9px #ffa46373}
+.match-screen .combat-button[data-pressed=true]{transform:scale(.94);border-color:#ffcf99}
+.match-screen .item-bar b{border-radius:999px}

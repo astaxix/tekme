@@ -1,3 +1,4 @@
+import {enemy} from './engine';
 import offsets from './foley.json';
 import {currentTechnique,type World} from './engine';
 import {FIGHTERS} from './fighters';
@@ -44,7 +45,7 @@ export function play(key:string,level:number,rate=1,x=640,to=x){
 const pitch=[1.11,1.04,.83,.94,1.19,1.1,1.06,.87,1.26,.98,.91,.78,.9,1.02,1.15,.84,1.21,.74,1.09,1.04,.89,.97,.99,1.26,.78];
 export function battleSound(emit=play){
  let phase='',lastTick=-1,quiet=false;
- const last=[0,1].map(()=>({action:'',age:0,y:0,foot:0}));
+ const last=[0,1,2,3].map(()=>({action:'',age:0,y:0,foot:0}));
  const contacts=new Set<number>();
  const playedItems=new Set<number>();
  return (w:World,muted:boolean)=>{
@@ -62,7 +63,7 @@ export function battleSound(emit=play){
     const fighter=FIGHTERS[id];
     const special=p.action==='special'?fighter.skill1:p.action==='special2'?fighter.skill2:p.action==='special3'?THIRD[id].kind:null;
     if(tech)cue(tech==='uppercut'?'airKick':'spinKick',.34,rate*(tech==='sweep'?.78:1.04),p.x);
-    else if(special)cue(special,.49,1,p.x,special==='chair'?w.players[1-i].x:p.x);
+    else if(special)cue(special,.49,1,p.x,special==='chair'?w.players[enemy(w,i)].x:p.x);
     else if(['jump','crouch','punch','kick','spinKick','airKick'].includes(p.action))cue(p.action,p.action==='crouch'?.1:.27,rate,p.x);
     else if(p.action==='knockdown')cue('land',.42,rate,p.x);
    }
@@ -78,7 +79,7 @@ export function battleSound(emit=play){
   for(const e of w.effects){
    if(contacts.has(e.id))continue;
    contacts.add(e.id);
-   const slot=e.id%2,attacker=w.players[slot],victim=w.players[1-slot];
+   const slot=e.id%w.players.length,attacker=w.players[slot],victim=w.players[enemy(w,slot)];
    const rate=pitch[attacker.character]*(.96+Math.random()*.08);
    if(e.kind==='smoke')continue;
    cue(e.block?'guard':e.kind==='punch'?'strike':'heavy',e.block?.41:.75,rate,e.x);

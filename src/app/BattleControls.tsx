@@ -146,6 +146,15 @@ function ActionButton({input,control,label,className,ready=true,children,style}:
 }
 
 export default function BattleControls({input,character,energy,scale,opacity,disabled,handWeapon=false}:Props){
+ useEffect(()=>{
+  const suppress=(e:Event)=>{
+   const target=e.target;
+   if(target instanceof Element&&target.closest('.in-match .match-screen,.in-match .team-stop')&&!target.closest('input,textarea,[contenteditable=true]'))e.preventDefault();
+  };
+  const events=['selectstart','contextmenu','dragstart'];
+  events.forEach(name=>document.addEventListener(name,suppress,true));
+  return ()=>events.forEach(name=>document.removeEventListener(name,suppress,true));
+ },[]);
  const fighter=FIGHTERS[character];
  const specials=[{control:'special',name:fighter.special,key:'I',roman:'I'},{control:'special2',name:fighter.special2,key:'O',roman:'II'},{control:'special3',name:THIRD[character].name,key:'P',roman:'III'}] as const;
  const style={'--controls-scale':scale,'--controls-opacity':opacity} as CSSProperties;

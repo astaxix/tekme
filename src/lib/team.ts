@@ -1,7 +1,7 @@
 import type {ArenaId,Ballot} from './arenas';
 export type Member={name:string;fighter:number;ready:boolean};
 type TeamPair=readonly [number,number];
-export type Series={players:(Member|null)[];round:number;activePair?:TeamPair;rounds:number;power:number;score:number[];interval?:5|10;arena?:ArenaId;poll?:Ballot;phase:'vote'|'lobby'|'fight'|'over';version:number};
+export type Series={simultaneous?:boolean;players:(Member|null)[];round:number;activePair?:TeamPair;rounds:number;power:number;score:number[];interval?:5|10;arena?:ArenaId;poll?:Ballot;phase:'vote'|'lobby'|'fight'|'over';version:number};
 export type Session=Series & {accounts?:(string|null)[];invites?:Record<string,number>;slot:number;code:string;room:string;ticket:string;token?:string};
 export const TEAM_GOAL=10;
 const rotation=[[0,2],[1,3],[0,3],[1,2]] as const;

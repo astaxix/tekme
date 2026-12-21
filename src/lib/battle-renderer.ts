@@ -1,3 +1,5 @@
+import {enemy} from './engine';
+import {TEAM_WIDTH,TEAM_HEIGHT,BASELINE,teamScene} from './decks';
 import {currentTechnique} from './engine';
 import {turnPose,wind} from './directional';
 import extraAtlas from './expansion.json';
@@ -60,7 +62,7 @@ const cameoHeight=[1.14,1.02,.76,.76,.76];
 
 const extrasByFighter:Record<number,string[]>={0:['cameos'],2:['crew2'],5:['cameos','florian'],7:['harald-poses','harald-specials'],8:['mila-poses','mila-specials','mila-punch','mila-kick']};
 function battleImages(characters:readonly number[],arena:ArenaId){
- return [ARENAS[arena].asset,...new Set(characters.map(id=>atlas[names[id]].src))];
+ return [characters.length===4?teamScene(arena):ARENAS[arena].asset,...new Set(characters.map(id=>atlas[names[id]].src))];
 }
 const decode=(src:string)=>load(src).decode().catch(()=>{});
 export function preloadBattle(characters:readonly number[],arena:ArenaId){
@@ -69,7 +71,7 @@ export function preloadBattle(characters:readonly number[],arena:ArenaId){
 const SIGMA_SPRITE='/animation/deno-sigma-baked.webp';
 
 export class BattleRenderer{
- localSlot=-1;
+ teamStage=false;localSlot=-1;
  onSlam?:(x:number)=>void;
  ctx:CanvasRenderingContext2D;w=1280;h=720;dpr=1;clock=0;cameraX=640;zoom=1;shake=0;freeze=0;
  actors:Actor[]=[];particles:Particle[]=[];seen=new Set<number>();hitIds=new Map<number,number>();
@@ -77,8 +79,8 @@ export class BattleRenderer{
  litFrames=new Map<string,HTMLCanvasElement>();
  private previousPose:[{sheet:string;index:number}|null,{sheet:string;index:number}|null]=[null,null];
  readonly directSprites:boolean;
- constructor(public canvas:HTMLCanvasElement,characters:[number,number],arena:ArenaId=DEFAULT_ARENA,private hats:[boolean,boolean]=[false,false],private hands:[boolean,boolean]=[false,false]){
-  this.bg=load(ARENAS[arena].asset);
+ constructor(public canvas:HTMLCanvasElement,characters:readonly number[],arena:ArenaId=DEFAULT_ARENA,private hats:[boolean,boolean]=[false,false],private hands:[boolean,boolean]=[false,false]){
+  this.teamStage=characters.length===4;this.bg=load(this.teamStage?teamScene(arena):ARENAS[arena].asset);
   load('/animation/landings.webp');
   if(arena==='bathroom')load('/animation/harald-card-optic.webp');
   this.ctx=canvas.getContext('2d',{alpha:false})!;this.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -89,13 +91,13 @@ export class BattleRenderer{
   this.directSprites=webkit||matchMedia('(pointer:coarse)').matches||matchMedia('(any-pointer:coarse)').matches;
   if(characters.includes(11))void decode("/animation/mike-hair.svg");
   const core=battleImages(characters,arena);
-  this.ready=Promise.all([decode(core[1]),...(core[2]?[decode(core[2])]:[])]).then(()=>{this.stageDirty=true;});
+  this.ready=Promise.all(core.slice(1).map(decode)).then(()=>{this.stageDirty=true;});
   // Start loading during selection and never wait for optional effects or
   // alternate costumes before starting the countdown.
   void decode(core[0]);
   const extra=new Set(['poses','specials','vfx',...characters.flatMap(id=>extrasByFighter[id]??[])]);
   for(const name of extra)if(atlas[name])void decode(atlas[name].src);
-  preloadArt(characters);
+  preloadArt([...characters]);
   if(characters.some(id=>id>=12))void decode('/animation/rush.webp');
   if(characters.includes(8))void decode('/animation/mila-tuck.webp');
   if(characters.includes(0))void decode(SIGMA_SPRITE);
@@ -126,7 +128,8 @@ export class BattleRenderer{
   const {w,h}=this, c=this.stage.getContext('2d',{alpha:false})!;
   this.stage.width=Math.ceil(w);this.stage.height=Math.ceil(h);
   c.fillStyle='#19131c';c.fillRect(0,0,w,h);
-  if(ready){const scale=Math.max(w/this.bg.width,h/this.bg.height)*1.045,bw=this.bg.width*scale,bh=this.bg.height*scale;
+  if(ready&&this.teamStage)c.drawImage(this.bg,0,0,w,h);
+  else if(ready){const scale=Math.max(w/this.bg.width,h/this.bg.height)*1.045,bw= this.bg.width*scale,bh= this.bg.height*scale;
    c.drawImage(this.bg,(w-bw)/2,(h-bh)*(this.bg.src.endsWith(ARENAS.bingen.asset)?1:this.bg.src.endsWith(ARENAS.sprendlingen.asset)?.82:.48),bw,bh);}
   const light=c.createRadialGradient(w*.49,h*.51,h*.13,w*.49,h*.51,w*.68);
   light.addColorStop(0,'#ffc58613');light.addColorStop(.46,'#20172000');light.addColorStop(1,'#120b1d87');
@@ -236,7 +239,7 @@ export class BattleRenderer{
   return stamp;
  }
  warmContact(){for(const i of [0,1,2,6,7,8])this.effectStamp(i);}
- warmFighterContacts(characters:[number,number]){
+ warmFighterContacts(characters:readonly number[]){
   if(this.directSprites||this.quality<.8)return;
   for(const id of new Set(characters)){
    if(id>=9)continue;const strike=id===8?'mila-punch':names[id];
@@ -309,7 +312,7 @@ export class BattleRenderer{
    c.translate(-55*t,a.y*t/grow-19*bounce);
    const landed=load('/animation/landings.webp');
    if(t===1&&p.character>=17){
-    const center=clamp(a.x-p.facing*110,185,1095);
+    const center=clamp(a.x-p.facing*110,185,this.cameraX*2-185);
     c.translate((center-a.x)*p.facing/grow+55,0);
     this.sprite(p.character,names[p.character],7,328);c.restore();return;
    }
@@ -317,7 +320,7 @@ export class BattleRenderer{
     const row=Math.floor(p.character/3),col=p.character%3;
     const floor=[230,437,635,839,1031,1242][row];
     const left=[6,422,840][col];
-    const center=clamp(a.x-p.facing*110,185,1095);
+    const center=clamp(a.x-p.facing*110,185,this.cameraX*2-185);
     c.translate((center-a.x)*p.facing/grow+55,0);
     c.drawImage(landed,left,floor-175,412,175,-204,-150,408,173);
     c.restore();return;
@@ -587,14 +590,15 @@ export class BattleRenderer{
   this.clock+=dt;const c=this.ctx;this.freeze=Math.max(0,this.freeze-dt);const drawDt=this.freeze>0?0:dt;
   // A fixed horizontal stage keeps a stationary fighter stationary on screen
   // when the opponent moves. Only confirmed impacts briefly shake the camera.
-  this.cameraX=640;this.zoom=1.04;
+  const team=world.players.length===4;
+  this.cameraX=team?TEAM_WIDTH/2:640;this.zoom=1.04;
   this.renderStage();
   c.setTransform(this.dpr,0,0,this.dpr,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.imageSmoothingEnabled=true;
   c.drawImage(this.stage,0,0,this.w,this.h);
   if(this.stageHasImage&&this.bg.src.endsWith(ARENAS.bathroom.asset)){
    const spy=load('/animation/harald-card-optic.webp');
    if(spy.naturalWidth){
-    const scale=Math.max(this.w/this.bg.width,this.h/this.bg.height)*1.045,bw=this.bg.width*scale,bh=this.bg.height*scale;
+    const scale=Math.max(this.w/this.bg.width,this.h/this.bg.height)*1.045,bw=team?this.w:this.bg.width*scale,bh=team?this.h:this.bg.height*scale;
     const peek=this.reduced?1:clamp(1.7*Math.sin(this.clock*.87),0,1);
     c.save();c.translate((this.w-bw)/2,(this.h-bh)*.48);c.scale(bw/600,bh/338);
     c.beginPath();c.rect(339,109,16,21);c.rect(339,133,16,20);c.clip();
@@ -602,9 +606,10 @@ export class BattleRenderer{
     c.fillStyle='#3883b744';c.fillRect(0,0,24,45);c.restore();
    }
   }
-  const unit=Math.min(this.h/720*this.zoom,this.w/1340),shake=this.reduced?0:this.shake;this.shake*=Math.exp(-dt*23);
-  c.save();c.translate(this.w/2-this.cameraX*unit+Math.sin(this.clock*95)*shake*unit,this.h*.805-FLOOR*unit+Math.cos(this.clock*112)*shake*.25*unit);c.scale(unit,unit);c.imageSmoothingEnabled=false;
-  for(let i=0;i<2;i++){const p=world.players[i],x=this.actors[i]?.x??p.x,lift=this.actors[i]?.y??p.y;
+  const unit=team?this.h/TEAM_HEIGHT:Math.min(this.h/720*this.zoom,this.w/1340),shake=this.reduced?0:this.shake;this.shake*=Math.exp(-dt*23);
+  c.save();c.translate(this.w/2-(team?this.w*TEAM_WIDTH/5200:this.cameraX*unit)+Math.sin(this.clock*95)*shake*unit,this.h*(team?BASELINE:.805)-FLOOR*unit+Math.cos(this.clock*112)*shake*.25*unit);c.scale(team?this.w/2600:unit,unit);c.imageSmoothingEnabled=false;
+  for(let i=0;i<world.players.length;i++){const p=world.players[i],x=this.actors[i]?.x??p.x;let lift=this.actors[i]?.y??p.y;
+   c.save();c.translate(0,-(p.base??0));lift-=p.base??0;
    const facing=p.facing, grounded=Math.max(0,1-lift/85);
    c.globalAlpha=Math.max(.29,.64-lift/510);const span=196+lift*.25;
    c.drawImage(this.shadowStamp,x+facing*12-span/2,FLOOR-8,span,25+lift*.047);
@@ -615,6 +620,7 @@ export class BattleRenderer{
     c.globalAlpha=.35*grounded;
     c.drawImage(this.shadowStamp,x-35+facing*(39+kick.x*.65),FLOOR-5,83,12);
    }
+   c.restore();
   }
   c.globalAlpha=1;
   world.players.forEach((p,i)=>this.actor(p,i,drawDt));
@@ -623,21 +629,31 @@ export class BattleRenderer{
     const f=FIGHTERS[p.character],third=p.action==='special3';
     const k=third?THIRD[p.character].kind:p.action==='special'?f.skill1:f.skill2;
     const t=p.actionTime/(third?THIRD[p.character].active:.3)-1;
-    const q=world.players[1-i],dx=(q.x-p.x)*p.facing;
+    const q=world.players[enemy(world,i)],dx=(q.x-p.x)*p.facing;
     if(t<0&&(k==='bettina'||k==='kids'))rush(c,load('/animation/rush.webp'),k,t,p.x,FLOOR,dx>0&&dx<=620&&Math.abs(q.y-p.y)<78?q.x:p.x+p.facing*620,p.facing);
     else if(t<0&&k!=='finger'&&k!=='spew')crewEffect(c,k,t,p.x,FLOOR-p.y,dx>0&&dx<=620&&Math.abs(q.y-p.y)<(k==='chair'?80:140)?q.x:p.x+p.facing*620,p.facing,false);
    }
    if(p.character!==10||p.hit||(p.action!=='special'&&p.action!=='special3'))return;
-   const q=world.players[1-i],throwing=p.action==='special3',reach=throwing?620:355;
+   const q=world.players[enemy(world,i)],throwing=p.action==='special3',reach=throwing?620:355;
    const dx=(q.x-p.x)*p.facing,aim=dx>0&&dx<=reach&&Math.abs(q.y-p.y)<140;
    thorsten(c,throwing,p.actionTime-(throwing?THIRD[10].active:.3),p.x,FLOOR-p.y,p.facing,aim?dx:reach,aim?p.y-q.y:0);
   });
-  world.players.forEach((p,i)=>{if((p.action==='special'||p.action==='special2')&&!p.hit&&p.actionTime<.3){const fighter=FIGHTERS[p.character],kind=p.action==='special'?fighter.skill1:fighter.skill2;if(kind==='influencer'||kind==='michael'||kind==='lovers'){const q=world.players[1-i];this.crew(kind,this.actors[i]?.x??p.x,this.actors[1-i]?.x??q.x,p.facing,p.actionTime);}}});
-  world.players.forEach((p,i)=>{const third=THIRD[p.character];if(p.character<9&&p.action==='special3'&&!p.hit&&p.actionTime<third.active){const q=world.players[1-i];approach(c,third.kind,p.actionTime/third.active,p.x+p.facing*62,third.kind==='smoke'?p.x+p.facing*clamp((q.x-p.x)*p.facing,90,370):q.x-p.facing*47,FLOOR-p.y,p.facing,this.reduced);}});
-  world.players.forEach((p,i)=>launchArt(c,p,world.players[1-i],(id,index,h)=>this.sprite(id,'crew'+id,index,h)));
+  world.players.forEach((p,i)=>{if((p.action==='special'||p.action==='special2')&&!p.hit&&p.actionTime<.3){const fighter=FIGHTERS[p.character],kind=p.action==='special'?fighter.skill1:fighter.skill2;if(kind==='influencer'||kind==='michael'||kind==='lovers'){const q=world.players[enemy(world,i)];this.crew(kind,this.actors[i]?.x??p.x,this.actors[enemy(world,i)]?.x??q.x,p.facing,p.actionTime);}}});
+  world.players.forEach((p,i)=>{const third=THIRD[p.character];if(p.character<9&&p.action==='special3'&&!p.hit&&p.actionTime<third.active){const q=world.players[enemy(world,i)];approach(c,third.kind,p.actionTime/third.active,p.x+p.facing*62,third.kind==='smoke'?p.x+p.facing*clamp((q.x-p.x)*p.facing,90,370):q.x-p.facing*47,FLOOR-p.y,p.facing,this.reduced);}});
+  world.players.forEach((p,i)=>launchArt(c,p,world.players[enemy(world,i)],(id,index,h)=>this.sprite(id,'crew'+id,index,h)));
   for(const p of world.players)if(p.character===20&&p.action==='special3'&&!p.hit)
-   jetFlight(c,p,world.players[p===world.players[0]?1:0],()=>this.sprite(20,'crew20',12,425));
+   jetFlight(c,p,world.players[enemy(world,world.players.indexOf(p))],()=>this.sprite(20,'crew20',12,425));
   for(let i=0;i<2;i++)bottleFlight(c,world,i);
+  if(team)world.players.forEach((p,i)=>{
+   if(p.hp<=0)return;
+   const a=this.actors[i],color=i<2?'#66deff':'#ff8864';
+   c.save();c.translate(a.x,FLOOR-a.y-356-a.buff*96);
+   c.fillStyle=color;c.strokeStyle='#191321';c.lineWidth=5;
+   c.beginPath();c.moveTo(-14,-7);c.lineTo(14,-7);c.lineTo(0,8);c.closePath();c.stroke();c.fill();
+   c.font='900 30px sans-serif';c.textAlign='center';
+   const label=i===this.localSlot?'DU':'ABCD'[i];
+   c.strokeText(label,0,-15);c.fillText(label,0,-15);c.restore();
+  });
   for(const e of world.skills)this.skill(e,world);
   world.players.forEach((p,i)=>{const a=this.actors[i];if(a&&(p.frozenUntil??0)>world.time)milaIce(c,a.x,FLOOR-a.y,p.frozenUntil!-world.time,1+(p.lookBuff==='fiveMinutes'?a.buff*.34:p.lookBuff==='coffee'?a.buff*.24:p.lookBuff||p.character===3?a.buff*.2:0),this.reduced);});
   for(const e of world.effects){const id=e.id??Math.floor(world.tick/15)*2;if(!this.seen.has(id)){this.seen.add(id);this.emit(e.x,e.y,e.block,e.kind||'punch');if(this.seen.size>512)this.seen.clear();}const t=clamp(1-e.t/.22,0,1),kick=['kick','airKick','spinKick'].includes(e.kind);this.vfx(kick?1:0,t,e.x,e.y,e.block?100:180,e.block?.48:.76);this.impactMark(e.x,e.y,t,e.block,kick);
@@ -656,6 +672,6 @@ export class BattleRenderer{
   c.restore();c.imageSmoothingEnabled=true;
   if(world.phase==='fight')syrupSpots(c,world,this.localSlot,this.w,this.h);
   const active=world.skills.at(-1);if(active){const p=1-active.t/active.duration;if(p<.74){const name=FIGHTERS[world.players[active.owner].character],label=active.kind==='heal'?'HEILTRANK':active.kind==='power'?'POWERTRANK':active.kind==='ammo'?'RAKETENWERFER':THIRD.find(t=>t.kind===active.kind)?.name??(active.kind===name.skill1?name.special:name.special2);c.save();c.globalAlpha=clamp(p*10,0,1)*clamp((.74-p)*9,0,1);c.textAlign='center';c.shadowColor='#100a14';c.shadowBlur=9;c.fillStyle='#ffe2c4';c.font=`700 ${clamp(this.h*.026,10,18)}px Tekme, sans-serif`;c.fillText(label,this.w/2,this.h*.26);c.restore();}}
-  world.players.forEach((p,i)=>{if(p.combo>=2&&p.lastHit<1.3){c.save();c.globalAlpha=Math.min(1,(1.3-p.lastHit)*3);c.fillStyle='#ffddb7';c.shadowColor='#170e18';c.shadowBlur=9;c.textAlign=i===0?'left':'right';c.font=`italic 900 ${clamp(this.h*.052,18,36)}px TekmeDisplay, sans-serif`;c.fillText(`${p.combo} HIT`,i===0?this.w*.27:this.w*.73,this.h*.29);c.restore();}});
+  world.players.forEach((p,i)=>{if(!team&&p.combo>=2&&p.lastHit<1.3){c.save();c.globalAlpha=Math.min(1,(1.3-p.lastHit)*3);c.fillStyle='#ffddb7';c.shadowColor='#170e18';c.shadowBlur=9;c.textAlign=i===0?'left':'right';c.font=`italic 900 ${clamp(this.h*.052,18,36)}px TekmeDisplay, sans-serif`;c.fillText(`${p.combo} HIT`,i===0?this.w*.27:this.w*.73,this.h*.29);c.restore();}});
  }
 }

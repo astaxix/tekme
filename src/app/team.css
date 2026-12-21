@@ -41,3 +41,13 @@
 .teams .rules label{min-width:0;font-size:12px}
 .teams .rules select{max-width:145px;margin-left:5px}
 @media(max-height:450px){.teams .team-entry>div{padding:10px}.teams .team-entry p{margin:4px 0}.teams .team-entry .rules{margin:6px 0}}
+
+.quad-hud{position:absolute;inset:clamp(31px,6dvh,52px) 4% auto;display:grid;grid-template-columns:repeat(4,1fr);gap:1vw;pointer-events:none}
+.quad-hud>div{color:#69deff;background:#18131de3;padding:4px 7px;border-radius:5px;font-size:clamp(11px,1.55vw,19px);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px}
+.quad-hud>div:nth-child(n+3){color:#ff8966}
+.quad-hud b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.quad-hud strong{color:white}
+.quad-hud i{grid-column:1/-1;background:currentColor;height:clamp(5px,1dvh,12px);border-radius:1px}
+.quad-hud i+i{height:3px;background:#ffe390}
+.quad-out{position:absolute;bottom:6%;left:50%;transform:translateX(-50%);background:#191121dc;color:white;padding:7px 16px;border-radius:6px}
+.in-match .team-stop{width:44px;height:44px;display:grid;place-items:center;padding:0;border-radius:50%}

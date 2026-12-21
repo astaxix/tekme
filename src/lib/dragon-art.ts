@@ -1,3 +1,4 @@
+import {enemy} from './engine';
 import {FLOOR,type SkillEffect,type World} from './engine';
 
 export function dragonArt(c:CanvasRenderingContext2D,e:SkillEffect,w:World,x:number,target:number){
@@ -56,7 +57,7 @@ export function dragonArt(c:CanvasRenderingContext2D,e:SkillEffect,w:World,x:num
 }
 
 export function bottleFlight(c:CanvasRenderingContext2D,w:World,slot:number){
- const p=w.players[slot],q=w.players[1-slot];
+ const p=w.players[slot],q=w.players[enemy(w,slot)];
  if(p.character!==18||p.action!=='special2'||p.hit||p.actionTime<.11)return;
  const k=Math.min(1,(p.actionTime-.11)/.35);
  const dx=(q.x-p.x)*p.facing;

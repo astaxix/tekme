@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {blankInput,createWorld,step,currentTechnique} from '../src/lib/engine';
+import {blankInput,createWorld,step,teamWorld,currentTechnique} from '../src/lib/engine';
 import {FIGHTERS} from '../src/lib/fighters';
 
 function duel(dir=1,id=0){
@@ -57,4 +57,31 @@ test('distant turn kick whiffs',()=>{
  const {p,q,tap,frames}=duel();
  q.x=1100;tap({left:true,kick:true});frames(35);
  assert.equal(q.hp,100);assert.equal(p.energy,0);
+});
+test('a late airborne kick can finish at landing without a second jump',()=>{
+ const {p,q,tap,frames}=duel();
+ p.y=34;p.vy=-410;
+ tap({kick:true});frames(15);
+ assert.equal(p.y,0);
+ assert.ok(q.hp<100);
+});
+test('a kick queued just before landing keeps its airborne move',()=>{
+ const {p,q,tap,frames}=duel();
+ p.y=18;p.vy=-400;p.cooldown=.17;
+ tap({kick:true});frames(24);
+ assert.equal(currentTechnique(p),'sky');
+ assert.equal(p.y,0);assert.ok(q.hp<100);
+});
+test('up and a slightly delayed kick connect at close range on every team stage',()=>{
+ for(const id of ['bathroom','bingen','salon','mainz','mcdonalds','sprendlingen'] as const){
+  for(const delay of [0,1,3,6]){
+   const w=teamWorld([0,1,2,3],1,0,id);w.phase='fight';
+   const p=w.players[1],q=w.players[2];q.x=p.x+145;
+   p.input.up=true;
+   for(let i=0;i<delay;i++)step(w,1/60);
+   p.input.kick=true;step(w,1/60);p.input=blankInput();
+   for(let i=0;i<16;i++)step(w,1/60);
+   assert.ok(q.hp<100,id+' '+delay);
+  }
+ }
 });

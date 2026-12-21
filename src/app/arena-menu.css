@@ -336,3 +336,9 @@
 .home-balance svg{color:#ffcb78;font-size:1.35em}
 .home-balance small{display:block;color:#ffcf9c;font-size:clamp(10px,1.2vw,14px);margin-top:5px}
 .home-balance i{position:absolute;bottom:0;left:0;height:3px;background:#ff8258}
+
+.command-play .command-squad{border-color:#72dafa88;background:linear-gradient(110deg,#223846eb,#211923ed)}
+@media(max-height:500px) and (orientation:landscape){
+ .command-play{gap:4px}
+ .command-play button{min-height:40px;padding-block:5px}
+}

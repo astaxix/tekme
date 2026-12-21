@@ -1,4 +1,5 @@
 export const ARENAS = {
+ mcdonalds:{name:"McDonald’s",detail:'Parkplatz · Brunsheim',asset:'/arena-mcdonalds.webp'},
  salon:{name:'Wohnzimmer',detail:'Lampenlicht · Holz & Leder',asset:'/arena-wohnzimmer.webp'},
  bathroom:{name:'Badezimmer',detail:'Mondlicht · Holz & Porzellan',asset:'/arena-badezimmer.webp'},
  bingen:{name:'Büro Bingen',detail:'Abendlicht · Parkett',asset:'/arena-bingen.webp'},
@@ -15,8 +16,8 @@ export type Ballot={until:number;votes:(ArenaId|null)[]};
 export function ballot(size:number):Ballot{
  return {until:Date.now()+30000,votes:Array(size).fill(null)};
 }
-export function winnerOf({votes}:Ballot):ArenaId{
- const ids=Object.keys(ARENAS) as ArenaId[];
+export const basicArenas=Object.keys(ARENAS) as ArenaId[];
+export function winnerOf({votes}:Ballot,ids:readonly ArenaId[]=basicArenas):ArenaId{
  const scores=ids.map(id=>votes.filter(v=>v===id).length);
  const high=Math.max(...scores);
  const tied=ids.filter((_,i)=>scores[i]===high);
