@@ -53,7 +53,7 @@ const STAGE_MIN=110,STAGE_MAX=1170,BODY_DISTANCE=100;
 export const HURTBOX_EDGE=22;
 function blockedEdge(q:Player){
  if(q.action==='block')return HURTBOX_EDGE+9;
- return HURTBOX_EDGE+[0,3,4,2,0,0,0,0,-3,0,0,3,1,2,1,1,-1,5,0,1,3,2,1,4,7][q.character];
+ return HURTBOX_EDGE+([0,3,4,2,0,0,0,0,-3,0,0,3,1,2,1,1,-1,5,0,1,3,2,1,4,7,0][q.character]??0);
 }
 function moveTowards(current:number,target:number,amount:number){
  return Math.abs(target-current)<=amount?target:current+Math.sign(target-current)*amount;

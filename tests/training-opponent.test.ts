@@ -43,3 +43,22 @@ test('sparring stays active and varies attacks for all playable opponents',()=>{
   assert.ok(moves.has('walk')&&moves.has('idle')&&moves.size>=4,`fighter ${character} was repetitive`);
  }
 });
+
+test('MontanaBlack AI can damage Die Gierige without starting energy',()=>{
+ const w=fight(25,22);
+ simulate(w,createTrainingOpponent(()=>.6),240);
+ assert.ok(w.players[0].hp<100);
+});
+
+for(const move of ['punch','kick','special','special2','special3'] as const){
+ test('MontanaBlack hits Die Gierige with '+move,()=>{
+  const w=fight(25,22),[target,cpu]=w.players;
+  cpu.x=target.x+150;
+  cpu.energy=100;
+  cpu.input[move]=true;
+  step(w,1/60);
+  cpu.input[move]=false;
+  for(let i=0;i<90;i++)step(w,1/60);
+  assert.ok(target.hp<100);
+ });
+}
