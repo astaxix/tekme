@@ -10,7 +10,13 @@ async function prepare(){
   const db=sql();
   await db.transaction([
    db`SELECT pg_advisory_xact_lock(1740099322)`,
-   db`ALTER TABLE tekme_users ADD COLUMN IF NOT EXISTS campaign_stage smallint NOT NULL DEFAULT 0 CHECK(campaign_stage BETWEEN 0 AND 9), ADD COLUMN IF NOT EXISTS airpods_owned boolean NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS airpods_fighters smallint NOT NULL DEFAULT 0 CHECK(airpods_fighters BETWEEN 0 AND 4095), ADD COLUMN IF NOT EXISTS bottle_owned boolean NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS bottle_fighters smallint NOT NULL DEFAULT 0 CHECK(bottle_fighters BETWEEN 0 AND 4095)`,
+   db`ALTER TABLE tekme_users ADD COLUMN IF NOT EXISTS campaign_stage smallint NOT NULL DEFAULT 0 CHECK(campaign_stage BETWEEN 0 AND 45), ADD COLUMN IF NOT EXISTS airpods_owned boolean NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS airpods_fighters smallint NOT NULL DEFAULT 0 CHECK(airpods_fighters BETWEEN 0 AND 4095), ADD COLUMN IF NOT EXISTS bottle_owned boolean NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS bottle_fighters smallint NOT NULL DEFAULT 0 CHECK(bottle_fighters BETWEEN 0 AND 4095)`,
+   db`DO $$ BEGIN
+    IF NOT EXISTS (SELECT FROM pg_constraint WHERE conrelid='tekme_users'::regclass AND conname='tekme_campaign45') THEN
+     ALTER TABLE tekme_users DROP CONSTRAINT IF EXISTS tekme_users_campaign_stage_check,
+       ADD CONSTRAINT tekme_campaign45 CHECK(campaign_stage BETWEEN 0 AND 45);
+    END IF;
+   END $$`,
    db`DO $$ BEGIN
     IF NOT EXISTS (SELECT FROM pg_constraint WHERE conrelid='tekme_users'::regclass AND conname='tekme_gear12') THEN
      ALTER TABLE tekme_users DROP CONSTRAINT IF EXISTS tekme_users_airpods_fighters_check,

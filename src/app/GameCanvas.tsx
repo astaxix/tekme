@@ -6,7 +6,7 @@ import {createTrainingOpponent} from '@/lib/training-opponent';
 import type {ArenaId} from '@/lib/arenas';
 import {BattleRenderer} from '@/lib/battle-renderer';
 import type {ArenaNetwork} from '@/lib/network';
-import {CAMPAIGN_STEP,CAMPAIGN_MAX_TICKS,campaignInputMask,campaignRandom,type CampaignRun} from '@/lib/campaign-shop';
+import {campaignWorld,CAMPAIGN_STEP,CAMPAIGN_MAX_TICKS,campaignInputMask,campaignRandom,type CampaignRun} from '@/lib/campaign-shop';
 
 const PHYSICS_STEP=CAMPAIGN_STEP,SEND_STEP=1/24,HUD_STEP=1/15;
 const QUALITIES=[1,.85,.72] as const;
@@ -18,14 +18,14 @@ function hudSignature(w:World){
  return key;
 }
 
-type Props={team?:boolean;watching?:boolean;startKey?:string;guestReady:React.RefObject<string|null>;onStartTimeout:()=>void;arena:ArenaId;characters:[number,number];mode:'training'|'online';host:boolean;network:ArenaNetwork|null;input:React.RefObject<Input>;worldRef:React.RefObject<World|null>;remoteInput:React.RefObject<{input:Input;time:number}>;paused:boolean;muted:boolean;fluid:boolean;onHUD:(w:World)=>void;hats:[boolean,boolean];hands?:[boolean,boolean];campaignSeed?:number;onCampaignWin?:(runs:CampaignRun[])=>void};
+type Props={team?:boolean;watching?:boolean;startKey?:string;guestReady:React.RefObject<string|null>;onStartTimeout:()=>void;arena:ArenaId;characters:[number,number];mode:'training'|'online';host:boolean;network:ArenaNetwork|null;input:React.RefObject<Input>;worldRef:React.RefObject<World|null>;remoteInput:React.RefObject<{input:Input;time:number}>;paused:boolean;muted:boolean;fluid:boolean;onHUD:(w:World)=>void;hats:[boolean,boolean];hands?:[boolean,boolean];campaignStage?:number;campaignSeed?:number;onCampaignWin?:(runs:CampaignRun[])=>void};
 export default function GameCanvas(props:Props){
  const [loading,setLoading]=useState<'load'|'peer'|false>('load');
  const canvas=useRef<HTMLCanvasElement>(null),latest=useRef(props);latest.current=props;
  useEffect(()=>{
   const p=latest.current,renderer=new BattleRenderer(canvas.current!,p.characters,p.arena,p.hats,p.hands);
   renderer.onSlam=x=>{if(!latest.current.muted&&!document.hidden)play('slam',.8,1,x)};
-  if(p.mode==='training'){p.worldRef.current=createWorld(...p.characters);if(p.campaignSeed===undefined)p.worldRef.current.phaseTime=1.15;}
+  if(p.mode==='training'){p.worldRef.current=p.campaignStage===undefined?createWorld(...p.characters):campaignWorld(p.characters[0],p.campaignStage);if(p.campaignSeed===undefined)p.worldRef.current.phaseTime=1.15;}
   const rival=p.mode==='training'?createTrainingOpponent(p.campaignSeed===undefined?undefined:campaignRandom(p.campaignSeed)):null,neutral=blankInput();
   const runs:CampaignRun[]=[];let campaignTicks=0,campaignSubmitted=false;
   if(p.fluid)renderer.setQuality(.72);

@@ -1,9 +1,16 @@
+import {STORY,openingPower,ACT_LENGTH} from './story';
 import {FIGHTERS} from '@/lib/fighters';
 import {blankInput,createWorld,step,type Input} from './engine';
 import {createTrainingOpponent} from './training-opponent';
 
 export const CAMPAIGN_STEP=1/60;
-export const CAMPAIGN_STAGES=9;
+export const CAMPAIGN_STAGES=STORY.length;
+export function campaignWorld(fighter:number,stage:number){
+ const world=createWorld(fighter,STORY[stage][0]);
+ const power=openingPower(stage);
+ world.players.forEach((p,i)=>p.energy=power[i]);
+ return world;
+}
 export const CAMPAIGN_MAX_TICKS=60*60*15;
 export const AIRPODS_PRO_PRICE=500;
 export const BOTTLE_PRICE=250;
@@ -22,7 +29,7 @@ export function campaignRandom(seed:number){
   return ((t^(t>>>14))>>>0)/4294967296;
  };
 }
-export function campaignReward(stage:number){return stage===CAMPAIGN_STAGES-1?{xp:280,coins:220}:{xp:80,coins:35};}
+export function campaignReward(stage:number){return (stage+1)%ACT_LENGTH===0?{xp:280,coins:220}:{xp:80,coins:35};}
 export function validateCampaignRuns(payload:unknown):CampaignRun[]|null{
  if(!Array.isArray(payload)||payload.length<1||payload.length>CAMPAIGN_MAX_TICKS)return null;
  let ticks=0;
@@ -34,7 +41,7 @@ export function validateCampaignRuns(payload:unknown):CampaignRun[]|null{
 }
 export function replayCampaign(fighter:number,stage:number,seed:number,runs:CampaignRun[]){
  if(!Number.isInteger(fighter)||fighter<0||fighter>=FIGHTERS.length||!Number.isInteger(stage)||stage<0||stage>=CAMPAIGN_STAGES)return false;
- const world=createWorld(fighter,stage);
+ const world=campaignWorld(fighter,stage);
  const ai=createTrainingOpponent(campaignRandom(seed));
  let over=false;
  for(const [count,mask] of runs){

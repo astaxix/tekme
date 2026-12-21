@@ -330,3 +330,9 @@
 .dossier-roster .dossier-sprite:is([data-menu-fighter="12"],[data-menu-fighter="13"],[data-menu-fighter="15"],[data-menu-fighter="16"]){aspect-ratio:1/1}
 .dossier-roster .dossier-sprite:is([data-menu-fighter="17"],[data-menu-fighter="18"]){aspect-ratio:1/1}
 @media(orientation:landscape) and (max-height:450px){.tek-training .training-roster button{height:11dvh;min-height:36px}}
+.home-balance{display:flex;gap:10px;margin-top:clamp(10px,3dvh,30px)}
+.home-balance button{display:flex;align-items:center;text-align:left;gap:10px;position:relative;overflow:hidden;padding:clamp(8px,1.6dvh,18px) clamp(10px,1.65vw,22px);border:1px solid #ffcb9466;background:linear-gradient(110deg,#5a3636e6,#251923ec);border-radius:8px;color:#fff2df;font:800 clamp(18px,2.4vw,31px)/1 Tekme,sans-serif}
+.home-balance button:last-child{background:linear-gradient(110deg,#644320ee,#291922e6)}
+.home-balance svg{color:#ffcb78;font-size:1.35em}
+.home-balance small{display:block;color:#ffcf9c;font-size:clamp(10px,1.2vw,14px);margin-top:5px}
+.home-balance i{position:absolute;bottom:0;left:0;height:3px;background:#ff8258}
