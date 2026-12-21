@@ -1,3 +1,4 @@
+import {ballot,winnerOf} from '@/lib/arenas';
 import {randomBytes} from 'node:crypto';
 import {sql,hash,initDB,currentUser} from '@/lib/db';
 import {FIGHTERS} from '@/lib/fighters';
@@ -26,11 +27,13 @@ export async function POST(req:Request){
  if(limit.attempts>32)return fail('Bitte kurz warten',429);
  }
  for(let retry=0;retry<6;retry++){
- const s:Private=creating?{accounts:[null,null,null,null],invites:{},players:[null,null,null,null],keys:['','','',''],rooms:[],tickets:[],version:0,round:0,rounds:TEAM_GOAL,power:0,score:[0,0],phase:'lobby'}:(await db`SELECT data FROM tekme_teams WHERE code=${id} AND expires>now()`)[0]?.data;
+ const s:Private=creating?{accounts:[null,null,null,null],invites:{},players:[null,null,null,null],keys:['','','',''],rooms:[],tickets:[],version:0,round:0,rounds:[10,20,30].includes(b.rounds)?b.rounds:TEAM_GOAL,power:0,interval:b.interval===10?10:5,score:[0,0],phase:'lobby'}:(await db`SELECT data FROM tekme_teams WHERE code=${id} AND expires>now()`)[0]?.data;
  if(!s)return fail('Teamraum geschlossen oder Code falsch',404);
  s.accounts??=[null,null,null,null];
  s.invites??={};
  const old=s.version,before=s.round;
+ const voting=s.phase==='vote';
+ let save=op!=='poll';
  let slot=s.keys.indexOf(hash(token));
  const valid=(n:number)=>Number.isInteger(n)&&!!FIGHTERS[n];
  if(op==='decline'){
@@ -50,9 +53,21 @@ export async function POST(req:Request){
  s.keys[slot]=hash(token);s.players[slot]={fighter:b.fighter,name:String(b.direct?user!.username:b.name||'').trim().slice(0,16)||'Spieler '+(slot+1),ready:false};
  }else if(slot<0)return fail('Platz nicht verfügbar',403);
  else if(op==='leave'){
- if(!slot||s.phase==='fight')await db`DELETE FROM tekme_teams WHERE code=${id}`;
+ if(!slot||s.phase==='fight'||voting)await db`DELETE FROM tekme_teams WHERE code=${id}`;
  else {s.accounts[slot]=null;s.players[slot]=null;s.keys[slot]='';s.version++;if(!(await db`UPDATE tekme_teams SET data=${JSON.stringify(s)}::jsonb WHERE code=${id} AND (data->>'version')::int=${old} RETURNING code`).length)continue;}
  return Response.json({});
+ }else if(voting&&s.poll){
+ const poll=s.poll;
+ if(Date.now()<poll.until){
+  if(op==='vote'&&poll.until===b.until&&!poll.votes[slot]&&(b.arena==='salon'||b.arena==='bathroom')&&Date.now()<poll.until){poll.votes[slot]=b.arena;if(valid(b.fighter))s.players[slot]!.fighter=b.fighter;}
+  else if(op!=='poll')return fail('Abstimmung bereits geändert.');
+ }
+ if(Date.now()>=poll.until||poll.votes.every(Boolean)){
+  s.arena=winnerOf(poll);
+  delete s.poll;
+  s.phase='fight';
+  save=true;
+ }
  }else if(op==='poll'){}
  else if(op==='result'&&slot===pairing(s)[0]&&s.phase==='fight'&&b.room===s.rooms[0]){
  finish(s,slot,b.winner);
@@ -75,20 +90,25 @@ export async function POST(req:Request){
  else if(op==='ready')s.players[slot]!.ready=b.ready===true;
  else if(op==='pick'&&valid(b.fighter)){s.players[slot]!.fighter=b.fighter;s.players[slot]!.ready=false;}
  else if(!slot&&op==='settings'&&[0,50,100].includes(b.power)){
- s.power=b.power;s.players.forEach(p=>{if(p)p.ready=false;});
+ if([10,20,30].includes(b.rounds))s.rounds=b.rounds;
+ if(b.interval===5||b.interval===10)s.interval=b.interval; s.power=b.power;s.players.forEach(p=>{if(p)p.ready=false;});
  }else if(!slot&&op==='swap'&&[2,3].includes(b.other)){
  for(const list of [s.keys,s.players,s.accounts]) [list[1],list[b.other]]=[list[b.other],list[1]];
  s.players.forEach(p=>{if(p)p.ready=false;});
- }else if(!slot&&op==='start'&&s.players.every(p=>p?.ready)){s.round=1;s.rounds=TEAM_GOAL;s.phase='fight';}
+ }else if(!slot&&op==='start'&&s.players.every(p=>p?.ready)){s.round=1;s.phase='fight';}
  else return fail('Alle vier müssen bereit sein.');
  }else return fail('Runde bereits gewechselt');
- if(op!=='poll'){
+ if(!voting&&s.phase==='lobby'&&s.players.every(p=>p?.ready)){s.round=1;s.phase='fight';}
+ if(!voting&&s.phase==='fight'&&s.round>before&&before%(s.interval??5)===0){
+  s.phase='vote';s.poll=ballot(4);s.rooms=[];s.tickets=[];
+ }
+ if(save){
  if(!s.players.includes(null))s.invites={};
  s.version++;
  if(creating){
  await db`DELETE FROM tekme_teams WHERE expires<now()`;
  await db`INSERT INTO tekme_teams(code,data) VALUES(${id},${JSON.stringify(s)}::jsonb)`;
- }else if(s.round>before){
+ }else if(s.phase==='fight'&&(voting||s.round>before)){
  s.activePair=scheduledPair(s.round);
  const [left,right]=s.activePair,watch=secret();
  s.rooms=[code()];s.tickets=s.keys.map((_,i)=>i===left||i===right?secret():watch);

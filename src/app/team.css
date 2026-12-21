@@ -37,3 +37,7 @@
 .team-friends button[aria-pressed=true]{border-color:#ffbe87;background:#733b34}
 @media(max-height:460px){.teams .invite-many{display:none}.team-picker p{margin:4px 0}}
 .teams .slot-invite{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.teams .rules{flex-wrap:wrap;gap:6px 12px}
+.teams .rules label{min-width:0;font-size:12px}
+.teams .rules select{max-width:145px;margin-left:5px}
+@media(max-height:450px){.teams .team-entry>div{padding:10px}.teams .team-entry p{margin:4px 0}.teams .team-entry .rules{margin:6px 0}}

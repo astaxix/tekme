@@ -13,5 +13,8 @@ export const THIRD = [
 {"kind": "fury", "name": "AUSRASTEN", "description": "Schlägt um sich und schleudert den Gegner zurück.", "active": 0.42, "duration": 0.98},
  {kind:'fame',name:'FAME',description:'Strahlt in Gold, wächst und verursacht 6 Sekunden lang 40 % mehr Schaden.',active:.43,duration:1},
  {kind:'bettina',name:'BETTINA RUFEN',description:'Bettina stürmt mit ihrer Spritze heran und rennt den Gegner um.',active:.52,duration:1.04},
+ {kind:'grin',name:'LÄCHELN',description:'Ein strahlendes Grinsen lässt den Gegner erstarren und vergiftet ihn.',active:.38,duration:1},
+ {kind:'meditate',name:'MEDITATION',description:'Schwebt im Lotussitz und heilt bis zu 20 Lebenspunkte.',active:.58,duration:1.55},
+ {kind:'hair',name:'HAARAUSFALL',description:'Dem Gegner fallen die Haare aus. Verursacht Schaden und vergiftet für 4 Sekunden.',active:.38,duration:1.1},
 ] as const;
 export type ThirdKind=typeof THIRD[number]['kind'];

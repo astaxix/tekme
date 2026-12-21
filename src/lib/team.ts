@@ -1,6 +1,7 @@
+import type {ArenaId,Ballot} from './arenas';
 export type Member={name:string;fighter:number;ready:boolean};
 type TeamPair=readonly [number,number];
-export type Series={players:(Member|null)[];round:number;activePair?:TeamPair;rounds:number;power:number;score:number[];phase:'lobby'|'fight'|'over';version:number};
+export type Series={players:(Member|null)[];round:number;activePair?:TeamPair;rounds:number;power:number;score:number[];interval?:5|10;arena?:ArenaId;poll?:Ballot;phase:'vote'|'lobby'|'fight'|'over';version:number};
 export type Session=Series & {accounts?:(string|null)[];invites?:Record<string,number>;slot:number;code:string;room:string;ticket:string;token?:string};
 export const TEAM_GOAL=10;
 const rotation=[[0,2],[1,3],[0,3],[1,2]] as const;
@@ -15,6 +16,6 @@ export function pairing(s:Pick<Series,'round'|'activePair'>):TeamPair{
 export function finish(s:Series,slot:number,winner:number){
  if(s.phase!=='fight'||slot!==pairing(s)[0]||![-1,0,1].includes(winner))return;
  if(winner>=0)s.score[winner]++;
- if(s.score.includes(TEAM_GOAL))s.phase='over';
+ if(s.score.includes(s.rounds))s.phase='over';
  else s.round++;
 }

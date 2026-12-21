@@ -1,13 +1,15 @@
 'use client';
 import {useState,useRef,useEffect} from 'react';
 import {pairing,type Session} from '@/lib/team';
-import {FIGHTERS} from '@/lib/fighters';
+
 import {ArenaNetwork} from '@/lib/network';
 import {blankInput,createWorld,sanitizeInput,type World} from '@/lib/engine';
+import LobbyGrid from './LobbyGrid';
+import MapVote from './MapVote';
 import GameCanvas from './GameCanvas';
 import BattleHUD from './BattleHUD';
 import BattleControls from './BattleControls';
-import {Portrait} from './ArenaMenu';
+
 import type {Buddy} from '@/lib/social-types';
 import './team.css';
 
@@ -22,10 +24,13 @@ function Duel({s,send,muted}:{s:Session;send:(cmd:Cmd)=>Promise<void>;muted:bool
   const n=new ArenaNetwork();n.code=s.room;n.token=s.ticket;n.host=host;
   const w=createWorld(...chars);w.round=s.round;w.players.forEach(p=>p.energy=s.power);world.current=w;
   n.onMessage=m=>{
-   if(host&&m.type==='input'){remote.current={input:sanitizeInput(m.input),time:performance.now()};if(m.readyFor===s.room)ready.current=s.room;}
-   if(!host&&m.type==='state'&&(m.world as World)?.players?.length===2)world.current=m.world as World;
+   if(host&&m.type==='input'){setError('');remote.current={input:sanitizeInput(m.input),time:performance.now()};if(m.readyFor===s.room)ready.current=s.room;}
+   if(!host&&m.type==='state'&&(m.world as World)?.players?.length===2){
+    const next=m.world as World;
+    if(next.round===s.round&&next.tick>=(world.current?.tick??0)){world.current=next;setError('');}
+   }
   };
-  n.onOpen=()=>setNet(n);n.onError=setError;n.connect();
+  n.onOpen=()=>{setNet(n);setError('')};n.onError=setError;n.connect();
   if(watching)return ()=>n.close();
   const keys:Record<string,keyof typeof input.current>={a:'left',d:'right',w:'up',s:'down',j:'punch',k:'kick',l:'block',i:'special',o:'special2',p:'special3'};
   const key=(e:KeyboardEvent)=>{const k=keys[e.key.toLowerCase()];if(k)input.current[k]=e.type==='keydown'};
@@ -41,7 +46,7 @@ function Duel({s,send,muted}:{s:Session;send:(cmd:Cmd)=>Promise<void>;muted:bool
   const delay=setTimeout(report,950),timer=setInterval(report,2200);return()=>{clearTimeout(delay);clearInterval(timer)};
  },[ended]);
  return <section className="match-screen">
- {net&&<GameCanvas watching={watching} characters={chars} arena="salon" mode="online" host={host} network={net} startKey={s.room} guestReady={ready} onStartTimeout={()=>setError('Gegner nicht verbunden')} input={input} worldRef={world} remoteInput={remote} paused={ended||!!error} muted={muted} fluid={false} onHUD={setHud} hats={[false,false]}/>}
+ {net&&<GameCanvas team watching={watching} characters={chars} arena={s.arena??"salon"} mode="online" host={host} network={net} startKey={s.room} guestReady={ready} onStartTimeout={()=>setError('Gegner nicht verbunden')} input={input} worldRef={world} remoteInput={remote} paused={!!error} muted={muted} fluid={false} onHUD={setHud} hats={[false,false]}/>}
  <BattleHUD characters={chars} names={names} localSlot={watching?-1:side} world={hud}/>
  {!watching&&<BattleControls input={input} character={chars[side]} energy={hud?.players[side].energy??0} scale={1} opacity={.75} disabled={!net||!!error||ended}/>}
  {(error||!net||ended||hud?.phase==='intro')&&<div className="round-call"><small>{names.join(' vs. ')}</small><strong>{error||(!net?'Verbinden …':ended?'K.O.':'Runde '+s.round)}</strong></div>}
@@ -49,6 +54,7 @@ function Duel({s,send,muted}:{s:Session;send:(cmd:Cmd)=>Promise<void>;muted:bool
 }
 
 export default function Team({fighter,name,exit,muted,initial,popup,friends,onFight}:{onFight:(active:boolean)=>void;initial:Session|null;popup:React.ReactNode;friends:Buddy[];fighter:number;name:string;exit:()=>void;muted:boolean}){
+ const [goal,setGoal]=useState(10),[interval,setIntervalRounds]=useState(5);
  const [s,set]=useState<Session|null>(initial),[code,change]=useState(''),[nick,rename]=useState(name),[error,warn]=useState(''),[copied,copy]=useState(false);
  const [picks,pick]=useState<string[]|null>(null);
  useEffect(()=>{onFight(s?.phase==="fight");return()=>onFight(false)},[s?.phase,onFight]);
@@ -73,16 +79,22 @@ export default function Team({fighter,name,exit,muted,initial,popup,friends,onFi
  useEffect(()=>{
   if(!s)return;
   let alive=true,timer:ReturnType<typeof setTimeout>;
-  const tick=async()=>{await send({op:'poll'});if(alive)timer=setTimeout(tick,1350)};
+  const tick=async()=>{await send({op:'poll'});if(alive)timer=setTimeout(tick,s.phase==='vote'?500:s.phase==='fight'?750:1350)};
   timer=setTimeout(tick,950);return()=>{alive=false;clearTimeout(timer)};
- },[s?.code]);
+ },[s?.code,s?.phase]);
+ useEffect(()=>{
+  if(!s?.poll)return;
+  const timer=setTimeout(()=>void send({op:'poll'}),Math.max(0,s.poll.until-Date.now()+30));
+  return ()=>clearTimeout(timer);
+ },[s?.poll?.until]);
+ if(s?.phase==='vote'&&s.poll)return <MapVote muted={muted} poll={s.poll} slot={s.slot} fighter={s.players[s.slot]!.fighter} vote={(arena,fighter)=>void send({op:'vote',fighter,arena,until:s.poll?.until})}/>;
  const quit=()=>{if(s)void send({op:'leave'});exit()};
  const host=s?.slot===0,me=s?.players[s.slot];
  const playerLabels=['A','B','C','D'];
  const settings=(v:Cmd)=>void send({power:s?.power,...v});
  if(s?.phase==='fight')return <main className="app in-match team-match">
  <Duel key={s.room} s={s} muted={muted} send={send}/>
- <div className="team-strip">{!pairing(s).includes(s.slot)?'LIVE · Du schaust zu · ':''}{pairing(s).map(slot=>playerLabels[slot]).join(' gegen ')} · Team A {s.score.join(' : ')} Team B · Ziel 10 {error}</div>
+ <div className="team-strip">{!pairing(s).includes(s.slot)?'LIVE · Du schaust zu · ':''}{pairing(s).map(slot=>playerLabels[slot]).join(' gegen ')} · Team A {s.score.join(' : ')} Team B · Ziel {s.rounds} {error}</div>
  <button className="team-stop" onClick={()=>{if(confirm('Teamkampf für alle beenden?'))quit()}}>Beenden</button></main>;
  const free=s?.players.filter(p=>!p).length??0;
  const available=friends.filter(f=>f.accepted&&!s?.accounts?.includes(f.id));
@@ -90,19 +102,20 @@ export default function Team({fighter,name,exit,muted,initial,popup,friends,onFi
  const chosen=available.filter(f=>picks?.includes(f.id)).map(f=>f.id);
  const invitedNames=available.filter(f=>pending.includes(f.id)).map(f=>f.username);
  const openPicker=()=>{warn('');pick(pending)};
- return <main className="teams"><section>
+ return <main className={'teams '+(s?.phase==='lobby'?'draft-open':'')}><section>
  <header><h1>TEAM<span>KAMPF</span></h1>
  {s&&<button onClick={async()=>{try{await navigator.clipboard.writeText(location.origin+'/?team='+s.code);copy(true)}catch{warn('Teile den Code '+s.code)}}}>{s.code} · {copied?'Kopiert':'Link kopieren'}</button>}
  <button onClick={quit}>{s?'Verlassen':'Zurück'}</button></header>
  {!s&&popup}
  {error&&<p role="alert">{error}</p>}
- {!s?<div className="team-entry"><div><h2>Vier Freunde. Ein Teamduell.</h2><p>A gegen C, B gegen D, A gegen D, B gegen C. Die anderen schauen live zu. Wer zuerst 10 Siege hat, gewinnt.</p>
+ {!s?<div className="team-entry"><div><h2>Vier Freunde. Ein Teamduell.</h2><p>A gegen C, B gegen D, A gegen D, B gegen C. Die anderen schauen live zu.</p>
  <input aria-label="Spielername" placeholder="Dein Name" value={nick} maxLength={16} onChange={e=>rename(e.target.value)}/>
- <button className="go" onClick={()=>send({op:'create',fighter,name:nick})}>Teamraum erstellen</button></div>
+ <div className="rules">
+ <label>Siegziel<select value={goal} onChange={e=>setGoal(+e.target.value)}>{[10,20,30].map(n=><option key={n} value={n}>{n} Siege</option>)}</select></label>
+ <label>Map &amp; Kämpfer<select value={interval} onChange={e=>setIntervalRounds(+e.target.value)}>{[5,10].map(n=><option key={n} value={n}>Alle {n} Runden</option>)}</select></label>
+ </div>
+ <button className="go" onClick={()=>send({op:'create',fighter,name:nick,rounds:goal,interval})}>Teamraum erstellen</button></div>
  <div><h2>Einladung erhalten?</h2><input placeholder="Raumcode" aria-label="Teamcode" value={code} maxLength={8} onChange={e=>change(e.target.value.toUpperCase().trim())}/><button disabled={code.length!==8} onClick={()=>send({op:'join',fighter,name:nick,code})}>Team beitreten</button></div></div>:<>
- <div className="lineup">{s.players.map((p,i)=>{const invited=!p&&invitedNames[s.players.slice(0,i).filter(p=>!p).length];return <div key={i}><b>{playerLabels[i]} · {p?.name||(invited?'Eingeladen':'Offen')} {i===s.slot?'(du)':''}</b>
-  {!p&&host&&name&&s.phase==='lobby'&&<button className="slot-invite" onClick={openPicker}>{invited||'+ Einladen'}</button>}
- {p&&<><Portrait id={p.fighter}/><small>{FIGHTERS[p.fighter].name} {p.ready?'✓':''}</small></>}</div>})}</div>
  {s.phase==='lobby'?<>
  {host&&!!free&&name&&<button className="invite-many" onClick={openPicker}>Freunde einladen · {pending.length?pending.length+' eingeladen':free+' Plätze frei'}</button>}
  {host&&!!free&&!name&&<p>Für direkte Einladungen bitte vor dem Erstellen anmelden. Als Gast kannst du den Link teilen.</p>}
@@ -117,13 +130,14 @@ export default function Team({fighter,name,exit,muted,initial,popup,friends,onFi
  <button className="go" disabled={!chosen.length&&!pending.length} onClick={()=>send({op:'invite',ids:chosen})}>{pending.length?'Auswahl speichern':chosen.length===1?'1 Freund einladen':chosen.length+' Freunde einladen'}</button>
  </div></div>}
  <div className="rules">
+ <label>Siegziel<select disabled={!host} value={s.rounds} onChange={e=>settings({op:'settings',rounds:+e.target.value})}>{[10,20,30].map(n=><option key={n} value={n}>{n} Siege</option>)}</select></label>
+ <label>Map &amp; Kämpfer<select disabled={!host} value={s.interval??5} onChange={e=>settings({op:'settings',interval:+e.target.value})}><option value={5}>Alle 5 Runden</option><option value={10}>Alle 10 Runden</option></select></label>
  <label>Start-PP<select disabled={!host} value={s.power} onChange={e=>settings({op:'settings',power:+e.target.value})}>{[0,50,100].map(n=><option key={n}>{n}</option>)}</select></label>
  {host&&<label>Tauschen<select value="" onChange={e=>send({op:'swap',other:+e.target.value})}><option value="">Teams</option><option value="2">B ↔ C</option><option value="3">B ↔ D</option></select></label>}
  </div>
- <p>Team A: Spieler A und B · Team B: Spieler C und D</p>
- <footer><select aria-label="Fighter" value={me?.fighter} onChange={e=>send({op:'pick',fighter:+e.target.value})}>{FIGHTERS.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select>
- <button className="go" onClick={()=>send({op:'ready',ready:!me?.ready})}>{me?.ready?'Bereit ✓':'Ich bin bereit'}</button>
- {host&&<button disabled={!s.players.every(p=>p?.ready)} onClick={()=>send({op:'start'})}>Teamkampf starten</button>}</footer></>:<div className="team-result">
+ <LobbyGrid seats={s.players} slot={s.slot} choose={fighter=>void send({op:'pick',fighter})} muted={muted} invite={host&&name?openPicker:undefined} pending={invitedNames}/>
+ <footer> <button className="go" onClick={()=>send({op:'ready',ready:!me?.ready})}>{me?.ready?'Bereit ✓':'Ich bin bereit'}</button>
+ <small>Mapwahl nach Bereitschaft und alle {s.interval??5} Runden</small></footer></>:<div className="team-result">
  <h2>Team A　{s.score.join(' : ')}　Team B</h2>
  <p>Team {s.score[0]>s.score[1]?'A':'B'} gewinnt nach {s.round} Runden!</p>
  {host&&<button onClick={()=>send({op:'reset'})}>Zurück zur Lobby</button>}</div>}

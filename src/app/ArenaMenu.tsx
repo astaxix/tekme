@@ -12,7 +12,7 @@ export function ArenaMenu({team,online,training,campaign}:{team:()=>void;online:
    <div><p className="menu-kicker"><i/> TEKME ARCADE <b>01 / 02</b></p><h1 id="command-title">BEREIT FÜRS<br/><em>DUELL?</em></h1><p className="command-subtitle">Spiel gegen einen Freund oder übe erst mal gegen die KI.</p></div>
    <div className="command-play">
     <button className="command-cta" onClick={online}><Users weight="bold"/><span><strong>Mit Freund spielen</strong><small>Privates Duell · 1 gegen 1</small></span><ArrowRight/></button>
-    <button className="command-train" onClick={team}><Users weight="fill"/><span><strong>Teamkampf</strong><small>2 gegen 2 · Zuerst 10 Siege</small></span><ArrowRight/></button>
+    <button className="command-train" onClick={team}><Users weight="fill"/><span><strong>Teamkampf</strong><small>2 gegen 2 · 10, 20 oder 30 Siege</small></span><ArrowRight/></button>
     <button className="command-train" onClick={training}><GameController weight="duotone"/><span><strong>Erst mal trainieren</strong><small>Allein gegen die KI</small></span><ArrowRight/></button>
     <button className="command-train command-campaign" onClick={campaign}><MapTrifold weight="duotone"/><span><strong>Kampagne</strong><small>Neun Story-Kämpfe · XP und Münzen</small></span><ArrowRight/></button>
    </div>
@@ -28,7 +28,7 @@ export function FighterSelection({inspected,selected,choose,training,online,airp
  const detail=useRef<HTMLElement>(null),heading=useRef<HTMLHeadingElement>(null);
  useEffect(()=>{heading.current?.focus({preventScroll:true});},[]);
  useEffect(()=>{
-  if(inspected!==null&&window.matchMedia('(orientation:portrait) and (max-width:760px)').matches)detail.current?.scrollIntoView({block:'nearest'});
+  if(inspected!==null&&window.matchMedia('(max-height:650px), (max-width:760px)').matches)detail.current?.scrollIntoView({block:'nearest'});
  },[inspected]);
  const f=inspected===null?null:FIGHTERS[inspected];
  return <div className="dossier-view">

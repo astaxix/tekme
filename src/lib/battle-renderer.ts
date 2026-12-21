@@ -19,12 +19,15 @@ import {FLOOR,WIDTH,MAUSIG,STRIKE_TIMING,type Player,type SkillEffect,type World
 
 type Frame={x:number;y:number;w:number;h:number;anchor:number;baseline:number};
 type Sheet={src:string;width:number;height:number;cols:number;rows:number;frames:Frame[];heightRef:number};
+import tandem from './tandem.json';
+import {tandemArt} from './tandem-art';
+import oli from './oli.json';
 import duo from './duo.json';
 import {duoPose,glow,rush} from './duo-art';
 import crew from "./crew.json";
 import {thorsten} from './thorsten';
 import {crewEffect} from "./crew-effect";
-const atlas={...duo,...crew,...atlasData,...haraldAtlas,...milaAtlas,...milaPunchAtlas,...milaKickAtlas} as Record<string,Sheet>;
+const atlas={...tandem,...oli,...duo,...crew,...atlasData,...haraldAtlas,...milaAtlas,...milaPunchAtlas,...milaKickAtlas} as Record<string,Sheet>;
 // Guard boots occupy the first 25 rows of the next grid cell.
 for(const f of atlas.poses.frames.slice(7,14)){f.h=263;f.baseline=262;}
 const poseScale=[
@@ -33,7 +36,7 @@ const poseScale=[
  [.84,.94,.91,.96],[.77,.91,.83,.88],[.79,.92,.86,.90],
  [.79,.92,.86,.91],[.95,.95,1.21,.96],[1,1,1,1]
 ];
-const names=['dennis','robin','florian','backennecker','laura','karin','bettina','harald','mila','crew9','crew10','crew11','crew12','crew13'];
+const names=['dennis','robin','florian','backennecker','laura','karin','bettina','harald','mila','crew9','crew10','crew11','crew12','crew13','crew14','crew15','crew16'];
 const images=new Map<string,HTMLImageElement>();
 function load(src:string){let image=images.get(src);if(!image){image=new Image();image.decoding='async';image.src=src;images.set(src,image);}return image;}
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
@@ -54,6 +57,7 @@ export function preloadBattle(characters:readonly number[],arena:ArenaId){
 const SIGMA_SPRITE='/animation/deno-sigma-baked.webp';
 
 export class BattleRenderer{
+ onSlam?:(x:number)=>void;
  ctx:CanvasRenderingContext2D;w=1280;h=720;dpr=1;clock=0;cameraX=640;zoom=1;shake=0;freeze=0;
  actors:Actor[]=[];particles:Particle[]=[];seen=new Set<number>();hitIds=new Map<number,number>();
  bg:HTMLImageElement;ready:Promise<unknown>;reduced:boolean;stage:HTMLCanvasElement;shadowStamp:HTMLCanvasElement;stageDirty=true;stageHasImage=false;quality=1;effectFrames=new Map<number,HTMLCanvasElement>();
@@ -62,6 +66,8 @@ export class BattleRenderer{
  readonly directSprites:boolean;
  constructor(public canvas:HTMLCanvasElement,characters:[number,number],arena:ArenaId=DEFAULT_ARENA,private hats:[boolean,boolean]=[false,false],private hands:[boolean,boolean]=[false,false]){
   this.bg=load(ARENAS[arena].asset);
+  load('/animation/landings.webp');
+  if(arena==='bathroom')load('/animation/harald-card-optic.webp');
   this.ctx=canvas.getContext('2d',{alpha:false})!;this.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Mobile WebKit can silently omit an offscreen CanvasImageSource while its
   // backing texture is recycled. Use original decoded atlases for fighters.
@@ -276,8 +282,23 @@ export class BattleRenderer{
   const dip=p.action==='kneel'?1:0;
   a.dip=this.reduced?dip:a.dip+(dip-a.dip)*(1-Math.exp(-dt*20));
   if(a.dip>.005){c.scale(1,1-a.dip*.24);if(p.action==='kneel')c.rotate(-.06*a.dip);}
-  if(p.action==='knockdown'){const fall=ease(a.age/.22);c.translate(-fall*52,-12*fall);c.rotate(-fall*1.36);}
-  if(p.action==='ko'){const t=ease(a.age/.6);c.translate(-t*48,-10*t);c.rotate(-t*1.35);}
+  if(p.action==='knockdown'){const fall=ease(a.age/.22);c.translate(-fall*52,a.y*fall/grow-85);c.rotate(-fall*1.51);c.translate(0,85);}
+  if(p.action==='ko'){
+   const t=Math.min(1,a.age/.44)**2,bounce=Math.sin(Math.PI*clamp((a.age-.44)/.21,0,1));
+   if(a.age>=.44&&a.age-dt<.44){this.ground(a.x-65*p.facing);this.shake=13;this.onSlam?.(a.x);}
+   c.translate(-55*t,a.y*t/grow-19*bounce);
+   const landed=load('/animation/landings.webp');
+   if(t===1&&landed.naturalWidth){
+    const row=Math.floor(p.character/3),col=p.character%3;
+    const floor=[230,437,635,839,1031,1242][row];
+    const left=[6,422,840][col];
+    const center=clamp(a.x-p.facing*110,185,1095);
+    c.translate((center-a.x)*p.facing/grow+55,0);
+    c.drawImage(landed,left,floor-175,412,175,-204,-150,408,173);
+    c.restore();return;
+   }
+   c.translate(0,-85);c.rotate(-Math.PI*.5*t);c.translate(0,85);
+  }
   else if(p.action==='hit'){c.translate(-Math.sin(Math.min(1,p.actionTime/.26)*Math.PI)*11,0);c.rotate(-.045*Math.sin(p.actionTime*12));}
   if(a.buff>.02&&this.quality>.85){c.shadowColor='#ffbf73';c.shadowBlur=10*a.buff;}
   if(p.action==='special'||p.action==='special2'){const wind=Math.sin(clamp(p.actionTime/.65,0,1)*Math.PI);c.rotate(-wind*.025);}
@@ -297,6 +318,14 @@ export class BattleRenderer{
    c.translate(8*u-10,-9+4*u);c.rotate(.16);
   }
   const frame=this.frameFor(p,a.age,a.stride);
+  if(p.action!=='ko'&&(p.danceUntil||p.character===15&&p.action==='special')){
+   const beat=this.clock*Math.PI*4;
+   c.translate(25*Math.sin(beat)*p.facing,-33*Math.abs(Math.sin(beat)));
+   c.rotate(.17*Math.cos(beat)*p.facing);
+   if(p.danceUntil&&Math.sin(beat)>.45)Object.assign(frame,this.frameFor({...p,action:'jump'},a.age,a.stride));
+  }
+  if(p.character===15&&p.action==='special3')c.translate(0,-60*Math.sin(Math.PI*Math.min(1,p.actionTime/1.55)));
+
   if((p.character>=9||(p.character===2&&p.buff>0))&&p.action==='walk'&&!this.reduced)c.translate(0,-8*Math.abs(Math.sin(a.stride/37)));
   const mouse=p.character===8&&p.action==='special'&&p.actionTime>=MAUSIG.takeoff&&p.actionTime<MAUSIG.revert;
   if(mouse){
@@ -385,6 +414,29 @@ export class BattleRenderer{
  }
  skill(e:SkillEffect,w:World){
   const c=this.ctx,progress=clamp(1-e.t/e.duration,0,1),owner=w.players[e.owner],target=w.players[e.target],direction=e.targetX>=e.sourceX?1:-1,fade=Math.sin(progress*Math.PI),sx=this.actors[e.owner]?.x??e.sourceX,tx=this.actors[e.target]?.x??e.targetX;
+  if(owner.character>=15)return tandemArt(c,e,w,sx,tx);
+  if(e.kind==='chick'){
+   const t=5-e.t,u=t%1,side=tx>=sx?1:-1;
+   c.save();c.translate(sx+(tx-side*90-sx)*ease(Math.min(t/.58,1)),FLOOR-(u>.33&&u<.72?Math.sin((u-.33)*8)*39:0));
+   c.scale(side,1);c.globalAlpha=Math.min(1,e.t*5);
+   this.sprite(14,'crew14',u<.33||u>.94?12:u<.68?13:14+Math.floor(t)%2,192);c.restore();return;
+  }
+  if(e.kind==='sing'||e.kind==='grin'){
+   c.save();c.translate(sx,FLOOR-owner.y-277);c.scale(direction,1);
+   c.globalAlpha=fade;c.shadowColor='#bc64ff';c.shadowBlur=14;
+   if(e.kind==='sing'){
+    c.strokeStyle='#e7c7ff';c.lineWidth=4;c.font='bold 44px serif';
+    for(let i=0;i<6;i++){
+     const u=(progress+i/6)%1,x=60+u*Math.abs(e.targetX-sx);
+     c.beginPath();c.arc(x,30,30+u*100,-.8,.8);c.stroke();
+     c.fillStyle=i%2?'#ffd880':'#fff';c.fillText(i%2?'♫':'♪',x,20+Math.sin(u*10)*62);
+    }
+   }else{
+    c.translate(25,2);c.fillStyle='#fffdcd';c.shadowColor='#fff';
+    for(let i=0;i<12;i++){c.rotate(Math.PI/6);c.beginPath();c.moveTo(-6,0);c.lineTo(0,(i%2?70:156)*fade);c.lineTo(6,0);c.fill();}
+   }
+   c.restore();return;
+  }
   if(e.kind==='spew'||e.kind==='finger'){
    const dir=e.targetX>=e.sourceX?1:-1;
    return thorsten(c,e.kind==='finger',e.duration-e.t,e.sourceX,FLOOR-owner.y,dir,Math.abs(e.targetX-e.sourceX),e.hit?owner.y-target.y:0);
@@ -504,6 +556,17 @@ export class BattleRenderer{
   this.renderStage();
   c.setTransform(this.dpr,0,0,this.dpr,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.imageSmoothingEnabled=true;
   c.drawImage(this.stage,0,0,this.w,this.h);
+  if(this.stageHasImage&&this.bg.src.endsWith(ARENAS.bathroom.asset)){
+   const spy=load('/animation/harald-card-optic.webp');
+   if(spy.naturalWidth){
+    const scale=Math.max(this.w/this.bg.width,this.h/this.bg.height)*1.045,bw=this.bg.width*scale,bh=this.bg.height*scale;
+    const peek=this.reduced?1:clamp(1.7*Math.sin(this.clock*.87),0,1);
+    c.save();c.translate((this.w-bw)/2,(this.h-bh)*.48);c.scale(bw/600,bh/338);
+    c.beginPath();c.rect(339,109,16,21);c.rect(339,133,16,20);c.clip();
+    c.globalAlpha=.87;c.translate(359,143-31*peek);c.scale(-1,1);c.drawImage(spy,0,0,24,45);
+    c.fillStyle='#3883b744';c.fillRect(0,0,24,45);c.restore();
+   }
+  }
   const unit=Math.min(this.h/720*this.zoom,this.w/1340),shake=this.reduced?0:this.shake;this.shake*=Math.exp(-dt*23);
   c.save();c.translate(this.w/2-this.cameraX*unit+Math.sin(this.clock*95)*shake*unit,this.h*.805-FLOOR*unit+Math.cos(this.clock*112)*shake*.25*unit);c.scale(unit,unit);c.imageSmoothingEnabled=false;
   for(let i=0;i<2;i++){const p=world.players[i],x=this.actors[i]?.x??p.x,lift=this.actors[i]?.y??p.y;

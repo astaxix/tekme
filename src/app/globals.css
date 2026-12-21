@@ -20,6 +20,6 @@ h1,.logo,.fighter-caption h2,.card-name strong,.modal h2,.result-panel h2,.round
 .modal .lobby-player>.harald-sprite{aspect-ratio:160/240}
 
 .mila-sprite{background:url('/animation/mila-card.webp') bottom center/contain no-repeat;aspect-ratio:180/256}
-.lobby-roster{grid-template-columns:repeat(14,minmax(0,1fr))}
+.lobby-roster{grid-template-columns:repeat(17,minmax(0,1fr))}
 .status-row .icy-status{background:#133850;color:#c5f3ff}
 @media (orientation:portrait) and (max-width:900px){.lobby-roster{grid-template-columns:repeat(3,minmax(0,1fr))}}

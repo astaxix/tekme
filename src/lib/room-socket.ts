@@ -81,7 +81,7 @@ export async function serveRoomSocket(ws:WebSocket,code:string,token:string){
      const packet=readVoiceSignal(m,host);if(packet)await publish(packet);
      return;
     }
-    const allowed=host?['lobby','state','start','ping','pong','rematch']:['hello','input','ping','pong','rematch'];if(!allowed.includes(m.type))return;
+    const allowed=host?['mapVote','lobby','state','start','ping','pong','rematch']:['mapChoice','hello','input','ping','pong','rematch'];if(!allowed.includes(m.type))return;
     if(m.type==='hello'&&!validPlayer(m.player))return;
     if(m.type==='lobby'){
      const players=m.players;if(!Array.isArray(players)||players.length!==2||!players.every(p=>p===null||validPlayer(p)))return;
