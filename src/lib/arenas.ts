@@ -1,5 +1,5 @@
 export const ARENAS = {
- mcdonalds:{name:"McDonald’s",detail:'Parkplatz · Brunsheim',asset:'/arena-mcdonalds.webp'},
+ mcdonalds:{name:"McDonald’s Sponsheim",detail:'Parkplatz',asset:'/arena-mcdonalds.webp'},
  salon:{name:'Wohnzimmer',detail:'Lampenlicht · Holz & Leder',asset:'/arena-wohnzimmer.webp'},
  bathroom:{name:'Badezimmer',detail:'Mondlicht · Holz & Porzellan',asset:'/arena-badezimmer.webp'},
  bingen:{name:'Büro Bingen',detail:'Abendlicht · Parkett',asset:'/arena-bingen.webp'},
