@@ -16,5 +16,7 @@ export const FIGHTERS = [
  {id:14,name:'YO OLI',title:'Mikro an!',style:'Pop Star',color:'#ca86ff',power:7,speed:9,defense:6,desc:'Bringt mit seiner Stimme die Arena zum Beben.',special:'SINGEN',special2:'CHICK RUFEN',skill1:'sing',skill2:'chick',range:1,damage:1,speedFactor:1.04},
  {id:15,name:'KÖNIG THOMAS',title:'Im Takt',style:'Tandem',color:'#82e6df',power:8,speed:6,defense:8,desc:'Bestimmt den Rhythmus und findet Ruhe im Chaos.',special:'TANDEM TANZEN',special2:'SINGEN',skill1:'tandem',skill2:'chorus',range:1,damage:1,speedFactor:1},
  {id:16,name:'LISBETH',title:'Das letzte Wort',style:'Erbstreit',color:'#ffa9bf',power:8,speed:7,defense:7,desc:'Serviert Spiegeleier und kassiert das Erbe.',special:'SPIEGELEI',special2:'ERBE ABZIEHEN',skill1:'egg',skill2:'inherit',range:1,damage:1,speedFactor:1},
+ {id:17,name:'DRACHENLORD',title:'Feuer frei',style:'Drachenpower',color:'#ff7435',power:10,speed:5,defense:8,desc:'Verwandelt sich in einen feuerspeienden Drachen und setzt Giftwolken frei.',special:'DRACHENPOWER',special2:'FURZEN',skill1:'dragon',skill2:'gas',range:1,damage:1.13,speedFactor:.9},
+ {id:18,name:'KARIN RITTER',title:'Geldregen',style:'Flaschenwurf',color:'#e4b7ed',power:7,speed:7,defense:7,desc:'Wächst im Zigarettenrauch und lässt Geldscheine regnen.',special:'ZIGARETTE RAUCHEN',special2:'BIERFLASCHE WERFEN',skill1:'cigarette',skill2:'beerThrow',range:1,damage:1,speedFactor:1},
 ] as const;
 export type FighterId = typeof FIGHTERS[number]['id'];

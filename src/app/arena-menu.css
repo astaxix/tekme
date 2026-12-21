@@ -328,3 +328,5 @@
  .tek-training .training-start{margin:0 0 0 2%;width:51%;min-width:0;vertical-align:middle;font-size:12px}
 }
 .dossier-roster .dossier-sprite:is([data-menu-fighter="12"],[data-menu-fighter="13"],[data-menu-fighter="15"],[data-menu-fighter="16"]){aspect-ratio:1/1}
+.dossier-roster .dossier-sprite:is([data-menu-fighter="17"],[data-menu-fighter="18"]){aspect-ratio:1/1}
+@media(orientation:landscape) and (max-height:450px){.tek-training .training-roster button{height:11dvh;min-height:36px}}

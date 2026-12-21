@@ -16,5 +16,7 @@ export const THIRD = [
  {kind:'grin',name:'LÄCHELN',description:'Ein strahlendes Grinsen lässt den Gegner erstarren und vergiftet ihn.',active:.38,duration:1},
  {kind:'meditate',name:'MEDITATION',description:'Schwebt im Lotussitz und heilt bis zu 20 Lebenspunkte.',active:.58,duration:1.55},
  {kind:'hair',name:'HAARAUSFALL',description:'Dem Gegner fallen die Haare aus. Verursacht Schaden und vergiftet für 4 Sekunden.',active:.38,duration:1.1},
+ {kind:'belch',name:'RÜLPSEN',description:'Ein heftiger Rülpser mit Brocken stößt den Gegner zurück, schadet ihm und vergiftet ihn.',active:.38,duration:1.12},
+ {kind:'cashRain',name:'HARTZ 4',description:'Geldscheine regnen auf den Gegner herab und verursachen Schaden.',active:.46,duration:1.14},
 ] as const;
 export type ThirdKind=typeof THIRD[number]['kind'];
