@@ -21,5 +21,6 @@ export const FIGHTERS = [
  {id:19,name:'CHRISTIAN WOLF',title:'Noch eine Wiederholung',style:'Power Training',color:'#ff529a',power:9,speed:8,defense:6,desc:'Spritzt Zerup, stärkt sich mit einem Shake und springt direkt aus dem Liegestütz.',special:'ZERUP SPRITZEN',special2:'MORE SHAKE',skill1:'zerup',skill2:'moreShake',range:1,damage:1.04,speedFactor:1.05},
  {id:20,name:'TRUMP',title:'Der Deal',style:'Machtspiel',color:'#88b9ff',power:8,speed:6,defense:8,desc:'Erzwingt eine Verbeugung, hält Gegner mit Geld fest und ruft einen Jet.',special:'MACHTVOLL',special2:'GEGNER KAUFEN',skill1:'commandBow',skill2:'buyout',range:1,damage:1,speedFactor:1},
  {id:21,name:'JESUS',title:'Das Wunder',style:'Himmelslicht',color:'#ffdc83',power:8,speed:7,defense:7,desc:'Schwebt über der Arena und ruft drei Jünger zu Hilfe.',special:'WEIN TRINKEN',special2:'JÜNGER RUFEN',skill1:'wine',skill2:'disciples',range:1,damage:1,speedFactor:1},
+ {id:22,name:'MICHAEL JACKSON',title:'Im Rampenlicht',style:'Moonwalk',color:'#b294ff',power:7,speed:9,defense:6,desc:'Gleitet rückwärts aus der Reichweite und hält Gegner mit seiner Stimme fest.',special:'MOONWALK',special2:'SINGEN',skill1:'moonwalk',skill2:'vocal',range:1,damage:1,speedFactor:1},
 ] as const;
 export type FighterId = typeof FIGHTERS[number]['id'];

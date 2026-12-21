@@ -21,5 +21,6 @@ export const THIRD = [
  {kind:'pushLeap',name:'LIEGESTÜTZ-SPRUNG',description:'Springt aus dem Liegestütz auf den Gegner und wirft ihn beim Aufprall zu Boden.',active:1.02,duration:1.49},
  {kind:'jet',name:'JET RUFEN',description:'Ein Jet fliegt auf den Gegner zu und verursacht beim Einschlag Schaden.',active:.83,duration:1.28},
  {kind:'scripture',name:'SCHRIFTEN VORLESEN',description:'Liest aus der Schriftrolle, hält das Ziel 1,6 Sekunden fest und vergiftet es für vier Sekunden.',active:.42,duration:1.2},
+ {kind:'nose',name:'NASE WERFEN',description:'Schleudert eine Nase im Bogen auf den Gegner und verursacht Schaden.',active:.7,duration:1.04},
 ] as const;
 export type ThirdKind=typeof THIRD[number]['kind'];

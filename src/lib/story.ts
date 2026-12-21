@@ -34,7 +34,7 @@ export const STORY:Chapter[]=[
  [8,'Doppelter Boden','Mila versteckt zwei Marken unter den Dielen. Sobald du dich bückst, springt sie aus ihrem Versteck.'],
  [15,'König ohne Krone','Thomas legt die neunte Marke ab. „Die Krone gehört dem, der entscheidet, wann die Musik verstummt.“'],
 
- [1,'Sendepause','Robin setzt die Marken ins Schaltpult. Der Bildschirm zeigt deine erste Niederlage. Dabei hast du diesen Kampf gewonnen.'],
+ [22,'Zugabe','Michael Jackson gleitet rückwärts ins Scheinwerferlicht. Der Bildschirm zeigt deine erste Niederlage. Dabei hast du diesen Kampf gewonnen.'],
  [0,'Die andere Aufnahme','Deno spielt den Kampf Bild für Bild ab. Sein Doppelgänger trägt die Kamera auf der anderen Schulter.'],
  [6,'Pulsprobe','Bettina entdeckt zwei Pulskurven unter deinem Namen. Nur eine reagiert, wenn du getroffen wirst.','bathroom'],
  [10,'Spätschicht','Thorsten schiebt den Schrank zur Seite. Ein schmaler Gang führt direkt unter die erste Arena.','bathroom'],
