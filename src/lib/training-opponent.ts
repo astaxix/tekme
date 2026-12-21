@@ -1,4 +1,4 @@
-import {blankInput, CONTACT_REACH, HURTBOX_EDGE, SKILL_COST, STRIKE_TIMING,type Action,type Input,type World} from './engine';
+import {currentTechnique,techniques,blankInput, CONTACT_REACH, HURTBOX_EDGE, SKILL_COST, STRIKE_TIMING,type Action,type Input,type World} from './engine';
 import {THIRD} from './special-three';
 
 type Plan='wait'|'advance'|'backstep'|'guard'|'jab'|'kick'|'low'|'jump'|'special1'|'special2'|'special3';
@@ -35,7 +35,8 @@ export function createTrainingOpponent(random:()=>number=Math.random){
     approachBy=now+.65;
    }
    if(self.hp<=0||self.stun>0||self.holdUntil>now||(self.frozenUntil??0)>now||self.action==='knockdown')return EMPTY;
-   const windup=STRIKES[other.action]??(other.action==='special3'?{active:THIRD[other.character].active,activeEnd:THIRD[other.character].active+.06,duration:THIRD[other.character].duration}:undefined);
+   const technique=currentTechnique(other);
+   const windup=technique?techniques[technique]:STRIKES[other.action]??(other.action==='special3'?{active:THIRD[other.character].active,activeEnd:THIRD[other.character].active+.06,duration:THIRD[other.character].duration}:undefined);
    const threat=other.facing===-toward&&gap<myKick+24&&windup&&other.actionTime>=.085&&other.actionTime<=windup.active+.05;
    const started=now-other.actionTime;
    const attacking=['jab','kick','low','jump','special1','special2','special3'].includes(plan);

@@ -1,3 +1,5 @@
+import {currentTechnique} from './engine';
+import {turnPose,wind} from './directional';
 import extraAtlas from './expansion.json';
 import {gear,approach as launchArt,extras} from './expansion-art';
 import {art,preloadArt} from './premium';
@@ -270,15 +272,19 @@ export class BattleRenderer{
   a.buff+=(Number(p.buff>0)-a.buff)*(1-Math.exp(-dt*7));a.facing=p.facing;
   const grow=(p.character===2&&p.buff>0)||p.character===3||p.character>=9||p.lookBuff?1+a.buff*(p.character>=23?.36:p.lookBuff==='fiveMinutes'?.34:p.lookBuff==='coffee'?.24:.20):1,buzzed=p.character===2&&p.buff>0,buzzWobble=buzzed&&!this.reduced&&['walk','idle','special2'].includes(p.action)?Math.sin(this.clock*9+slot)*.047*a.buff:0;
   c.save();c.translate(a.x,FLOOR-a.y);c.scale(p.facing*grow,grow);if(p.character===16)c.scale(.85,.85);
-  if(!this.reduced)motion(c,p,a.stride,a.age,this.quality>.75);
+  const technique=currentTechnique(p);
+  if(technique&&!this.reduced)wind(c,p,technique,styles[p.character][5],false);
+  if(technique)c.save();
+  const pose=technique?turnPose(c,p,technique,this.reduced):p;
+  if(!this.reduced&&!technique)motion(c,p,a.stride,a.age,this.quality>.75);
   if(p.rising&&(p.action==='punch'||p.action==='airKick')){
    const timing=STRIKE_TIMING[p.action];
    const tilt=clamp(p.actionTime/timing.active,0,1)*clamp((timing.duration-p.actionTime)/(timing.duration-timing.activeEnd),0,1);
    c.translate(0,-165);c.rotate(-.27*tilt);c.translate(0,165);
   }
   if(buzzWobble)c.rotate(buzzWobble);
-  const weight=kickWeight(p.action,p.actionTime,this.reduced);
-  if(!this.reduced&&p.action==='punch'){
+  const weight=kickWeight(p.action,pose.actionTime,this.reduced||!!technique);
+  if(!technique&&!this.reduced&&p.action==='punch'){
    const t=p.actionTime,wind=Math.sin(Math.PI*clamp(t/.12,0,1)),drive=ease(clamp(t/.12,0,1))*(1-ease(clamp((t-.18)/.12,0,1)));
    // Keep the feet at the sprite anchor. Readable weight transfer rather
    // than flattening the whole character to sell a punch.
@@ -336,7 +342,7 @@ export class BattleRenderer{
    const u=Math.sin(p.actionTime*24);
    c.translate(8*u-10,-9+4*u);c.rotate(.16);
   }
-  const frame=this.frameFor(p,a.age,a.stride);
+  const frame=this.frameFor(pose,a.age,a.stride);
   if(p.action!=='ko'&&(p.danceUntil||p.character===15&&p.action==='special')){
    const beat=this.clock*Math.PI*4;
    c.translate(25*Math.sin(beat)*p.facing,-33*Math.abs(Math.sin(beat)));
@@ -375,18 +381,22 @@ export class BattleRenderer{
    }
    c.restore();
   }
-  if(!mouse)gear(c,p);
-  if(!mouse&&!p.input.sword&&this.hands[slot]&&!(p.character===4&&p.action==='special2'))drawHeldBottle(c,p,this.reduced);
+  if(!mouse)gear(c,pose);
+  if(!mouse&&!p.input.sword&&this.hands[slot]&&!(p.character===4&&p.action==='special2'))drawHeldBottle(c,pose,this.reduced);
   if(p.character<9&&p.action==='special3'&&p.actionTime<THIRD[p.character].active){const third=THIRD[p.character];windup(c,third.kind,p.actionTime/third.active,this.reduced);}
+  if(technique){
+   c.restore();
+   if(!this.reduced)wind(c,p,technique,styles[p.character][5],true);
+  }
   c.restore();
-  if(!this.reduced&&(p.action==='airKick'||p.action==='spinKick')){
+  if(!technique&&!this.reduced&&(p.action==='airKick'||p.action==='spinKick')){
    const air=p.action==='airKick',t=STRIKE_TIMING[p.action],progress=clamp(p.actionTime/t.duration,0,1);
    c.save();c.translate(a.x+p.facing*(air?63:76),FLOOR-a.y-(air?126:58));c.scale(p.facing,1);
    const sweep=(progress*.97-.18)*2*Math.PI,opacity=Math.min(1,progress*7,(1-progress)*5);
    for(let i=0;i<3;i++){c.globalAlpha=opacity*(.52-i*.105);c.strokeStyle=i===1?styles[p.character][5]:air?['#cafeff','#72dff0','#87a4ff'][i]:['#fff1c0','#ffc679','#f9815c'][i];c.lineWidth=5-i;c.beginPath();c.ellipse(0,i*8,air?100+i*9:114+i*10,air?68+i*4:20+i*4,air?-.18:-.06,sweep-i*.12,sweep+1.68-i*.1);c.stroke();}
    c.restore();
   }
-  if(!p.rising&&!this.reduced&&this.quality>.75&&(p.action==='punch'||p.action==='kick')){
+  if(!technique&&!p.rising&&!this.reduced&&this.quality>.75&&(p.action==='punch'||p.action==='kick')){
    const punch=p.action==='punch',timing=STRIKE_TIMING[p.action],phase=(p.actionTime-timing.active*.62)/(timing.activeEnd+.06-timing.active*.62);
    if(phase>0&&phase<1){
     const y=FLOOR-a.y-(punch?194:149),x=a.x,reach=73+59*ease(phase);

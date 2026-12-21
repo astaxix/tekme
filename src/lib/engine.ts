@@ -3,7 +3,8 @@ import {THIRD} from './special-three';
 export type Input={heal?:boolean;power?:boolean;ammo?:boolean;sword?:boolean;halo?:boolean;left:boolean;right:boolean;up:boolean;down:boolean;punch:boolean;kick:boolean;block:boolean;special:boolean;special2:boolean;special3:boolean};
 export const blankInput=():Input=>({left:false,right:false,up:false,down:false,punch:false,kick:false,block:false,special:false,special2:false,special3:false,heal:false,power:false,ammo:false,sword:false,halo:false});
 export type Action='idle'|'walk'|'jump'|'crouch'|'punch'|'kick'|'airKick'|'spinKick'|'special'|'special2'|'special3'|'kneel'|'knockdown'|'block'|'hit'|'frozen'|'ko';
-export type Player={spinAt?:number;launch?:number;itemHeld?:boolean;rocketUsed?:boolean;rocketAt?:number;danceUntil?:number;helperUntil?:number;nextStrike?:number;turnedUntil?:number;rising?:boolean;character:number;x:number;y:number;vx:number;vy:number;hp:number;energy:number;wins:number;action:Action;actionTime:number;cooldown:number;facing:number;hit:boolean;combo:number;lastHit:number;input:Input;poison:number;hacked:number;stun:number;holdUntil:number;punchWasHeld:boolean;punchBufferedUntil:number;haze:number;buff:number;tempHp:number;lookBuff?:'sigma'|'coffee'|'fiveMinutes';frozenUntil?:number};
+export type Technique='backfist'|'roundhouse'|'uppercut'|'sky'|'sweep';
+export type Player={tech?:Technique;secondPass?:boolean;kickWasHeld?:boolean;kickUntil?:number;queuedDir?:number;queuedVertical?:number;spinAt?:number;launch?:number;itemHeld?:boolean;rocketUsed?:boolean;rocketAt?:number;danceUntil?:number;helperUntil?:number;nextStrike?:number;turnedUntil?:number;rising?:boolean;character:number;x:number;y:number;vx:number;vy:number;hp:number;energy:number;wins:number;action:Action;actionTime:number;cooldown:number;facing:number;hit:boolean;combo:number;lastHit:number;input:Input;poison:number;hacked:number;stun:number;holdUntil:number;punchWasHeld:boolean;punchBufferedUntil:number;haze:number;buff:number;tempHp:number;lookBuff?:'sigma'|'coffee'|'fiveMinutes';frozenUntil?:number};
 export type SkillEffect={kind:string;owner:number;target:number;sourceX:number;targetX:number;t:number;duration:number;locked?:boolean;cue?:number;hit?:boolean};
 export type World={players:[Player,Player];time:number;round:number;phase:'intro'|'fight'|'roundover'|'over';phaseTime:number;winner:number;tick:number;effects:{id:number;kind:string;x:number;y:number;t:number;block:boolean;damage?:number}[];skills:SkillEffect[]};
 export const WIDTH=1280,HEIGHT=720,FLOOR=588;
@@ -19,7 +20,20 @@ export const STRIKE_TIMING={
 const attacks={...STRIKE_TIMING,special:{duration:1.05,active:.3,cooldown:1.2},special2:{duration:1.05,active:.3,cooldown:1.2}};
 type Attack=keyof typeof attacks|'special3';
 export const MAUSIG={takeoff:.12,land:.61,revert:.77,duration:1.03,distance:370,height:169} as const;
+export const techniques={
+ backfist:{duration:.42,active:.19,activeEnd:.26,damage:10,cooldown:.49},
+ roundhouse:{duration:.58,active:.26,activeEnd:.35,damage:15,cooldown:.68},
+ uppercut:{duration:.42,active:.12,activeEnd:.21,damage:10,cooldown:.52},
+ sky:{duration:.61,active:.18,activeEnd:.26,damage:13,cooldown:.76},
+ sweep:{duration:.59,active:.20,activeEnd:.27,damage:12,cooldown:.74},
+} as const;
+export function currentTechnique(p:Player){
+ const t=p.tech;
+ return t&&p.action===(t==='backfist'||t==='uppercut'?'punch':t==='roundhouse'?'kick':t==='sky'?'airKick':'spinKick')?t:undefined;
+}
 function attackFor(p:Player,action=p.action){
+ const tech=currentTechnique(p);
+ if(tech&&action===p.action)return techniques[tech];
  if(p.character>=22&&action==='special')return {duration:1.07,active:p.character===23?.27:.65,cooldown:1.2};
  if(p.character>=22&&action==='special2')return {duration:1.15,active:p.character===24?.22:.68,cooldown:1.25};
  if(p.character===18&&action==='special2')return {duration:1.05,active:.46,cooldown:1.2};
@@ -292,7 +306,7 @@ function thirdSkill(w:World,slot:number){
   const connected=forwards>0&&forwards<=630&&difference<115&&q.hp>0&&q.action!=='ko';
   const blocked=connected&&q.action==='block'&&q.y===0,locked=connected&&!blocked,duration=locked?2:.55,cue=w.tick*2+slot;
   w.skills.push({kind,owner:slot,target:1-slot,sourceX:p.x,targetX:connected?q.x:p.x+p.facing*Math.max(160,Math.min(630,forwards)),t:duration,duration,locked,hit:connected,cue});
-  if(locked){q.frozenUntil=w.time+2;q.action='frozen';q.actionTime=0;q.vx=0;q.vy=0;q.punchBufferedUntil=0;}
+  if(locked){q.frozenUntil=w.time+2;q.action='frozen';q.actionTime=0;q.vx=0;q.vy=0;q.kickUntil=q.punchBufferedUntil=0;}
   if(blocked)w.effects.push({id:cue,kind,x:q.x,y:FLOOR-179-q.y,t:.22,block:true});
   return;
  }
@@ -368,7 +382,14 @@ export function step(w:World,dt:number){
     w.effects.push({id:w.tick*2+slot,kind:'punch',x:q.x,y:FLOOR-107,t:.19,block});
    }
   }
-  if(p.input.punch&&!p.punchWasHeld)p.punchBufferedUntil=w.time+(p.character===4?.22:.145);
+  // Keep the stick direction that was pressed with a tap during recovery.
+  if((p.input.punch&&!p.punchWasHeld)||(p.input.kick&&!p.kickWasHeld)){
+   p.queuedDir=Number(p.input.right)-Number(p.input.left);
+   p.queuedVertical=Number(p.input.up)-Number(p.input.down);
+   p.kickUntil=p.input.kick?w.time+.145:0;
+   p.punchBufferedUntil=p.input.kick?0:w.time+(p.character===4?.22:.145);
+  }
+  p.kickWasHeld=p.input.kick;
   p.punchWasHeld=p.input.punch;
   if(p.poison>0){hurt(p,4.2*Math.min(dt,p.poison));p.poison=Math.max(0,p.poison-dt);}
   if(p.hacked>0){hurt(p,3*Math.min(dt,p.hacked));p.hacked=Math.max(0,p.hacked-dt);}
@@ -379,12 +400,12 @@ export function step(w:World,dt:number){
   const dance=w.skills.find(e=>e.kind==='tandem'&&e.target===slot);
   if(dance&&!onCall(p)&&Math.hypot(p.x-q.x,p.y-q.y)<=325){
    p.danceUntil=w.time+dance.t;
-   p.action='idle';p.vx=p.vy=p.y=p.punchBufferedUntil=0;
+   p.action='idle';p.vx=p.vy=p.y=p.kickUntil=p.punchBufferedUntil=0;
    hurt(p,10*Math.min(dt,dance.t));continue;
   }
   delete p.danceUntil;
   if(p.frozenUntil!==undefined){
-   if(w.time+1e-8<p.frozenUntil){p.vx=0;p.vy=0;p.action='frozen';p.punchBufferedUntil=0;continue;}
+   if(w.time+1e-8<p.frozenUntil){p.vx=0;p.vy=0;p.action='frozen';p.kickUntil=p.punchBufferedUntil=0;continue;}
    delete p.frozenUntil;p.action='idle';p.actionTime=0;
   }
   if(p.turnedUntil){
@@ -421,27 +442,38 @@ export function step(w:World,dt:number){
     const travel=Math.min(Math.abs(p.vx)*dt,gap>0?Math.max(0,gap-BODY_DISTANCE):Infinity);
     p.x=Math.max(STAGE_MIN,Math.min(STAGE_MAX,p.x+p.facing*travel));
    }
+   const tech=currentTechnique(p);
+   const tornado=tech==='sky'||tech==='sweep';
+   if(tornado&&!p.secondPass&&p.actionTime>=.385){
+    p.secondPass=true;p.hit=false;
+   }
+   if(tech&&tech!=='uppercut'&&!p.rising){
+    const gap=(q.x-p.x)*p.facing-BODY_DISTANCE;
+    const drive=tornado?95:tech==='roundhouse'?184:138;
+    if(gap>0&&p.actionTime<(tornado?.43:attack.active))
+     p.x+=p.facing*Math.min(gap,drive*dt*(p.haze>0?.5:1));
+   }
    if(!p.hit&&p.actionTime>=attack.active){
     if(onCall(q)&&!['absorb','mutate','wine','disciples','moreShake','cigarette','meditate','tandem','chick','busy','eat','drink','rage','flex','sigma','coffee','fiveMinutes','fame'].includes(p.action==='special'?f.skill1:p.action==='special2'?f.skill2:p.action==='special3'?THIRD[p.character].kind:'')){p.hit=true;continue;}
     if(p.action==='special3'){p.hit=true;thirdSkill(w,slot);continue;}
     if(p.action==='special'||p.action==='special2'){p.hit=true;skill(w,slot,p.action==='special2');continue;}
-    const kind=p.action as Strike,timing=STRIKE_TIMING[kind];
+    const kind=p.action as Strike,timing=tech?techniques[tech]:STRIKE_TIMING[kind];
     const punch=kind==='punch',air=kind==='airKick',spin=kind==='spinKick';
     const forward=(q.x-p.x)*p.facing;
     // Stop the fist at the edge of the opponent’s torso, not their center.
     const limb=CONTACT_REACH[punch?'punch':'kick'][p.character];
     const edge=blockedEdge(q);
     const reach=limb+edge+(air?14:spin?10:0)-(p.rising?12:0);
-    const strikeY=p.y+(punch?203:air?135:spin?68:171)+(p.rising?38:0);
-    const height=p.rising?strikeY>=q.y+65&&strikeY<=q.y+(q.action==='crouch'?195:339):air?p.y>18&&p.y-q.y<=146&&q.y-p.y<70:spin?p.y<12&&q.y<62:Math.abs(p.y-q.y)<(punch?88:109);
+    const strikeY=tech==='uppercut'?p.y+223+65*Math.min(1,p.actionTime/.21):p.y+(punch?203:air?135:spin?68:171)+(p.rising?38:0);
+    const height=tech==='uppercut'?strikeY>=q.y+56&&p.y+165<=q.y+300:tech==='sky'?p.y>10&&strikeY>=q.y+40&&strikeY<=q.y+(q.action==='crouch'?178:315):p.rising?strikeY>=q.y+65&&strikeY<=q.y+(q.action==='crouch'?195:339):air?p.y>18&&p.y-q.y<=146&&q.y-p.y<70:spin?p.y<12&&q.y<62:Math.abs(p.y-q.y)<(punch?88:109);
     const duck=q.action==='crouch'&&punch;
-    if(p.actionTime<=timing.activeEnd+1e-8&&forward>0&&forward<=reach&&height&&!duck&&q.action!=='ko'&&q.hp>0){
+    if(p.actionTime<=(tornado&&p.secondPass?.465:timing.activeEnd)+1e-8&&forward>0&&forward<=reach&&height&&!duck&&q.action!=='ko'&&q.hp>0){
      // Scan the visible contact window. A whiff on the first frame does not
      // consume the hit, but confirmed contact can only damage once per strike.
      p.hit=true;
      const blocked=q.action==='block'&&q.y===0;
      const healthBefore=q.hp+q.tempHp;
-     hurt(q,timing.damage*f.damage*(p.buff>0?1.4:1)*(blocked?.13:1));p.energy=Math.min(100,p.energy+(blocked?6:punch?12:16));
+     hurt(q,(tornado&&p.secondPass?4:timing.damage)*f.damage*(p.buff>0?1.4:1)*(blocked?.13:1));p.energy=Math.min(100,p.energy+(tornado&&p.secondPass?0:blocked?6:punch?12:16));
      const contactX=p.x+p.facing*Math.max(0,forward-edge);
      const contactY=FLOOR-strikeY;
      // A normal hit still deals damage and earns PP. Preserve committed
@@ -449,11 +481,14 @@ export function step(w:World,dt:number){
      const move=attackFor(q);
      const committed=move&&q.actionTime<move.duration;
      if(!committed&&q.holdUntil<=w.time&&(q.frozenUntil??0)<=w.time)
-      q.x=Math.max(STAGE_MIN,Math.min(STAGE_MAX,q.x+p.facing*(blocked?12:37)));
+      q.x=Math.max(STAGE_MIN,Math.min(STAGE_MAX,q.x+p.facing*(blocked?12:tornado&&!p.secondPass?9:tech==='roundhouse'?70:37)));
      if(!blocked){
       if(!committed){
        q.vx=0;
-       if(q.action!=='kneel'&&q.action!=='knockdown'&&q.action!=='frozen'){q.action='hit';q.actionTime=0;}
+       if(q.action!=='kneel'&&q.action!=='knockdown'&&q.action!=='frozen'){
+        q.action='hit';q.actionTime=0;
+        if(tech==='uppercut'&&q.holdUntil<=w.time){q.vy=430;q.stun=.31;}
+       }
       }
       p.combo++;p.lastHit=0;
      }
@@ -462,14 +497,24 @@ export function step(w:World,dt:number){
    }
    continue;
   }
+  delete p.tech;delete p.secondPass;
   const input=p.input;
+  const queued=(p.kickUntil??0)>w.time||p.punchBufferedUntil>w.time;
+  const vertical=queued?p.queuedVertical:Number(input.up)-Number(input.down);
   if(p.cooldown<=0&&!input.block){let type:Attack|undefined;
-   if(input.special3&&p.energy>=SKILL_COST[2])type='special3';else if(input.special2&&p.energy>=SKILL_COST[1])type='special2';else if(input.special&&p.energy>=SKILL_COST[0]&&(p.character!==8||p.y===0))type='special';else if(input.kick)type=p.y>0||input.up?'airKick':input.down?'spinKick':'kick';else if(input.punch||p.punchBufferedUntil>w.time)type='punch';
+   if(input.special3&&p.energy>=SKILL_COST[2])type='special3';else if(input.special2&&p.energy>=SKILL_COST[1])type='special2';else if(input.special&&p.energy>=SKILL_COST[0]&&(p.character!==8||p.y===0))type='special';else if(input.kick||(p.kickUntil??0)>w.time)type=p.y>0||vertical===1?'airKick':vertical===-1?'spinKick':'kick';else if(input.punch||p.punchBufferedUntil>w.time)type='punch';
    if(type){
-    const horizontal=Number(input.right)-Number(input.left);
-    p.rising=(type==='punch'||type==='airKick')&&input.up&&horizontal!==0;
+    const horizontal=queued?p.queuedDir??0:Number(input.right)-Number(input.left);
+    p.rising=(type==='punch'||type==='airKick')&&vertical===1&&horizontal!==0;
     if(p.rising)p.facing=horizontal;
-    if(type==='punch')p.punchBufferedUntil=0;
+    else if(type==='airKick')p.tech='sky';
+    else if(type==='spinKick')p.tech='sweep';
+    else if(type==='punch'&&vertical===1)p.tech='uppercut';
+    else if(horizontal===-p.facing&&p.y===0){
+     if(type==='punch')p.tech='backfist';
+     if(type==='kick')p.tech='roundhouse';
+    }
+    p.kickUntil=p.punchBufferedUntil=0;
     if((type==='airKick'||p.rising)&&p.y===0){p.vy=590;p.y=1;}
     p.vx=p.rising?horizontal*235*f.speedFactor*(p.haze>0?.5:1):0;p.action=type;p.actionTime=0;p.hit=false;const timing=attackFor(p,type);p.cooldown=Math.max(timing.duration,timing.cooldown/f.speedFactor);if(type==='special')p.energy-=SKILL_COST[0];if(type==='special2')p.energy-=SKILL_COST[1];if(type==='special3')p.energy-=SKILL_COST[2];continue;}
   }
