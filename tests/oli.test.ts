@@ -71,3 +71,10 @@ test('Bingen can win the vote and ties exclude lower scoring maps',()=>{
  poll.votes=['bathroom','bingen',null,null];
  assert.ok(['bathroom','bingen'].includes(winnerOf(poll)));
 });
+test('outdoor arenas win by plurality across five maps',()=>{
+ const poll=ballot(4);
+ poll.votes=['mainz','sprendlingen','bingen','mainz'];
+ assert.equal(winnerOf(poll),'mainz');
+ poll.votes[3]='sprendlingen';
+ assert.equal(winnerOf(poll),'sprendlingen');
+});

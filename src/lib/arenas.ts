@@ -2,6 +2,8 @@ export const ARENAS = {
  salon:{name:'Wohnzimmer',detail:'Lampenlicht · Holz & Leder',asset:'/arena-wohnzimmer.webp'},
  bathroom:{name:'Badezimmer',detail:'Mondlicht · Holz & Porzellan',asset:'/arena-badezimmer.webp'},
  bingen:{name:'Büro Bingen',detail:'Abendlicht · Parkett',asset:'/arena-bingen.webp'},
+ sprendlingen:{name:'Sprendlingen Marktplatz',detail:'Rathaus',asset:'/arena-sprendlingen.webp'},
+ mainz:{name:'Mainz Hauptbahnhof',detail:'Bahnhofsvorplatz',asset:'/arena-mainz.webp'},
 } as const;
 export type ArenaId=keyof typeof ARENAS;
 export const DEFAULT_ARENA:ArenaId='salon';
