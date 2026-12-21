@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
+import type {SpectatorFeed} from '@/lib/spectator';
 import {battleSound,silence,play} from '@/lib/arena-audio';
 import {blankInput,createWorld,type Input,step,type World} from '@/lib/engine';
 import {createTrainingOpponent} from '@/lib/training-opponent';
@@ -18,12 +19,13 @@ function hudSignature(w:World){
  return key;
 }
 
-type Props={team?:boolean;watching?:boolean;startKey?:string;guestReady:React.RefObject<string|null>;onStartTimeout:()=>void;arena:ArenaId;characters:[number,number];mode:'training'|'online';host:boolean;network:ArenaNetwork|null;input:React.RefObject<Input>;worldRef:React.RefObject<World|null>;remoteInput:React.RefObject<{input:Input;time:number}>;paused:boolean;muted:boolean;fluid:boolean;onHUD:(w:World)=>void;hats:[boolean,boolean];hands?:[boolean,boolean];campaignStage?:number;campaignSeed?:number;onCampaignWin?:(runs:CampaignRun[])=>void};
+type Props={feed?:SpectatorFeed;team?:boolean;watching?:boolean;startKey?:string;guestReady:React.RefObject<string|null>;onStartTimeout:()=>void;arena:ArenaId;characters:[number,number];mode:'training'|'online';host:boolean;network:ArenaNetwork|null;input:React.RefObject<Input>;worldRef:React.RefObject<World|null>;remoteInput:React.RefObject<{input:Input;time:number}>;paused:boolean;muted:boolean;fluid:boolean;onHUD:(w:World)=>void;hats:[boolean,boolean];hands?:[boolean,boolean];campaignStage?:number;campaignSeed?:number;onCampaignWin?:(runs:CampaignRun[])=>void};
 export default function GameCanvas(props:Props){
  const [loading,setLoading]=useState<'load'|'peer'|false>('load');
  const canvas=useRef<HTMLCanvasElement>(null),latest=useRef(props);latest.current=props;
  useEffect(()=>{
   const p=latest.current,renderer=new BattleRenderer(canvas.current!,p.characters,p.arena,p.hats,p.hands);
+  renderer.localSlot=p.watching?-1:p.host?0:1;
   renderer.onSlam=x=>{if(!latest.current.muted&&!document.hidden)play('slam',.8,1,x)};
   if(p.mode==='training'){p.worldRef.current=p.campaignStage===undefined?createWorld(...p.characters):campaignWorld(p.characters[0],p.campaignStage);if(p.campaignSeed===undefined)p.worldRef.current.phaseTime=1.15;}
   const rival=p.mode==='training'?createTrainingOpponent(p.campaignSeed===undefined?undefined:campaignRandom(p.campaignSeed)):null,neutral=blankInput();
@@ -38,7 +40,7 @@ export default function GameCanvas(props:Props){
   function loop(ms:number){
    if(!alive)return;
    const elapsed=last?Math.max(0,(ms-last)/1000):PHYSICS_STEP;last=ms;
-   const dt=Math.min(.05,elapsed),v=latest.current,w=v.worldRef.current;
+   const dt=Math.min(.05,elapsed),v=latest.current,w=v.feed?.sample(dt)??v.worldRef.current;
    if(w){
     const waiting=v.mode==='online'&&v.host&&!!v.startKey&&v.guestReady.current!==v.startKey&&!stageStarted;
     if(loaded&&!waiting&&!stageStarted){stageStarted=true;setLoading(false);}

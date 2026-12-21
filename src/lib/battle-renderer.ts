@@ -19,6 +19,12 @@ import {FLOOR,WIDTH,MAUSIG,STRIKE_TIMING,type Player,type SkillEffect,type World
 
 type Frame={x:number;y:number;w:number;h:number;anchor:number;baseline:number};
 type Sheet={src:string;width:number;height:number;cols:number;rows:number;frames:Frame[];heightRef:number};
+import savior from './savior.json';
+import {saviorArt} from './trump-art';
+import trump from './trump.json';
+import {trumpArt,jetFlight} from './trump-art';
+import wolf from './wolf.json';
+import {wolfArt,syrupSpots} from './wolf-art';
 import dragon from './dragon.json';
 import {dragonArt,bottleFlight} from './dragon-art';
 import tandem from './tandem.json';
@@ -29,7 +35,7 @@ import {duoPose,glow,rush} from './duo-art';
 import crew from "./crew.json";
 import {thorsten} from './thorsten';
 import {crewEffect} from "./crew-effect";
-const atlas={...dragon,...tandem,...oli,...duo,...crew,...atlasData,...haraldAtlas,...milaAtlas,...milaPunchAtlas,...milaKickAtlas} as Record<string,Sheet>;
+const atlas={...savior,...trump,...wolf,...dragon,...tandem,...oli,...duo,...crew,...atlasData,...haraldAtlas,...milaAtlas,...milaPunchAtlas,...milaKickAtlas} as Record<string,Sheet>;
 // Guard boots occupy the first 25 rows of the next grid cell.
 for(const f of atlas.poses.frames.slice(7,14)){f.h=263;f.baseline=262;}
 const poseScale=[
@@ -38,7 +44,7 @@ const poseScale=[
  [.84,.94,.91,.96],[.77,.91,.83,.88],[.79,.92,.86,.90],
  [.79,.92,.86,.91],[.95,.95,1.21,.96],[1,1,1,1]
 ];
-const names=['dennis','robin','florian','backennecker','laura','karin','bettina','harald','mila','crew9','crew10','crew11','crew12','crew13','crew14','crew15','crew16','crew17','crew18'];
+const names=['dennis','robin','florian','backennecker','laura','karin','bettina','harald','mila','crew9','crew10','crew11','crew12','crew13','crew14','crew15','crew16','crew17','crew18','crew19','crew20','crew21'];
 const images=new Map<string,HTMLImageElement>();
 function load(src:string){let image=images.get(src);if(!image){image=new Image();image.decoding='async';image.src=src;images.set(src,image);}return image;}
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
@@ -59,6 +65,7 @@ export function preloadBattle(characters:readonly number[],arena:ArenaId){
 const SIGMA_SPRITE='/animation/deno-sigma-baked.webp';
 
 export class BattleRenderer{
+ localSlot=-1;
  onSlam?:(x:number)=>void;
  ctx:CanvasRenderingContext2D;w=1280;h=720;dpr=1;clock=0;cameraX=640;zoom=1;shake=0;freeze=0;
  actors:Actor[]=[];particles:Particle[]=[];seen=new Set<number>();hitIds=new Map<number,number>();
@@ -281,9 +288,11 @@ export class BattleRenderer{
    const pose=p.actionTime<.32?ease(p.actionTime/.32):clamp((1.05-p.actionTime)/.45,0,1);
    c.translate(25*pose,0);c.rotate(.17*pose);c.scale(1,.63+.37*(1-pose));
   }
+  if(p.character===21&&p.action!=='ko')c.translate(0,-(36+7*Math.sin(this.clock*4))*a.buff);
   const dip=p.action==='kneel'?1:0;
   a.dip=this.reduced?dip:a.dip+(dip-a.dip)*(1-Math.exp(-dt*20));
   if(a.dip>.005){c.scale(1,1-a.dip*.24);if(p.action==='kneel')c.rotate(-.06*a.dip);}
+  if(p.action==='kneel'&&p.holdUntil>0)c.rotate(.39*ease(a.age/.22));
   if(p.action==='knockdown'){const fall=ease(a.age/.22);c.translate(-fall*52,a.y*fall/grow-85);c.rotate(-fall*1.51);c.translate(0,85);}
   if(p.action==='ko'){
    const t=Math.min(1,a.age/.44)**2,bounce=Math.sin(Math.PI*clamp((a.age-.44)/.21,0,1));
@@ -421,6 +430,9 @@ export class BattleRenderer{
  }
  skill(e:SkillEffect,w:World){
   const c=this.ctx,progress=clamp(1-e.t/e.duration,0,1),owner=w.players[e.owner],target=w.players[e.target],direction=e.targetX>=e.sourceX?1:-1,fade=Math.sin(progress*Math.PI),sx=this.actors[e.owner]?.x??e.sourceX,tx=this.actors[e.target]?.x??e.targetX;
+  if(owner.character===21)return saviorArt(c,e,w,sx,tx,(index,size)=>this.sprite(21,'crew21',index,size));
+  if(owner.character===20)return trumpArt(c,e,w,sx,tx,(index,size)=>this.sprite(20,'crew20',index,size));
+  if(owner.character===19)return wolfArt(c,e,w,sx,tx);
   if(owner.character>=17)return dragonArt(c,e,w,sx,tx);
   if(owner.character>=15)return tandemArt(c,e,w,sx,tx);
   if(e.kind==='chick'){
@@ -607,6 +619,8 @@ export class BattleRenderer{
   });
   world.players.forEach((p,i)=>{if((p.action==='special'||p.action==='special2')&&!p.hit&&p.actionTime<.3){const fighter=FIGHTERS[p.character],kind=p.action==='special'?fighter.skill1:fighter.skill2;if(kind==='influencer'||kind==='michael'||kind==='lovers'){const q=world.players[1-i];this.crew(kind,this.actors[i]?.x??p.x,this.actors[1-i]?.x??q.x,p.facing,p.actionTime);}}});
   world.players.forEach((p,i)=>{const third=THIRD[p.character];if(p.character<9&&p.action==='special3'&&!p.hit&&p.actionTime<third.active){const q=world.players[1-i];approach(c,third.kind,p.actionTime/third.active,p.x+p.facing*62,third.kind==='smoke'?p.x+p.facing*clamp((q.x-p.x)*p.facing,90,370):q.x-p.facing*47,FLOOR-p.y,p.facing,this.reduced);}});
+  for(const p of world.players)if(p.character===20&&p.action==='special3'&&!p.hit)
+   jetFlight(c,p,world.players[p===world.players[0]?1:0],()=>this.sprite(20,'crew20',12,425));
   for(let i=0;i<2;i++)bottleFlight(c,world,i);
   for(const e of world.skills)this.skill(e,world);
   world.players.forEach((p,i)=>{const a=this.actors[i];if(a&&(p.frozenUntil??0)>world.time)milaIce(c,a.x,FLOOR-a.y,p.frozenUntil!-world.time,1+(p.lookBuff==='fiveMinutes'?a.buff*.34:p.lookBuff==='coffee'?a.buff*.24:p.lookBuff||p.character===3?a.buff*.2:0),this.reduced);});
@@ -624,6 +638,7 @@ export class BattleRenderer{
   }
   this.particles.length=live;
   c.restore();c.imageSmoothingEnabled=true;
+  if(world.phase==='fight')syrupSpots(c,world,this.localSlot,this.w,this.h);
   const active=world.skills.at(-1);if(active){const p=1-active.t/active.duration;if(p<.74){const name=FIGHTERS[world.players[active.owner].character],label=THIRD.find(t=>t.kind===active.kind)?.name??(active.kind===name.skill1?name.special:name.special2);c.save();c.globalAlpha=clamp(p*10,0,1)*clamp((.74-p)*9,0,1);c.textAlign='center';c.shadowColor='#100a14';c.shadowBlur=9;c.fillStyle='#ffe2c4';c.font=`700 ${clamp(this.h*.026,10,18)}px Tekme, sans-serif`;c.fillText(label,this.w/2,this.h*.26);c.restore();}}
   world.players.forEach((p,i)=>{if(p.combo>=2&&p.lastHit<1.3){c.save();c.globalAlpha=Math.min(1,(1.3-p.lastHit)*3);c.fillStyle='#ffddb7';c.shadowColor='#170e18';c.shadowBlur=9;c.textAlign=i===0?'left':'right';c.font=`italic 900 ${clamp(this.h*.052,18,36)}px TekmeDisplay, sans-serif`;c.fillText(`${p.combo} HIT`,i===0?this.w*.27:this.w*.73,this.h*.29);c.restore();}});
  }

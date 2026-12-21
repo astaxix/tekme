@@ -43,15 +43,31 @@ export async function serveRoomSocket(ws:WebSocket,code:string,token:string){
   await db.query(`LISTEN ${channel}`);
   // Read-only team viewers never claim a player socket or publish input.
   if(room.watch_hash===hash(token)){
+   let lastFrame=Date.now(),reading=false;
    db.on('notification',event=>{
     if(!event.payload)return;
     try{
      const data=JSON.parse(event.payload);
-     if(data.from==='host'&&data.message?.type==='state')send(data.message);
+     if(data.from==='host'&&data.message?.type==='state'){
+      lastFrame=Date.now();send(data.message);
+     }
     }catch{}
    });
    send({type:'welcome',host:false,code,peerConnected:true});
-   if(room.world)send({type:'state',world:room.world});
+   if(room.world)send({type:'state',world:room.world,snapshot:true});
+   // A silent LISTEN stream can outlive its upstream connection. Only read
+   // the saved state during a stall, never on every rendered frame.
+   const rescue=setInterval(async()=>{
+    if(closed||reading||Date.now()-lastFrame<1400)return;
+    reading=true;
+    try{
+     const result=await db.query('SELECT world FROM tekme_rooms WHERE code=$1 AND expires_at>now()',[code]);
+     const world=result.rows[0]?.world;
+     if(world&&!closed)send({type:'state',world,snapshot:true});
+    }catch{ws.close(1011,'resume');}
+    finally{reading=false;}
+   },1000);
+   ws.once('close',()=>clearInterval(rescue));
    heartbeat=setInterval(()=>{if(ws.readyState===1)ws.ping();},20000);
    rotate=setTimeout(()=>ws.close(1012,'rotate'),265000);
    await new Promise<void>(resolve=>ws.once('close',()=>resolve()));

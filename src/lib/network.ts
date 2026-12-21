@@ -11,8 +11,9 @@ export class ArenaNetwork{
  }
  connect(){
   if(this.closed)return;
+  this.retry=null;
   const socket=new WebSocket(`${location.protocol==='https:'?'wss:':'ws:'}//${location.host}/api/live?room=${this.code}`,['tekme.v1',this.token]);this.socket=socket;
-  const timeout=setTimeout(()=>{if(!this.opened&&!this.closed){socket.close();this.onError('Der Online-Dienst antwortet nicht. Bitte versuche es erneut.');}},15000);
+  const timeout=setTimeout(()=>{if(this.socket===socket&&!this.closed){socket.close();this.onError('Der Online-Dienst antwortet nicht. Bitte versuche es erneut.');}},15000);
   socket.onmessage=event=>{let m:Message;try{m=JSON.parse(event.data);}catch{return;}
    if(m.type==='welcome'){clearTimeout(timeout);this.attempt=0;this.onStatus(this.host?'Raum offen. Lade deinen Freund ein.':'Mit der Lobby verbunden.');if(!this.opened){this.opened=true;this.onOpen();}if(m.peerConnected){this.connected=true;this.onMessage({type:'connected'});}return;}
    if(m.type==='connected'){this.connected=true;this.onStatus('Freund verbunden');}

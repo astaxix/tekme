@@ -2,6 +2,7 @@
 import {useState,useRef,useEffect} from 'react';
 import {pairing,type Session} from '@/lib/team';
 
+import {SpectatorFeed} from '@/lib/spectator';
 import {ArenaNetwork} from '@/lib/network';
 import {blankInput,createWorld,sanitizeInput,type World} from '@/lib/engine';
 import LobbyGrid from './LobbyGrid';
@@ -16,6 +17,7 @@ import './team.css';
 type Cmd={op:string;[k:string]:unknown};
 function Duel({s,send,muted}:{s:Session;send:(cmd:Cmd)=>Promise<void>;muted:boolean}){
  const [a,b]=pairing(s),host=s.slot===a,watching=!host&&s.slot!==b,side=host?0:1;
+ const [feed]=useState(()=>new SpectatorFeed(s.round));
  const chars:[number,number]=[s.players[a]!.fighter,s.players[b]!.fighter];
  const names:[string,string]=[s.players[a]!.name,s.players[b]!.name];
  const input=useRef(blankInput()),remote=useRef({input:blankInput(),time:0}),ready=useRef<string|null>(null);
@@ -23,15 +25,33 @@ function Duel({s,send,muted}:{s:Session;send:(cmd:Cmd)=>Promise<void>;muted:bool
  useEffect(()=>{
   const n=new ArenaNetwork();n.code=s.room;n.token=s.ticket;n.host=host;
   const w=createWorld(...chars);w.round=s.round;w.players.forEach(p=>p.energy=s.power);world.current=w;
+  let lastLive=performance.now();
   n.onMessage=m=>{
    if(host&&m.type==='input'){setError('');remote.current={input:sanitizeInput(m.input),time:performance.now()};if(m.readyFor===s.room)ready.current=s.room;}
    if(!host&&m.type==='state'&&(m.world as World)?.players?.length===2){
     const next=m.world as World;
+    if(watching){
+     if(feed.push(next)){world.current=next;setError('');}
+     if(next.round===s.round&&!m.snapshot)lastLive=performance.now();
+     return;
+    }
     if(next.round===s.round&&next.tick>=(world.current?.tick??0)){world.current=next;setError('');}
    }
   };
   n.onOpen=()=>{setNet(n);setError('')};n.onError=setError;n.connect();
-  if(watching)return ()=>n.close();
+  if(watching){
+   const recover=()=>{
+    if(document.hidden||world.current?.phase==='roundover')return;
+    if(performance.now()-lastLive>4500){
+     lastLive=performance.now();
+     if(n.socket?.readyState===WebSocket.OPEN)n.socket.close(4001,'resume spectator');
+     else if(!n.retry&&n.socket?.readyState===WebSocket.CLOSED)n.connect();
+    }
+   };
+   const timer=setInterval(recover,1000);
+   document.addEventListener('visibilitychange',recover);
+   return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',recover);n.close()};
+  }
   const keys:Record<string,keyof typeof input.current>={a:'left',d:'right',w:'up',s:'down',j:'punch',k:'kick',l:'block',i:'special',o:'special2',p:'special3'};
   const key=(e:KeyboardEvent)=>{const k=keys[e.key.toLowerCase()];if(k)input.current[k]=e.type==='keydown'};
   const clear=()=>{input.current=blankInput()};
@@ -46,7 +66,7 @@ function Duel({s,send,muted}:{s:Session;send:(cmd:Cmd)=>Promise<void>;muted:bool
   const delay=setTimeout(report,950),timer=setInterval(report,2200);return()=>{clearTimeout(delay);clearInterval(timer)};
  },[ended]);
  return <section className="match-screen">
- {net&&<GameCanvas team watching={watching} characters={chars} arena={s.arena??"salon"} mode="online" host={host} network={net} startKey={s.room} guestReady={ready} onStartTimeout={()=>setError('Gegner nicht verbunden')} input={input} worldRef={world} remoteInput={remote} paused={!!error} muted={muted} fluid={false} onHUD={setHud} hats={[false,false]}/>}
+ {net&&<GameCanvas team feed={watching?feed:undefined} watching={watching} characters={chars} arena={s.arena??"salon"} mode="online" host={host} network={net} startKey={s.room} guestReady={ready} onStartTimeout={()=>setError('Gegner nicht verbunden')} input={input} worldRef={world} remoteInput={remote} paused={!!error} muted={muted} fluid={false} onHUD={setHud} hats={[false,false]}/>}
  <BattleHUD characters={chars} names={names} localSlot={watching?-1:side} world={hud}/>
  {!watching&&<BattleControls input={input} character={chars[side]} energy={hud?.players[side].energy??0} scale={1} opacity={.75} disabled={!net||!!error||ended}/>}
  {(error||!net||ended||hud?.phase==='intro')&&<div className="round-call"><small>{names.join(' vs. ')}</small><strong>{error||(!net?'Verbinden …':ended?'K.O.':'Runde '+s.round)}</strong></div>}

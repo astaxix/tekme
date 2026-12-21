@@ -18,5 +18,8 @@ export const THIRD = [
  {kind:'hair',name:'HAARAUSFALL',description:'Dem Gegner fallen die Haare aus. Verursacht Schaden und vergiftet für 4 Sekunden.',active:.38,duration:1.1},
  {kind:'belch',name:'RÜLPSEN',description:'Ein heftiger Rülpser mit Brocken stößt den Gegner zurück, schadet ihm und vergiftet ihn.',active:.38,duration:1.12},
  {kind:'cashRain',name:'HARTZ 4',description:'Geldscheine regnen auf den Gegner herab und verursachen Schaden.',active:.46,duration:1.14},
+ {kind:'pushLeap',name:'LIEGESTÜTZ-SPRUNG',description:'Springt aus dem Liegestütz auf den Gegner und wirft ihn beim Aufprall zu Boden.',active:1.02,duration:1.49},
+ {kind:'jet',name:'JET RUFEN',description:'Ein Jet fliegt auf den Gegner zu und verursacht beim Einschlag Schaden.',active:.83,duration:1.28},
+ {kind:'scripture',name:'SCHRIFTEN VORLESEN',description:'Liest aus der Schriftrolle, hält das Ziel 1,6 Sekunden fest und vergiftet es für vier Sekunden.',active:.42,duration:1.2},
 ] as const;
 export type ThirdKind=typeof THIRD[number]['kind'];
