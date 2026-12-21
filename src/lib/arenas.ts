@@ -5,6 +5,8 @@ export const ARENAS = {
  bingen:{name:'Büro Bingen',detail:'Abendlicht · Parkett',asset:'/arena-bingen.webp'},
  sprendlingen:{name:'Sprendlingen Marktplatz',detail:'Rathaus',asset:'/arena-sprendlingen.webp'},
  mainz:{name:'Mainz Hauptbahnhof',detail:'Bahnhofsvorplatz',asset:'/arena-mainz.webp'},
+ elisabeth:{name:'Elisabethenstraße',detail:'Sprendlingen · Parkplatz',asset:'/arena-elisabeth.webp'},
+ rewe:{name:'REWE Sprendlingen',detail:'Familie Zych · Parkplatz',asset:'/arena-rewe.webp'},
 } as const;
 export type ArenaId=keyof typeof ARENAS;
 export const DEFAULT_ARENA:ArenaId='salon';

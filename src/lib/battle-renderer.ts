@@ -132,7 +132,7 @@ export class BattleRenderer{
   c.fillStyle='#19131c';c.fillRect(0,0,w,h);
   if(ready&&this.teamStage)c.drawImage(this.bg,0,0,w,h);
   else if(ready){const scale=Math.max(w/this.bg.width,h/this.bg.height)*1.045,bw= this.bg.width*scale,bh= this.bg.height*scale;
-   c.drawImage(this.bg,(w-bw)/2,(h-bh)*(this.bg.src.endsWith(ARENAS.bingen.asset)?1:this.bg.src.endsWith(ARENAS.sprendlingen.asset)?.82:.48),bw,bh);}
+   c.drawImage(this.bg,(w-bw)/2,(h-bh)*(this.bg.src.endsWith(ARENAS.bingen.asset)||this.bg.src.endsWith(ARENAS.elisabeth.asset)?1:this.bg.src.endsWith(ARENAS.sprendlingen.asset)?.82:.48),bw,bh);}
   const light=c.createRadialGradient(w*.49,h*.51,h*.13,w*.49,h*.51,w*.68);
   light.addColorStop(0,'#ffc58613');light.addColorStop(.46,'#20172000');light.addColorStop(1,'#120b1d87');
   c.fillStyle=light;c.fillRect(0,0,w,h);

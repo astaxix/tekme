@@ -5,8 +5,8 @@ import {ARENAS,winnerOf} from '../src/lib/arenas';
 import {arenaPool,decks,teamScene} from '../src/lib/decks';
 import {teamWorld,createWorld,step} from '../src/lib/engine';
 
-test('Teamgame only offers the six playable two-level layouts',()=>{
- assert.deepEqual([...arenaPool(true)].sort(),['bathroom','bingen','mainz','mcdonalds','salon','sprendlingen']);
+test('Teamgame only offers the eight playable two-level layouts',()=>{
+ assert.deepEqual([...arenaPool(true)].sort(),['bathroom','bingen','elisabeth','mainz','mcdonalds','rewe','salon','sprendlingen']);
  for(const id of arenaPool(true)){
   assert.ok(existsSync('public'+teamScene(id)));
   const w=teamWorld([0,1,2,3],1,0,id);
@@ -18,7 +18,7 @@ test('Teamgame only offers the six playable two-level layouts',()=>{
  }
 });
 test('Team-Solo retains basic arenas including the flat McDonald’s stage',()=>{
- assert.equal(arenaPool(false).length,6);
+ assert.equal(arenaPool(false).length,8);
  assert.ok(arenaPool(false).includes('mcdonalds'));
  assert.notEqual(ARENAS.mcdonalds.asset,teamScene('mcdonalds'));
  assert.ok(existsSync('public'+ARENAS.mcdonalds.asset));
@@ -27,4 +27,20 @@ test('Team-Solo retains basic arenas including the flat McDonald’s stage',()=>
  for(let i=0;i<120;i++)step(w,1/60);
  assert.equal(w.players[0].y,0);
  assert.equal(winnerOf({votes:['salon','salon',null,null],until:0},['mcdonalds']),'mcdonalds');
+});
+for(const id of ['elisabeth','rewe'] as const)test(id+' has a walkable roof only in Teamgame',()=>{
+ assert.ok(arenaPool(false).includes(id));
+ assert.ok(existsSync('public'+ARENAS[id].asset));
+ assert.notEqual(ARENAS[id].asset,teamScene(id));
+ for(const team of [false,true]){
+  const w=team?teamWorld([0,1,2,3],1,0,id):createWorld(0,1);
+  w.phase='fight';
+  const p=w.players[0];p.x=decks[id].left+120;p.input.up=true;
+  step(w,1/60);p.input.up=false;
+  for(let i=0;i<120;i++)step(w,1/60);
+  assert.equal(p.y,team?decks[id].height:0);
+  p.input.left=true;
+  for(let i=0;i<120;i++)step(w,1/60);
+  assert.equal(p.y,0);
+ }
 });

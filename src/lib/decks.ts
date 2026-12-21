@@ -10,6 +10,8 @@ function surface(name:string,left:number,right:number,y:number,extra?:[number,nu
 export const decks={
  mcdonalds:surface('Restaurantdach',.385,.84,.496),
  mainz:surface('Bahnhofsvordach',.065,.935,.467),
+ elisabeth:surface('Flachdach',.31,.825,.488),
+ rewe:surface('Vordach',.215,.914,.58),
  sprendlingen:surface('Rathausvordach',.115,.49,.59),
  bingen:surface('Schreibtisch',.19,.52,.553),
  bathroom:surface('Wanne und Waschtisch',.66,.97,.573,[.22,.43]),
