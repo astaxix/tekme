@@ -6,7 +6,7 @@ import {createTrainingOpponent} from '../src/lib/training-opponent';
 
 test('campaign input codec keeps all controller buttons and rejects excessive/malformed logs',()=>{
  for(let i=0;i<1024;i++)assert.equal(campaignInputMask(campaignInput(i)),i);
- for(const log of [[],[[0,0]],[[1,1024]],[[CAMPAIGN_MAX_TICKS,0],[1,0]],[[1,'0']],[[1,-1]],[[1,0,1]]])assert.equal(validateCampaignRuns(log),null);
+ for(const log of [[],[[0,0]],[[1,32768]],[[CAMPAIGN_MAX_TICKS,0],[1,0]],[[1,'0']],[[1,-1]],[[1,0,1]]])assert.equal(validateCampaignRuns(log),null);
  assert.deepEqual(validateCampaignRuns([[1,1023]]),[[1,1023]]);
 });
 test('a complete first act can buy AirPods Pro; no client-supplied payout is used',()=>{
@@ -45,7 +45,7 @@ test('five acts cover every fighter, with the original nine encounters preserved
   assert.equal(w.players[1].character,STORY[stage][0]);
   assert.ok(FIGHTERS[w.players[1].character]);
   assert.deepEqual(w.players.map(p=>p.energy),openingPower(stage));
-  assert.ok(['salon','bathroom','bingen'].includes(storyArena(stage)));
+  assert.ok(['salon','bathroom','bingen','mainz','sprendlingen'].includes(storyArena(stage)));
   assert.equal(campaignReward(stage).coins,stage%9===8?220:35);
  }
 });

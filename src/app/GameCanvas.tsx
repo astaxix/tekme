@@ -1,4 +1,6 @@
 'use client';
+import ItemBar,{itemInput,type Supplies} from './ItemBar';
+import type {Bag} from '@/lib/items';
 import {useEffect,useRef,useState} from 'react';
 import type {SpectatorFeed} from '@/lib/spectator';
 import {battleSound,silence,play} from '@/lib/arena-audio';
@@ -19,9 +21,10 @@ function hudSignature(w:World){
  return key;
 }
 
-type Props={feed?:SpectatorFeed;team?:boolean;watching?:boolean;startKey?:string;guestReady:React.RefObject<string|null>;onStartTimeout:()=>void;arena:ArenaId;characters:[number,number];mode:'training'|'online';host:boolean;network:ArenaNetwork|null;input:React.RefObject<Input>;worldRef:React.RefObject<World|null>;remoteInput:React.RefObject<{input:Input;time:number}>;paused:boolean;muted:boolean;fluid:boolean;onHUD:(w:World)=>void;hats:[boolean,boolean];hands?:[boolean,boolean];campaignStage?:number;campaignSeed?:number;onCampaignWin?:(runs:CampaignRun[])=>void};
+type Props={attempt?:string;onBag?:(bag:Bag)=>void;feed?:SpectatorFeed;team?:boolean;watching?:boolean;startKey?:string;guestReady:React.RefObject<string|null>;onStartTimeout:()=>void;arena:ArenaId;characters:[number,number];mode:'training'|'online';host:boolean;network:ArenaNetwork|null;input:React.RefObject<Input>;worldRef:React.RefObject<World|null>;remoteInput:React.RefObject<{input:Input;time:number}>;paused:boolean;muted:boolean;fluid:boolean;onHUD:(w:World)=>void;hats:[boolean,boolean];hands?:[boolean,boolean];campaignStage?:number;campaignSeed?:number;onCampaignWin?:(runs:CampaignRun[])=>void};
 export default function GameCanvas(props:Props){
  const [loading,setLoading]=useState<'load'|'peer'|false>('load');
+ const kit=useRef<Supplies>({gear:blankInput()});
  const canvas=useRef<HTMLCanvasElement>(null),latest=useRef(props);latest.current=props;
  useEffect(()=>{
   const p=latest.current,renderer=new BattleRenderer(canvas.current!,p.characters,p.arena,p.hats,p.hands);
@@ -48,7 +51,7 @@ export default function GameCanvas(props:Props){
     if(!v.paused&&(v.mode==='training'||v.host)&&stageStarted&&!(v.team&&w.phase==='roundover')){
      simulation+=dt;
      let steps=0;
-     const own={...v.input.current},remote=ms-v.remoteInput.current.time<500?v.remoteInput.current.input:neutral;
+     const own=itemInput(v.input.current,kit.current,w,0),remote=ms-v.remoteInput.current.time<500?v.remoteInput.current.input:neutral;
      while(simulation+1e-8>=PHYSICS_STEP&&steps<3){
       simulation=Math.max(0,simulation-PHYSICS_STEP);steps++;
       w.players[0].input=own;
@@ -73,10 +76,10 @@ export default function GameCanvas(props:Props){
        lastState=w.tick;sendClock=Math.max(0,sendClock-SEND_STEP)%SEND_STEP;v.network?.send({type:'state',world:w});
       }
      }else{
-      const pressed=campaignInputMask(v.input.current),readyFor=loaded?v.startKey??'':'';
+      const outgoing=itemInput(v.input.current,kit.current,w,1),pressed=campaignInputMask(outgoing),readyFor=loaded?v.startKey??'':'';
       if(pressed!==lastInput||readyFor!==lastReady||sendClock>=SEND_STEP){
        lastInput=pressed;lastReady=readyFor;sendClock=sendClock>=SEND_STEP?sendClock%SEND_STEP:0;
-       v.network?.send({type:'input',input:v.input.current,readyFor});
+       v.network?.send({type:'input',input:outgoing,readyFor});
       }
      }
     }else sendClock=0;
@@ -110,5 +113,5 @@ export default function GameCanvas(props:Props){
   frame=requestAnimationFrame(loop);
   return()=>{alive=false;cancelAnimationFrame(frame);observer.disconnect();silence();};
  },[]);
- return <><canvas ref={canvas} width={1280} height={720} aria-label="TekMe Kampfarena" data-arena={props.arena} data-fluid={props.fluid} data-hats={props.hats.map(Number).join(",")} data-hands={(props.hands??[false,false]).map(Number).join(",")} className="game-canvas"/>{loading&&<div className="arena-loading" role="status"><strong>{loading==='peer'?'WARTE AUF DEINEN FREUND':'DEINE ARENA WIRD VORBEREITET'}</strong><span>{loading==='peer'?'Die Runde beginnt, sobald beide bereit sind.':'Fighter werden geladen …'}</span><i/></div>}</>;
+ return <>{!props.watching&&<ItemBar world={props.worldRef} kit={kit} slot={props.mode==='training'||props.host?0:1} attempt={props.attempt} paused={props.paused} onBag={props.onBag}/>}<canvas ref={canvas} width={1280} height={720} aria-label="TekMe Kampfarena" data-arena={props.arena} data-fluid={props.fluid} data-hats={props.hats.map(Number).join(",")} data-hands={(props.hands??[false,false]).map(Number).join(",")} className="game-canvas"/>{loading&&<div className="arena-loading" role="status"><strong>{loading==='peer'?'WARTE AUF DEINEN FREUND':'DEINE ARENA WIRD VORBEREITET'}</strong><span>{loading==='peer'?'Die Runde beginnt, sobald beide bereit sind.':'Fighter werden geladen …'}</span><i/></div>}</>;
 }

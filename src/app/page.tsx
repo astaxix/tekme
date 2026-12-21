@@ -18,6 +18,7 @@ import DuelVoice,{SoloVoiceHint} from './DuelVoice';
 import type {Session} from '@/lib/team';
 import Team from './Team';
 import GameEntry from './GameEntry';
+import {items} from '@/lib/items';
 import ShopPanel from './ShopPanel';
 import CampaignPanel from './CampaignPanel';
 import TrainingPanel from './TrainingPanel';
@@ -77,6 +78,9 @@ export default function Home(){
   try{
    const result=await progressApi<{progress:CampaignProgress}>({action,item,fighter,equipped});
    applyProgress(result.progress);
+   if(item!=='broken-bottle'&&item!=='airpods-pro'){
+    setProgressError(items[item][0]+(action==='buy'?' gekauft.':result.progress.bag?.[item]===1?' angelegt.':' abgelegt.'));return;
+   }
    const label=item==='broken-bottle'?'Bierflasche':'AirPods Pro';
    setProgressError(action==='buy'?label+' gekauft. Unter „Kämpfer“ anlegen.':label+(equipped?' angelegt.':' abgelegt.'));
   }catch(e){setProgressError(e instanceof Error?e.message:'Das hat nicht geklappt.');}
@@ -259,7 +263,7 @@ export default function Home(){
   <div role="status"><span>TEAMKAMPF · 2 GEGEN 2</span><strong>{invitation.username} lädt dich zum Teamkampf ein</strong></div>
   <div className="duel-toast-actions"><button className="secondary" disabled={busy||duelBusy} onClick={()=>respondTeam(false)}>Ablehnen</button><button className="primary" disabled={busy||duelBusy} onClick={()=>respondTeam(true)}>Beitreten</button></div>
  </aside>;
- if(team&&(entered||profile))return <Team onFight={setTeamFight} key={joined?.code} initial={joined} popup={teamPopup} friends={social?.friends??[]} fighter={selected} name={profile?.username||''} muted={muted} exit={()=>{history.replaceState(null,'','/');setTeam(false);setJoined(null);void refreshSocial()}}/>;
+ if(team&&(entered||profile))return <Team onFight={setTeamFight} key={joined?.code} initial={joined} popup={teamPopup} friends={social?.friends??[]} fighter={selected} name={profile?.username||''} muted={muted} exit={()=>{history.replaceState(null,'','/');setTeam(false);setJoined(null);if(profile)void progressApi<{progress:CampaignProgress}>().then(r=>applyProgress(r.progress)).catch(()=>{});void refreshSocial()}}/>;
  return <main data-ui="mobile-2" className={match?'app in-match':`app tekme-view-${view}`}>
   {!match&&<>
    <div className="home-arena" style={{backgroundImage:`url(${ARENAS[arena].asset})`}}/><div className="home-scrim"/>
@@ -282,12 +286,12 @@ export default function Home(){
    </header>
    {view==='menu'?<><ArenaMenu xp={profile?.xp??0} coins={profile?.coins??0} shop={()=>showProgress('shop')} account={()=>showAccount(profile?'login':'register')} team={()=>setTeam(true)} online={()=>{setModal('online');setNetworkError('');}} training={startTraining} campaign={()=>showProgress('campaign')}/><div className="arcade-music-dock"><MusicSwitch enabled={music.enabled} onToggle={music.toggle}/></div></>:
     view==='fighters'?<FighterSelection inspected={inspected} selected={selected} choose={id=>{choose(id);setInspected(id);setProgressError(null);}} training={startTraining} online={()=>{setModal('online');setNetworkError('');}} airpodsOwned={progress?.airpodsOwned} airpodsFighters={progress?.airpodsFighters} gearBusy={progressBusy} gearMessage={progressError} onEquip={(id,flag)=>void shopAction('equip','airpods-pro',id,flag)} bottleOwned={progress?.bottleOwned} bottleFighters={progress?.bottleFighters} onBottleEquip={(id,flag)=>void shopAction('equip','broken-bottle',id,flag)} onShop={()=>showProgress('shop')}/>:
-    view==='shop'?<ShopPanel coins={profile?.coins??null} onLogin={()=>showAccount('login','shop')} owned={progress?.airpodsOwned} busy={progressBusy} feedback={progressError} onBuy={()=>void shopAction('buy')} bottleOwned={progress?.bottleOwned} onBuyBottle={()=>void shopAction('buy','broken-bottle')} onFighters={()=>{setInspected(selected);transition('fighters');setProgressError(null);}}/>:
+    view==='shop'?<ShopPanel bag={progress?.bag} trade={(action,item)=>void shopAction(action,item)} coins={profile?.coins??null} onLogin={()=>showAccount('login','shop')} owned={progress?.airpodsOwned} busy={progressBusy} feedback={progressError} onBuy={()=>void shopAction('buy')} bottleOwned={progress?.bottleOwned} onBuyBottle={()=>void shopAction('buy','broken-bottle')} onFighters={()=>{setInspected(selected);transition('fighters');setProgressError(null);}}/>:
     view==='training'?<TrainingPanel opponent={opponent} choose={setOpponent} fighter={selected} start={()=>beginSolo(opponent)}><ArenaPicker value={arena} onChange={setArena}/></TrainingPanel>:<><CampaignPanel nextStage={profile?progress?.stage??0:guestStage} signedIn={Boolean(profile)} onStart={()=>void startCampaign()} onSignIn={()=>showAccount('login','campaign')} busy={progressBusy}/>{progressError&&<p className="error-message" role="alert">{progressError}</p>}</>}
 
   </>}
   {match&&<section className="match-screen">
-   <GameCanvas key={match.id} characters={match.characters} arena={match.arena} mode={match.mode} host={match.host} network={network.current} startKey={match.startKey} guestReady={guestReady} onStartTimeout={()=>setNetworkError('Die Arena konnte nicht auf beiden Geräten geladen werden. Startet das Duell bitte neu.')} input={input} worldRef={worldRef} remoteInput={remoteInput} paused={(paused&&match.mode==='training')||Boolean(networkError)} muted={muted} fluid={fluid} onHUD={setHUD} hats={match.hats} hands={match.hands} campaignStage={match.campaign?.stage} campaignSeed={match.campaign?.seed} onCampaignWin={finishCampaign}/>
+   <GameCanvas attempt={match.campaign?.attempt} onBag={bag=>{if(progressRef.current)setProgress({...progressRef.current,bag});}} key={match.id} characters={match.characters} arena={match.arena} mode={match.mode} host={match.host} network={network.current} startKey={match.startKey} guestReady={guestReady} onStartTimeout={()=>setNetworkError('Die Arena konnte nicht auf beiden Geräten geladen werden. Startet das Duell bitte neu.')} input={input} worldRef={worldRef} remoteInput={remoteInput} paused={(paused&&match.mode==='training')||Boolean(networkError)} muted={muted} fluid={fluid} onHUD={setHUD} hats={match.hats} hands={match.hands} campaignStage={match.campaign?.stage} campaignSeed={match.campaign?.seed} onCampaignWin={finishCampaign}/>
    <div className="match-top"><button className="icon-button" onClick={()=>{if(match.mode==='training'){setPaused(true);resetInput();}else {setPaused(true);resetInput();}}} aria-label="Kampfmenü"><Pause weight="fill"/></button><span>{match.campaign?`KAMPAGNE · KAPITEL ${match.campaign.stage+1}`:match.mode==='training'?'TRAINING GEGEN KI':`PRIVATES DUELL${ping!==null?' · '+ping+' MS':''}`}</span>{match.mode==='online'&&!networkError&&hud?.phase!=='over'&&<DuelVoice key={match.id} host={match.host} send={sendVoice} receiver={voiceReceiver}/>} {match.mode==='training'&&<SoloVoiceHint/>}<button className="icon-button" onClick={fullscreen} aria-label="Vollbild"><ArrowsOut/></button><button className="icon-button" onClick={()=>setMuted(v=>!v)} aria-label={muted?'Ton einschalten':'Ton ausschalten'}>{muted?<SpeakerSlash/>:<SpeakerHigh/>}</button></div>
    <BattleHUD characters={match.characters} names={match.names} localSlot={localSlot} world={hud}/>
    {hud?.phase==='intro'&&<div className="round-call"><small>RUNDE {hud.round}</small><strong key={hud.phaseTime>.9?'ready':'fight'} className="round-pop">{hud.phaseTime>.9?'BEREIT?':'FIGHT!'}</strong></div>}

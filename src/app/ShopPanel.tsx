@@ -1,5 +1,7 @@
 'use client';
 
+import {useState} from 'react';
+import {items,type Bag,type Item} from '@/lib/items';
 import Image from 'next/image';
 import {ArrowRight,Check,Coins,Hand,LockSimple,ShoppingBag,TShirt} from '@phosphor-icons/react';
 import './shop-panel.css';
@@ -8,6 +10,8 @@ const PRICE = 500;
 const BOTTLE_PRICE = 250;
 
 type ShopPanelProps = {
+ bag?:Bag;
+ trade:(action:'buy'|'equip',item:Item)=>void;
  coins: number | null;
  onLogin: () => void;
  owned?: boolean;
@@ -19,7 +23,9 @@ type ShopPanelProps = {
  onBuyBottle?: () => void;
 };
 
-export default function ShopPanel({coins,onLogin,owned=false,busy=false,feedback,onBuy,onFighters,bottleOwned=false,onBuyBottle}:ShopPanelProps){
+export default function ShopPanel({bag={},trade,coins,onLogin,owned=false,busy=false,feedback,onBuy,onFighters,bottleOwned=false,onBuyBottle}:ShopPanelProps){
+ const [tab,setTab]=useState(0);
+ const groups:Item[][]=[['heal','power'],['launcher','ammo'],['sword','halo'],[]];
  const guest=coins===null;
  const purchased=owned;
  const shortfall=coins===null?0:Math.max(0,PRICE-coins);
@@ -38,7 +44,23 @@ export default function ShopPanel({coins,onLogin,owned=false,busy=false,feedback
     <div><small>DEIN MÜNZSTAND</small><strong>{guest?'Gast':`${coins.toLocaleString('de-DE')} Coins`}</strong></div>
    </div>
   </header>
-  <div className="tek-shop-category"><span><TShirt weight="duotone" aria-hidden="true"/> Hüte</span><span>01 ITEM</span></div>
+  <nav className="gear-tabs">{['Tränke','Raketen','Licht','Klassiker'].map((name,i)=><button key={name} aria-pressed={tab===i} onClick={()=>setTab(i)}>{name}</button>)}</nav>
+  {groups[tab].map(k=>{
+   const [label,cost,description]=items[k],n=bag[k]??0,gear=k==='halo'||k==='sword',toggle=gear&&n>0;
+   const locked=k==='ammo'&&!bag.launcher,short=coins!==null&&coins<cost;
+   const caption=guest?'Anmelden':busy?'Speichern …':toggle?n===1?'Ablegen':'Anlegen':k==='launcher'&&n?'Im Besitz':locked?'Werfer nötig':short?'Zu wenig Coins':'Kaufen';
+   return <article className="tek-shop-card" key={k}>
+    <div className="tek-shop-stage"><Image unoptimized className="tek-shop-pixel" src={'/gear/'+k+'.svg'} width={240} height={240} alt=""/></div>
+    <div className="tek-shop-copy">
+     <div className="tek-shop-item-meta">{gear?n===1?'AKTIV':n?'IM BESITZ':'AUSRÜSTUNG':k==='launcher'||k==='ammo'?(bag.ammo??0)+' SCHUSS':n+' IM VORRAT'}</div>
+     <h3>{label}</h3><p>{description}</p>
+     <div className="tek-shop-purchase"><span className="tek-shop-price"><Coins/>{cost} Coins</span>
+      <button className="tek-shop-action" disabled={!guest&&(busy||(!toggle&&(short||locked||!!(k==='launcher'&&n))))} onClick={()=>guest?onLogin():trade(toggle?'equip':'buy',k)}>{caption}</button>
+     </div>
+    </div>
+   </article>;
+  })}
+  {tab===3&&<><div className="tek-shop-category"><span><TShirt weight="duotone" aria-hidden="true"/> Hüte</span><span>01 ITEM</span></div>
   <article className="tek-shop-card" aria-labelledby="tek-shop-airpods">
    <div className="tek-shop-stage"><span aria-hidden="true">AUSRÜSTUNG / 001</span><Image className="tek-shop-pixel" src="/animation/airpods-pro-icon.webp" alt="Zwei weiße AirPods Pro in Pixeloptik" width={384} height={384} unoptimized/><small aria-hidden="true">PIXEL-KOLLEKTION</small></div>
    <div className="tek-shop-copy">
@@ -79,8 +101,8 @@ export default function ShopPanel({coins,onLogin,owned=false,busy=false,feedback
     {!guest&&!bottleOwned&&bottleShortfall>0&&<p className="tek-shop-item-note">Für die Bierflasche fehlen dir {bottleShortfall.toLocaleString('de-DE')} Coins.</p>}
    </div>
   </article>
-  <footer className="tek-shop-footer">
-   <p>{guest?'Melde dich an, um Items zu kaufen.':!purchased&&shortfall>0?`Dir fehlen noch ${shortfall.toLocaleString('de-DE')} Coins.`:purchased?'Ausrüsten kannst du das Item beim jeweiligen Kämpfer.':'Nur Spielmünzen, kein Echtgeld.'}</p>
+  </>}<footer className="tek-shop-footer">
+   <p>{guest?'Zum Kaufen bitte anmelden.':tab===3?'Unter Kämpfer anlegen.':'Für alle Kämpfer. Tränke und Raketen im Kampf unten antippen.'}</p>
    <span role="status" aria-live="polite">{feedback}</span>
   </footer>
  </section>;

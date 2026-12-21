@@ -21,5 +21,8 @@ export const THIRD = [
  {kind:'pushLeap',name:'LIEGESTÜTZ-SPRUNG',description:'Springt aus dem Liegestütz auf den Gegner und wirft ihn beim Aufprall zu Boden.',active:1.02,duration:1.49},
  {kind:'jet',name:'JET RUFEN',description:'Ein Jet fliegt auf den Gegner zu und verursacht beim Einschlag Schaden.',active:.83,duration:1.28},
  {kind:'scripture',name:'SCHRIFTEN VORLESEN',description:'Liest aus der Schriftrolle, hält das Ziel 1,6 Sekunden fest und vergiftet es für vier Sekunden.',active:.42,duration:1.2},
+ {kind:'vape',name:'VAPEN',description:'Dampf vergiftet und halbiert vier Sekunden das Lauftempo.',active:.55,duration:1.24},
+ {kind:'absorb',name:'AUFSAUGEN',description:'Wächst sechs Sekunden lang mit 30 Zusatzleben und 40 % mehr Schaden bei normalen Treffern.',active:.35,duration:1.08},
+ {kind:'mutate',name:'NICHT ER SELBST',description:'Wechselt den Kopf und wächst sechs Sekunden mit 30 Zusatzleben und 40 % mehr Schaden bei normalen Treffern.',active:.35,duration:1.1},
 ] as const;
 export type ThirdKind=typeof THIRD[number]['kind'];

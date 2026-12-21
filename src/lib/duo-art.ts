@@ -2,6 +2,11 @@ import type {Player} from './engine';
 type C=CanvasRenderingContext2D;
 export function duoPose(p:Player,base:number){
  const t=p.actionTime;
+ if(p.character>=22){
+  if(p.action==='walk')return Math.floor(t*8)%2?3:0;
+  if(p.buff&&p.character>=23&&p.action==='idle')return 6;
+  if(p.character===24&&p.action==='special'&&t>.68)return 0;
+ }
  if(p.character===21){
   if(p.action==='block')return 11;
   if(p.buff>0&&(p.action==='idle'||p.action==='walk'))return 8;

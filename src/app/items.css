@@ -1,0 +1,5 @@
+.item-bar{position:absolute;bottom:max(8px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:4px;z-index:12;color:white;font-size:10px}
+.item-bar button{position:relative;padding:0;width:clamp(38px,6vw,57px);aspect-ratio:1;border:1px solid #ffc38c91;background:#180e1dd9;border-radius:11px;touch-action:manipulation}
+.item-bar button:disabled{opacity:.42}
+.item-bar img{width:85%}
+.item-bar b{position:absolute;right:-1px;bottom:-1px;background:#1a1021;border-radius:5px;color:white;padding:2px 4px;font-size:11px}

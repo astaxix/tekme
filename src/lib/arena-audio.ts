@@ -17,7 +17,7 @@ export function unlockSound(){
   if(ctx.state!=='running')void ctx.resume().catch(()=>{});
   if(!loading&&!bank){
    loading=true;
-   fetch('/audio/arena-fx-trio.mp3').then(r=>r.arrayBuffer()).then(b=>ctx!.decodeAudioData(b))
+   fetch('/audio/arena-fx-abyss.mp3').then(r=>r.arrayBuffer()).then(b=>ctx!.decodeAudioData(b))
     .then(b=>{bank=b;}).catch(()=>{}).finally(()=>{loading=false;});
   }
  }catch{/* Gameplay remains available without Web Audio. */}
@@ -41,11 +41,12 @@ export function play(key:string,level:number,rate=1,x=640,to=x){
 }
 
 // Track animation starts separately from contacts so misses still have a swing.
-const pitch=[1.11,1.04,.83,.94,1.19,1.1,1.06,.87,1.26,.98,.91,.78,.9,1.02,1.15,.84,1.21,.74,1.09,1.04,.89,.97];
+const pitch=[1.11,1.04,.83,.94,1.19,1.1,1.06,.87,1.26,.98,.91,.78,.9,1.02,1.15,.84,1.21,.74,1.09,1.04,.89,.97,.99,1.26,.78];
 export function battleSound(emit=play){
  let phase='',lastTick=-1,quiet=false;
  const last=[0,1].map(()=>({action:'',age:0,y:0,foot:0}));
  const contacts=new Set<number>();
+ const playedItems=new Set<number>();
  return (w:World,muted:boolean)=>{
   if(muted&&!quiet)silence();
   quiet=muted;
@@ -67,6 +68,10 @@ export function battleSound(emit=play){
    a.y=p.y;a.action=p.action;a.age=p.actionTime;
   });
   // An online snapshot repeats each impact for its entire visible lifetime.
+  for(const s of w.skills){
+   if(s.cue===undefined||playedItems.has(s.cue)||!['heal','power','ammo'].includes(s.kind))continue;
+   playedItems.add(s.cue);cue(s.kind==='ammo'?'jet':s.kind==='heal'?'wine':'select',.48,1.15,s.sourceX);
+  }
   for(const e of w.effects){
    if(contacts.has(e.id))continue;
    contacts.add(e.id);

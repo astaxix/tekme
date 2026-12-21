@@ -1,3 +1,4 @@
+import {uses,type Bag,type Item} from './items';
 import {STORY,openingPower,ACT_LENGTH} from './story';
 import {FIGHTERS} from '@/lib/fighters';
 import {blankInput,createWorld,step,type Input} from './engine';
@@ -14,9 +15,9 @@ export function campaignWorld(fighter:number,stage:number){
 export const CAMPAIGN_MAX_TICKS=60*60*15;
 export const AIRPODS_PRO_PRICE=500;
 export const BOTTLE_PRICE=250;
-export type CampaignShopItem='airpods-pro'|'broken-bottle';
+export type CampaignShopItem=Item|'airpods-pro'|'broken-bottle';
 export type CampaignRun=[number,number];
-export type CampaignProgress={stage:number;xp:number;coins:number;airpodsOwned:boolean;airpodsFighters:number[];bottleOwned:boolean;bottleFighters:number[]};
+export type CampaignProgress={bag?:Bag;stage:number;xp:number;coins:number;airpodsOwned:boolean;airpodsFighters:number[];bottleOwned:boolean;bottleFighters:number[]};
 const keys=Object.keys(blankInput()) as (keyof Input)[];
 export function campaignInputMask(input:Input){return keys.reduce((mask,key,i)=>input[key]?mask|(1<<i):mask,0);}
 export function campaignInput(mask:number){const input=blankInput();keys.forEach((key,i)=>{input[key]=Boolean(mask&(1<<i));});return input;}
@@ -39,15 +40,22 @@ export function validateCampaignRuns(payload:unknown):CampaignRun[]|null{
  }
  return payload as CampaignRun[];
 }
-export function replayCampaign(fighter:number,stage:number,seed:number,runs:CampaignRun[]){
+export function replayCampaign(fighter:number,stage:number,seed:number,runs:CampaignRun[],paid:Bag={}){
  if(!Number.isInteger(fighter)||fighter<0||fighter>=FIGHTERS.length||!Number.isInteger(stage)||stage<0||stage>=CAMPAIGN_STAGES)return false;
- const world=campaignWorld(fighter,stage);
+ const world=campaignWorld(fighter,stage),available={...paid};
  const ai=createTrainingOpponent(campaignRandom(seed));
  let over=false;
  for(const [count,mask] of runs){
   const input=campaignInput(mask);
   for(let i=0;i<count;i++){
    if(over)return false;
+   if(world.phase==='fight'&&!world.players[0].itemHeld){
+    const key=uses.find(k=>input[k]);
+    if(key){
+     const left=available[key]??0;if(left<1)return false;
+     available[key]=left-1;
+    }
+   }
    world.players[0].input=input;
    world.players[1].input=ai.input(world);
    step(world,CAMPAIGN_STEP);
