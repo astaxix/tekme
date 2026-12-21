@@ -4,7 +4,7 @@ import {currentTechnique,type World} from './engine';
 import {FIGHTERS} from './fighters';
 import {THIRD} from './special-three';
 
-let ctx:AudioContext|undefined,bank:AudioBuffer|undefined,jasonBank:AudioBuffer|undefined,shopperBank:AudioBuffer|undefined,loading=false;
+let ctx:AudioContext|undefined,bank:AudioBuffer|undefined,rapBank:AudioBuffer|undefined,jasonBank:AudioBuffer|undefined,shopperBank:AudioBuffer|undefined,loading=false;
 let master:DynamicsCompressorNode;
 const playing=new Set<AudioBufferSourceNode>();
 export function unlockSound(){
@@ -18,6 +18,7 @@ export function unlockSound(){
   if(ctx.state!=='running')void ctx.resume().catch(()=>{});
   if(!loading&&!bank){
    loading=true;
+   fetch('/audio/rap.wav').then(r=>r.arrayBuffer()).then(b=>ctx!.decodeAudioData(b)).then(b=>{rapBank=b}).catch(()=>{});
    fetch('/audio/jason.wav').then(r=>r.arrayBuffer()).then(b=>ctx!.decodeAudioData(b)).then(b=>{jasonBank=b}).catch(()=>{});
    fetch('/audio/shopper.wav').then(r=>r.arrayBuffer()).then(b=>ctx!.decodeAudioData(b)).then(b=>{shopperBank=b}).catch(()=>{});
    fetch('/audio/arena-fx-abyss.mp3').then(r=>r.arrayBuffer()).then(b=>ctx!.decodeAudioData(b))
@@ -31,7 +32,7 @@ export function silence(){
 }
 export function play(key:string,level:number,rate=1,x=640,to=x){
  const clip=offsets[key as keyof typeof offsets];
- const buffer=['train','waterBottles','sixer','hurt26'].includes(key)?jasonBank:['banknote','shoppingBag','shame','hurt25'].includes(key)?shopperBank:bank;
+ const buffer=['rap','shem','knife','shout','mama','chain','hurt27','hurt28'].includes(key)?rapBank:['train','waterBottles','sixer','hurt26'].includes(key)?jasonBank:['banknote','shoppingBag','shame','hurt25'].includes(key)?shopperBank:bank;
  if(!clip||!ctx||ctx.state!=='running'||!buffer||document.hidden)return;
  const source=ctx.createBufferSource(),gain=ctx.createGain();
  source.buffer=buffer;source.playbackRate.value=rate;gain.gain.value=level;
@@ -45,7 +46,7 @@ export function play(key:string,level:number,rate=1,x=640,to=x){
 }
 
 // Track animation starts separately from contacts so misses still have a swing.
-const pitch=[1.11,1.04,.83,.94,1.19,1.1,1.06,.87,1.26,.98,.91,.78,.9,1.02,1.15,.84,1.21,.74,1.09,1.04,.89,.97,.99,1.26,.78,1.08,.96];
+const pitch=[1.11,1.04,.83,.94,1.19,1.1,1.06,.87,1.26,.98,.91,.78,.9,1.02,1.15,.84,1.21,.74,1.09,1.04,.89,.97,.99,1.26,.78,1.08,.96,1.04,.89];
 export function battleSound(emit=play){
  let phase='',lastTick=-1,quiet=false;
  const last=[0,1,2,3].map(()=>({action:'',age:0,y:0,foot:0}));

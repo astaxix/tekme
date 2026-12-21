@@ -2,6 +2,10 @@ import {FIGHTERS} from './fighters';
 import {THIRD} from './special-three';
 
 const originals = {
+ rap:'Rappt ins Mikro und hält den Gegner für 1,1 Sekunden fest. 20 Schaden.',
+ shem:'Geht zu Boden, heilt 18 LP und läuft vier Sekunden lang 80 % schneller.',
+ shout:'Der Schrei wirft Gegner zu Boden und verursacht 23 Schaden.',
+ mama:'Ruft seine Mutter, die den Gegner umrennt und 27 Schaden verursacht.',
  waterBottles:'Wirft drei Wasserflaschen im Bogen. Die Salve verursacht zusammen 22 Schaden.',
  train:'Jason schreit und ein Regionalzug fährt das Ziel um. 28 Schaden. Mit einem Sprung kannst du ausweichen.',
  banknote:'Hebt einen 100-Euro-Schein auf und wächst für sechs Sekunden. Schläge und Tritte verursachen 40 % mehr Schaden.',

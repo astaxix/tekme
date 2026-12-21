@@ -26,5 +26,7 @@ export const THIRD = [
  {kind:'mutate',name:'NICHT ER SELBST',description:'Wechselt den Kopf und wächst sechs Sekunden mit 30 Zusatzleben und 40 % mehr Schaden bei normalen Treffern.',active:.35,duration:1.1},
  {kind:'shame',name:'BLICK DER SCHANDE',description:'Sie schaut den Gegner an und weint. Ihre Tränen heilen zwei Sekunden lang bis zu 20 Lebenspunkte.',active:.38,duration:2.4},
  {kind:'sixer',name:'WO IST JASON?',description:'Verschwindet kurz, taucht hinter dem Gegner auf und schlägt ihm den Sixer auf den Kopf. 29 Schaden.',active:.84,duration:1.32},
+ {kind:'knife',name:'MESSER',description:'Zieht das Messer und sticht aus kurzer Distanz zu. 30 Schaden.',active:.43,duration:.92},
+ {kind:'chain',name:'GOLDKETTE',description:'Reißt die Kette vom Hals und schleudert Gegner mit einem Hieb zurück. 32 Schaden.',active:.63,duration:1.12},
 ] as const;
 export type ThirdKind=typeof THIRD[number]['kind'];
