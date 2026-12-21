@@ -2,6 +2,8 @@ import {enemy} from './engine';
 import {TEAM_WIDTH,TEAM_HEIGHT,BASELINE,teamScene} from './decks';
 import {currentTechnique} from './engine';
 import {turnPose,wind} from './directional';
+import shopper from './shopper.json';
+import {shopperPose,shopperArt} from './shopper';
 import extraAtlas from './expansion.json';
 import {gear,approach as launchArt,extras} from './expansion-art';
 import {art,preloadArt} from './premium';
@@ -41,7 +43,7 @@ import {duoPose,glow,rush} from './duo-art';
 import crew from "./crew.json";
 import {thorsten} from './thorsten';
 import {crewEffect} from "./crew-effect";
-const atlas={...extraAtlas,...savior,...trump,...wolf,...dragon,...tandem,...oli,...duo,...crew,...atlasData,...haraldAtlas,...milaAtlas,...milaPunchAtlas,...milaKickAtlas} as Record<string,Sheet>;
+const atlas={...shopper,...extraAtlas,...savior,...trump,...wolf,...dragon,...tandem,...oli,...duo,...crew,...atlasData,...haraldAtlas,...milaAtlas,...milaPunchAtlas,...milaKickAtlas} as Record<string,Sheet>;
 // Guard boots occupy the first 25 rows of the next grid cell.
 for(const f of atlas.poses.frames.slice(7,14)){f.h=263;f.baseline=262;}
 const poseScale=[
@@ -50,7 +52,7 @@ const poseScale=[
  [.84,.94,.91,.96],[.77,.91,.83,.88],[.79,.92,.86,.90],
  [.79,.92,.86,.91],[.95,.95,1.21,.96],[1,1,1,1]
 ];
-const names=['dennis','robin','florian','backennecker','laura','karin','bettina','harald','mila','crew9','crew10','crew11','crew12','crew13','crew14','crew15','crew16','crew17','crew18','crew19','crew20','crew21','crew22','crew23','crew24'];
+const names=['dennis','robin','florian','backennecker','laura','karin','bettina','harald','mila','crew9','crew10','crew11','crew12','crew13','crew14','crew15','crew16','crew17','crew18','crew19','crew20','crew21','crew22','crew23','crew24','crew25'];
 const images=new Map<string,HTMLImageElement>();
 function load(src:string){let image=images.get(src);if(!image){image=new Image();image.decoding='async';image.src=src;images.set(src,image);}return image;}
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
@@ -147,7 +149,7 @@ export class BattleRenderer{
    if((k==='kick'||k==='spinKick'||k==='airKick')&&t>=.13&&t<.41)index=2;
    if(k==='special3'&&p.character===11)index=Math.floor(t*9)%2;
    else if((k==='special'&&p.character===9||k==='special2'&&p.character>=10||k==='special3'&&p.character===10)&&t>.19&&t<.6)index=1;
-   return {sheet:p.character===2?'crew2':names[p.character],index:p.character>=12?duoPose(p,index):index};
+   return {sheet:p.character===2?'crew2':names[p.character],index:p.character===25?shopperPose(p,index):p.character>=12?duoPose(p,index):index};
   }
   if(p.character===1&&p.action==='special3')return {sheet:'robin',index:0};
   const loop=Math.floor(age*styles[p.character][0])%6;
@@ -447,6 +449,7 @@ export class BattleRenderer{
  }
  skill(e:SkillEffect,w:World){
   const c=this.ctx,progress=clamp(1-e.t/e.duration,0,1),owner=w.players[e.owner],target=w.players[e.target],direction=e.targetX>=e.sourceX?1:-1,fade=Math.sin(progress*Math.PI),sx=this.actors[e.owner]?.x??e.sourceX,tx=this.actors[e.target]?.x??e.targetX;
+  if(['banknote','shoppingBag','shame'].includes(e.kind))return;
   if(extras(c,e,w,(id,index,h)=>this.sprite(id,'crew'+id,index,h)))return;
   if(owner.character===21)return saviorArt(c,e,w,sx,tx,(index,size)=>this.sprite(21,'crew21',index,size));
   if(owner.character===20)return trumpArt(c,e,w,sx,tx,(index,size)=>this.sprite(20,'crew20',index,size));
@@ -625,6 +628,10 @@ export class BattleRenderer{
   c.globalAlpha=1;
   world.players.forEach((p,i)=>this.actor(p,i,drawDt));
   world.players.forEach((p,i)=>{
+   if(p.character===25){
+    shopperArt(c,p,world.players[enemy(world,i)],h=>this.sprite(25,'crew25',15,h));
+    return;
+   }
    if(p.character>=9&&!p.hit&&['special','special2','special3'].includes(p.action)){
     const f=FIGHTERS[p.character],third=p.action==='special3';
     const k=third?THIRD[p.character].kind:p.action==='special'?f.skill1:f.skill2;

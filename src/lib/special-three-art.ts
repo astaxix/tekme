@@ -3,7 +3,7 @@ import type {ThirdKind} from './special-three';
 
 const cap=(n:number)=>Math.max(0,Math.min(1,n));
 const turn=Math.PI*2;
-const palette:Record<ThirdKind,string>={vape:'#95ffd5',absorb:'#ffdd49',mutate:'#ff7a91',scripture:'#ffe595',jet:'#79bdff',pushLeap:'#ff529a',belch:'#b6db52',cashRain:'#8be693',meditate:'#6cf7e7',hair:'#edaad1',grin:'#d687ff',fame:'#ffcb44',bettina:'#5feeee',finger:'#93ebff',joke:'#72deff',fury:'#ff7733',sigma:'#ff865a',smoke:'#caeb88',monkey:'#ffc482',royal:'#ffe193',tyson:'#87e2f5',coffee:'#fdb384',money:'#a0e8a4',sniper:'#ff9d87',bitchLook:'#a4e8ff'};
+const palette:Record<ThirdKind,string>={shame:'#7cdcff',vape:'#95ffd5',absorb:'#ffdd49',mutate:'#ff7a91',scripture:'#ffe595',jet:'#79bdff',pushLeap:'#ff529a',belch:'#b6db52',cashRain:'#8be693',meditate:'#6cf7e7',hair:'#edaad1',grin:'#d687ff',fame:'#ffcb44',bettina:'#5feeee',finger:'#93ebff',joke:'#72deff',fury:'#ff7733',sigma:'#ff865a',smoke:'#caeb88',monkey:'#ffc482',royal:'#ffe193',tyson:'#87e2f5',coffee:'#fdb384',money:'#a0e8a4',sniper:'#ff9d87',bitchLook:'#a4e8ff'};
 
 function ring(c:CanvasRenderingContext2D,x:number,y:number,rx:number,ry:number,color:string,opacity:number){
  c.globalAlpha=cap(opacity);c.strokeStyle=color;c.lineWidth=2;c.beginPath();c.ellipse(x,y,rx,ry,0,0,turn);c.stroke();c.globalAlpha=1;

@@ -24,5 +24,6 @@ export const FIGHTERS = [
  {id:22,name:'MONTANABLACK',title:'Vollgas',style:'Boost',color:'#baf737',power:8,speed:8,defense:6,desc:'Schickt seinen Lambo vor und bremst Verfolger mit Dampf.',special:'LAMBO',special2:'GÖNRGY WERFEN',skill1:'lambo',skill2:'goenergy',range:1,damage:1,speedFactor:1},
  {id:23,name:'CREEPY SPONGEBOB',title:'Tiefsee',style:'Netzjäger',color:'#ffe058',power:7,speed:9,defense:7,desc:'Jagt Gegner mit dem Netz und wächst durch Aufsaugen.',special:'UMARMEN',special2:'QUALLEN FISCHEN',skill1:'embrace',skill2:'jelly',range:1,damage:1,speedFactor:1},
  {id:24,name:'CREEPY PATRICK',title:'Kopflos',style:'Wirbel',color:'#ff869e',power:9,speed:6,defense:8,desc:'Wirft seinen Kopf und dreht im Nahkampf durch.',special:'KOPF WERFEN',special2:'AUSRASTER',skill1:'headshot',skill2:'whirl',range:1,damage:1,speedFactor:1},
+ {id:25,name:'DIE GIERIGE',title:'Nur Bares ist Wahres',style:'Taschenwurf',color:'#73e5b3',power:8,speed:6,defense:8,desc:'Sie entdeckt jeden Geldschein. Wer ihr zu nahe kommt, bekommt die Einkaufstasche ab.',special:'GELD AUFHEBEN',special2:'TASCHE WERFEN',skill1:'banknote',skill2:'shoppingBag',range:1,damage:1,speedFactor:1},
 ] as const;
 export type FighterId = typeof FIGHTERS[number]['id'];
