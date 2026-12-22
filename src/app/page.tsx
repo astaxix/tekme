@@ -275,6 +275,7 @@ export default function Home(){
     <nav aria-label="Hauptnavigation">
      <button className={view==='menu'&&!modal?'active':undefined} aria-current={view==='menu'&&!modal?'page':undefined} onClick={showMenu}>Start</button>
      <button className={view==='fighters'&&!modal?'active':undefined} aria-current={view==='fighters'&&!modal?'page':undefined} onClick={view==='fighters'&&!modal?undefined:showFighters}>Kämpfer</button>
+     <button className={view==='inventory'&&!modal?'active':undefined} aria-current={view==='inventory'&&!modal?'page':undefined} onClick={()=>showProgress('inventory')}>Inventar</button>
      <button className={view==='shop'&&!modal?'active':undefined} aria-current={view==='shop'&&!modal?'page':undefined} onClick={()=>showProgress('shop')}>Shop</button>
      <button className={view==='campaign'&&!modal?'active':undefined} aria-current={view==='campaign'&&!modal?'page':undefined} onClick={()=>showProgress('campaign')}>Kampagne</button>
      <button className={modal==='help'?'active':undefined} onClick={()=>setModal('help')}>So spielst du</button>
@@ -287,7 +288,7 @@ export default function Home(){
      {view==='menu'?<button className="menu-next" onClick={showFighters}>Weiter <ArrowRight/></button>:<button className="menu-next menu-back" onClick={showMenu}><ArrowLeft/> Zurück</button>}
     </div>
    </header>
-   {view==='menu'?<><ArenaMenu inventory={()=>showProgress('inventory')} xp={profile?.xp??0} coins={profile?.coins??0} shop={()=>showProgress('shop')} account={()=>showAccount(profile?'login':'register')} team={v=>{setBoth(v);setTeam(true)}} online={()=>{setModal('online');setNetworkError('');}} training={startTraining} campaign={()=>showProgress('campaign')}/><div className="arcade-music-dock"><MusicSwitch enabled={music.enabled} onToggle={music.toggle}/></div></>:
+   {view==='menu'?<><ArenaMenu xp={profile?.xp??0} coins={profile?.coins??0} shop={()=>showProgress('shop')} account={()=>showAccount(profile?'login':'register')} team={v=>{setBoth(v);setTeam(true)}} online={()=>{setModal('online');setNetworkError('');}} training={startTraining} campaign={()=>showProgress('campaign')}/><div className="arcade-music-dock"><MusicSwitch enabled={music.enabled} onToggle={music.toggle}/></div></>:
     view==='fighters'?<FighterSelection inspected={inspected} selected={selected} choose={id=>{choose(id);setInspected(id);setProgressError(null);}} training={startTraining} online={()=>{setModal('online');setNetworkError('');}} airpodsOwned={progress?.airpodsOwned} airpodsFighters={progress?.airpodsFighters} gearBusy={progressBusy} gearMessage={progressError} onEquip={(id,flag)=>void shopAction('equip','airpods-pro',id,flag)} bottleOwned={progress?.bottleOwned} bottleFighters={progress?.bottleFighters} onBottleEquip={(id,flag)=>void shopAction('equip','broken-bottle',id,flag)} onShop={()=>showProgress('shop')}/>:
     view==='inventory'||view==='shop'?<ShopPanel key={view} inventory={view==='inventory'} progress={progress} fighter={selected}
      openBox={price=>void shopAction(price)}

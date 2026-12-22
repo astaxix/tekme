@@ -243,7 +243,7 @@
 .pause-music{display:flex;justify-content:flex-end;margin-top:5px}
 .pause-music .arcade-music-switch{min-height:34px}
 @media (orientation:portrait) and (max-width:900px){
- .app .arena-nav>nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+ .app .arena-nav>nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
  .app .arena-nav>nav>button:nth-child(n){padding:0 1px;font-size:clamp(7px,2.2vw,10px);letter-spacing:.025em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
 @media (orientation:landscape) and (max-width:720px){
@@ -373,4 +373,9 @@
 @media(orientation:landscape) and (max-height:620px){
  .tek-training .training-actions{grid-column:2;grid-row:3}
  .tek-training .arena-options .arena-option{min-height:clamp(30px,calc(25dvh - 40px),48px)}
+}
+
+@media (orientation:landscape) and (max-width:660px) {
+ .app .topbar.arena-nav>nav{display:grid;grid-template-columns:repeat(3,1fr);gap:0 6px;height:44px}
+ .app .topbar.arena-nav>nav>button:nth-child(n){height:22px;min-height:0;padding:0;justify-content:center}
 }
