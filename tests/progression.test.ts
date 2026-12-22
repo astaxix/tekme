@@ -1,3 +1,4 @@
+import {ARENAS} from '../src/lib/arenas';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {CAMPAIGN_STAGES,CAMPAIGN_MAX_TICKS,CAMPAIGN_STEP,AIRPODS_PRO_PRICE,campaignInput,campaignInputMask,campaignRandom,campaignReward,replayCampaign,validateCampaignRuns,type CampaignRun} from '../src/lib/campaign-shop';
@@ -45,7 +46,7 @@ test('five acts cover every fighter, with the original nine encounters preserved
   assert.equal(w.players[1].character,STORY[stage][0]);
   assert.ok(FIGHTERS[w.players[1].character]);
   assert.deepEqual(w.players.map(p=>p.energy),openingPower(stage));
-  assert.ok(['salon','bathroom','bingen','mainz','sprendlingen'].includes(storyArena(stage)));
+  assert.ok(Object.hasOwn(ARENAS,storyArena(stage)));
   assert.equal(campaignReward(stage).coins,stage%9===8?220:35);
  }
 });

@@ -47,7 +47,7 @@ export default function MapVote({team,poll,slot,vote,seats,muted}:{team?:boolean
      <img src={team?teamScene(id):ARENAS[id].asset} alt=""/>
      <span>{poll.votes[slot]===id?'✓ ':''}{ARENAS[id].name}{!team&&id==="mcdonalds"&&" · Basic"}{team&&<><br/>{decks[id].name}</>} · {poll.votes.filter(v=>v===id).length}</span>
     </button>)}</div>
-   <p>{team&&'Oben zum Hochspringen · Unten + Block zum Durchfallen · '}{poll.votes.filter(Boolean).length} / {poll.votes.length} Stimmen · Bei Gleichstand entscheidet das Los.</p>
+   <p>{team&&'Oben zum Hochspringen · Stick nach unten zum Durchfallen · '}{poll.votes.filter(Boolean).length} / {poll.votes.length} Stimmen · Bei Gleichstand entscheidet das Los.</p>
   </div>
  </div>;
 }

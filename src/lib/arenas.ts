@@ -1,4 +1,13 @@
 export const ARENAS = {
+ bahnhof:{name:'Bahnhof Sprendlingen',detail:'Kreisverkehr',asset:'/arena-bahnhof.webp'},
+ schule:{name:'Grundschule',detail:'Schulweg',asset:'/arena-schule.webp'},
+ express:{name:'Express Döner',detail:'Martinsgasse',asset:'/arena-express.webp'},
+ asia:{name:'Asia Bistro',detail:'Gertrudenstraße',asset:'/arena-asia.webp'},
+ venezia:{name:'Eiscafé Venezia',detail:'Eisterrasse',asset:'/arena-venezia.webp'},
+ casino:{name:'Casino Fun',detail:'Seitengang',asset:'/arena-casino.webp'},
+ villa:{name:'Villa Sprendlingen',detail:'Haltestelle',asset:'/arena-villa.webp'},
+ igs:{name:'IGS Sprendlingen',detail:'Schulhof',asset:'/arena-igs.webp'},
+
  mcdonalds:{name:"McDonald’s Sponsheim",detail:'Parkplatz',asset:'/arena-mcdonalds.webp'},
  salon:{name:'Wohnzimmer',detail:'Lampenlicht · Holz & Leder',asset:'/arena-wohnzimmer.webp'},
  bathroom:{name:'Badezimmer',detail:'Mondlicht · Holz & Porzellan',asset:'/arena-badezimmer.webp'},

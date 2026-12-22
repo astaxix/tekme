@@ -6,7 +6,7 @@ import {fighterGuide} from '@/lib/fighter-guide';
 import {SKILL_COST} from '@/lib/engine';
 import './arena-menu.css';
 
-export function ArenaMenu({team,online,training,campaign,xp,coins,shop,account}:{xp:number;coins:number;shop:()=>void;account:()=>void;team:()=>void;online:()=>void;training:()=>void;campaign:()=>void}){
+export function ArenaMenu({story,team,online,training,campaign,xp,coins,shop,account}:{story:()=>void;xp:number;coins:number;shop:()=>void;account:()=>void;team:()=>void;online:()=>void;training:()=>void;campaign:()=>void}){
  return <section className="command-menu" aria-labelledby="command-title">
   <div className="command-hero">
    <div><p className="menu-kicker"><i/> TEKME ARCADE <b>01 / 02</b></p><h1 id="command-title">BEREIT FÜRS<br/><em>DUELL?</em></h1><div className="home-balance">
@@ -14,6 +14,7 @@ export function ArenaMenu({team,online,training,campaign,xp,coins,shop,account}:
     <button onClick={shop}><Coins weight="duotone"/><span>{coins.toLocaleString('de-DE')}<small>Münzen · Shop</small></span></button>
    </div></div>
    <div className="command-play">
+    <button className="command-train command-squad" onClick={story}><MapTrifold weight="fill"/><span><strong>Team Story</strong><small>Sprendlingen · 1–4 Spieler</small></span><ArrowRight/></button>
     <button className="command-cta" onClick={campaign}><MapTrifold weight="duotone"/><span><strong>Kampagne</strong><small>45 Kapitel · 5 Akte · XP und Münzen</small></span><ArrowRight/></button>
     <button className="command-train" onClick={online}><Users weight="bold"/><span><strong>1 gegen 1</strong><small>Freund einladen</small></span><ArrowRight/></button>
     <button className="command-train command-squad" onClick={team}><Users weight="fill"/><span><strong>Teamgame</strong><small>Teamduell oder 2 gegen 2</small></span><ArrowRight/></button>

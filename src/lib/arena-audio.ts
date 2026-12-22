@@ -74,7 +74,7 @@ export function play(key:string,level:number,rate=1,x=640,to=x){
 const pitch=[1.11,1.04,.83,.94,1.19,1.1,1.06,.87,1.26,.98,.91,.78,.9,1.02,1.15,.84,1.21,.74,1.09,1.04,.89,.97,.99,1.26,.78,1.08,.96,1.04,.89,1.09,1.17];
 export function battleSound(emit=play){
  let phase='',lastTick=-1,quiet=false;
- const last=[0,1,2,3].map(()=>({action:'',age:0,y:0,foot:0,helper:-1,dodge:-1}));
+ const last=[0,1,2,3,4].map(()=>({action:'',age:0,y:0,foot:0,helper:-1,dodge:-1}));
  const contacts=new Set<number>();
  const playedItems=new Set<number>();
  return (w:World,muted:boolean)=>{

@@ -1,0 +1,74 @@
+'use client';
+import {useEffect,useRef,useState,type RefObject} from 'react';
+import {simulate,sites,waves,type Encounter} from '@/lib/expedition';
+import {blankInput,type Input} from '@/lib/engine';
+import {FIGHTERS} from '@/lib/fighters';
+import {BattleRenderer} from '@/lib/battle-renderer';
+import {battleSound} from '@/lib/arena-audio';
+import BattleControls from './BattleControls';
+import {PowerBar} from './PowerBar';
+
+const keys:Record<string,keyof Input>={arrowleft:'left',arrowright:'right',arrowup:'up',arrowdown:'down',a:'left',d:'right',w:'up',s:'down',j:'punch',k:'kick',l:'block',i:'special',o:'special2',p:'special3'};
+export default function StoryFight({battle,online,slot,input,muted,host,leave,advance,win,error}:{
+ battle:Encounter;online:boolean;slot:number;input:RefObject<Input>;muted:boolean;host:boolean;leave:()=>void;
+ advance:(next:boolean)=>void;win:()=>void;error:string;
+}){
+ const ref=useRef<HTMLCanvasElement>(null),latest=useRef(battle);
+ latest.current=battle;
+ const [bars,setBars]=useState(battle.world.players.map(p=>({hp:p.hp,energy:p.energy})));
+ const [status,setStatus]=useState('Arena laden …');
+ const self=battle.world.players[slot],site=sites[battle.site];
+ useEffect(()=>{
+  const canvas=ref.current!,renderer=new BattleRenderer(canvas,battle.world.players.map(p=>p.character),site.id,undefined,undefined,true);
+  renderer.localSlot=slot;
+  const observer=new ResizeObserver(()=>renderer.resize());
+  observer.observe(canvas);renderer.resize();
+  const sound=battleSound();
+  let ready=false,last=performance.now(),frame=0,hud=0,clock=0,rewarded=false;
+  let source=latest.current,view=online?structuredClone(source):source;
+  renderer.ready.then(()=>{ready=true});
+  const key=(e:KeyboardEvent)=>{const k=keys[e.key.toLowerCase()];if(k){e.preventDefault();input.current[k]=e.type==='keydown'}};
+  const clear=()=>{input.current=blankInput()};
+  clear();window.addEventListener('keydown',key);window.addEventListener('keyup',key);window.addEventListener('blur',clear);
+  function loop(now:number){
+   const dt=Math.max(0,Math.min(.08,(now-last)/1000));last=now;
+   if(ready){
+    if(online&&latest.current!==source){source=latest.current;view=structuredClone(source);clock=0}
+    const w=view.world;
+    w.players[slot].input={...input.current};
+    clock+=dt;
+    while(clock>=1/60){
+     if(!online||w.tick-source.world.tick<12)simulate(view,1/60);
+     clock-=1/60;
+    }
+    renderer.draw(w,dt);sound(w,muted||document.hidden);
+    if(now>=hud){
+     hud=now+65;
+     setBars(w.players.map(p=>({hp:Math.ceil(p.hp+p.tempHp),energy:Math.floor(p.energy)})));
+     setStatus(w.phase==='intro'?String(Math.ceil(w.phaseTime)):source.world.phase==='over'?'end':w.players[slot].hp<=0?'K.O. · Du schaust zu':'');
+     if(!online&&!rewarded&&w.phase==='over'&&w.winner===0){rewarded=true;win()}
+    }
+   }
+   frame=requestAnimationFrame(loop);
+  }
+  frame=requestAnimationFrame(loop);
+  return ()=>{clear();cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('keydown',key);window.removeEventListener('keyup',key);window.removeEventListener('blur',clear)};
+ },[battle.id]);
+ const won=battle.world.winner===0,more=won&&battle.wave<waves(battle.site);
+ return <main className="app in-match team-match"><section className="match-screen">
+  <canvas ref={ref} className="game-canvas" aria-label="Storykampf"/>
+  <div className="quest-hud">{bars.map((bar,i)=>{
+   const p=battle.world.players[i];
+   return <div key={i}><b>{i===slot?'DU':i===bars.length-1?'BOSS':FIGHTERS[p.character].name} · {bar.hp}</b>
+    <progress max={p.maxHp??100} value={bar.hp}/>{i===slot&&<PowerBar energy={bar.energy}/>}</div>
+  })}</div>
+  <button className="quest-exit" onClick={leave}>Verlassen</button>
+  {!status&&<BattleControls input={input} character={self.character} energy={bars[slot].energy} scale={1} opacity={.83} disabled={false}/>}
+  {status==='end'?<div className="quest-shade"><article className="quest-box">
+    <small>{site.name} · {battle.wave} / {waves(battle.site)}</small><h2>{won?more?'Raum geschafft':'Sieg!':'Niederlage'}</h2>
+    <p>{won?'Münzen und EP gespeichert.':'Dein bisheriger Fortschritt bleibt erhalten.'}</p>
+    {host?<button onClick={()=>advance(more)}>{more?'Nächster Raum':'Zurück in die Stadt'}</button>:<p>Die Gruppenleitung entscheidet …</p>}
+  </article></div>:status&&<div className="round-call"><small>{site.title} · {battle.wave}/{waves(battle.site)}</small><strong>{status}</strong></div>}
+  {error&&<div className="quest-warning">{error}</div>}
+ </section></main>;
+}

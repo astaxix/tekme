@@ -8,6 +8,15 @@ function surface(name:string,left:number,right:number,y:number,extra?:[number,nu
  return {name,extra,left:left*2600-30,right:right*2600-30,height:(BASELINE-y)*TEAM_HEIGHT};
 }
 export const decks={
+ bahnhof:surface('Steg · Kreisverkehr',0.12,0.46,0.49),
+ schule:surface('Steg · Schulweg',0.35,0.91,0.52),
+ express:surface('Steg · Martinsgasse',0.18,0.7,0.54),
+ asia:surface('Steg · Gertrudenstraße',0.43,0.88,0.48),
+ venezia:surface('Steg · Eisterrasse',0.18,0.77,0.45),
+ casino:surface('Steg · Seitengang',0.09,0.56,0.52),
+ villa:surface('Steg · Haltestelle',0.32,0.89,0.53),
+ igs:surface('Steg · Schulhof',0.22,0.74,0.5),
+
  mcdonalds:surface('Restaurantdach',.385,.84,.496),
  mainz:surface('Bahnhofsvordach',.065,.935,.467),
  elisabeth:surface('Flachdach',.31,.825,.488),
