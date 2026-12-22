@@ -32,7 +32,7 @@ export function currentTechnique(p:Player){
  const t=p.tech;
  return t&&p.action===(t==='backfist'||t==='uppercut'?'punch':t==='roundhouse'?'kick':t==='sky'?'airKick':'spinKick')?t:undefined;
 }
-function attackFor(p:Player,action=p.action){
+export function attackFor(p:Player,action=p.action){
  const tech=currentTechnique(p);
  if(tech&&action===p.action)return techniques[tech];
  if(p.character>=27&&action==='special')return {duration:p.character===27?1.52:.95,active:.34,cooldown:1.1};

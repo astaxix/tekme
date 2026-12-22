@@ -199,8 +199,7 @@ export class BattleRenderer{
   // a narrow silhouette. Match the rest of the cast without moving his feet.
   const harald=sheetName.startsWith('harald'),sx=s*(harald?1.10:1),sy=s*(harald?.976:1);
   const top=-(harald?f.h:f.baseline)*sy;
-  const unify=sheetName.startsWith('harald')||sheetName.startsWith('mila');
-  const depth=this.directSprites||sheetName==='cameos'||(this.quality<.8&&!unify)?undefined:this.litSprite(sheetName,index,image,f);
+  const depth=this.directSprites||sheetName==='cameos'||this.quality<.8?undefined:this.litSprite(sheetName,index,image,f);
   if(depth)this.ctx.drawImage(depth,-f.anchor*sx,top,f.w*sx,f.h*sy);
   else {const r=spriteRegion(sheetName,index,f);this.ctx.drawImage(image,r.x,r.y,r.w,r.h,(-f.anchor+r.left)*sx,top+r.top*sy,r.w*sx,r.h*sy);}
   if(sheetName==='crew11'){
@@ -224,7 +223,7 @@ export class BattleRenderer{
  litSprite(sheet:string,index:number,image:HTMLImageElement,f:Frame){
   const roomLight=this.quality>=.8,key=sheet+":"+index+":"+Number(roomLight);let lit=this.litFrames.get(key);
   if(!lit){
-   try{lit=lightFighterFrame(image,f,spriteRegion(sheet,index,f),sheet.startsWith("harald")||sheet.startsWith("mila"),roomLight)??undefined;}catch{return null;}
+   try{lit=lightFighterFrame(image,f,spriteRegion(sheet,index,f),true,roomLight)??undefined;}catch{return null;}
    if(!lit)return null;
    if(this.litFrames.size>=36){const old=this.litFrames.keys().next().value!,surface=this.litFrames.get(old)!;surface.width=0;surface.height=0;this.litFrames.delete(old);}
    this.litFrames.set(key,lit);
@@ -309,7 +308,12 @@ export class BattleRenderer{
    const pose=p.actionTime<.32?ease(p.actionTime/.32):clamp((1.05-p.actionTime)/.45,0,1);
    c.translate(25*pose,0);c.rotate(.17*pose);c.scale(1,.63+.37*(1-pose));
   }
-  if(p.character===24&&p.action==='special2')c.scale(Math.cos(p.actionTime*19),1);
+  if(p.character===24&&p.action==='special2'&&!this.reduced&&p.actionTime>.16&&p.actionTime<.97){
+   const angle=(p.actionTime-.16)*Math.PI*5;
+   c.translate(14*Math.sin(angle),-12*Math.abs(Math.sin(angle)));
+   c.rotate(.08*Math.sin(angle));
+   if(Math.cos(angle)<0)c.scale(-1,1);
+  }
   if(p.character===21&&p.action!=='ko')c.translate(0,-(36+7*Math.sin(this.clock*4))*a.buff);
   const dip=p.action==='kneel'?1:0;
   a.dip=this.reduced?dip:a.dip+(dip-a.dip)*(1-Math.exp(-dt*20));

@@ -1,6 +1,6 @@
 
-import {STRIKE_TIMING,type Player} from './engine';
-import {THIRD} from './special-three';
+import {attackFor,STRIKE_TIMING,type Player} from './engine';
+
 
 // cadence, step length, drive, kick curvature, follow-through, accent
 export const styles=[
@@ -23,7 +23,32 @@ export function motion(c:Context,p:Player,stride:number,age:number,rich:boolean)
  if(k==='block'||k==='crouch')c.rotate(-.048*power*pulse(age/.19));
  if(k==='special'||k==='special2'||k==='special3'){
   const n=k==='special'?0:k==='special2'?1:2;
-  const fire=n===2?THIRD[id].active:id>=27?(n===0?.34:.88):id===26?(n===0?.65:.92):id===25?(n===0?.65:.32):id===8?(n===0?.61:.37):.3;
+  const fire=attackFor(p).active;
+  const phase=unit(t/fire);
+  if(phase>0&&phase<1){
+   c.save();
+   c.globalCompositeOperation='lighter';
+   c.translate(0,-8);
+   c.scale(1,.17);
+   c.strokeStyle=color;
+   const radius=136-78*phase;
+   for(let i=0;i<3;i++){
+    const angle=i*2.094+phase*3;
+    c.globalAlpha=.72*pulse(phase);
+    c.lineWidth=3+phase*5;
+    c.beginPath();c.arc(0,0,radius,angle,angle+1.6);c.stroke();
+   }
+   c.restore();
+  }
+  if(rich&&t>fire&&t<fire+.22){
+   const u=(t-fire)/.22;
+   c.save();
+   c.globalAlpha=.55*(1-u);
+   c.strokeStyle=color;
+   c.lineWidth=4*(1-u);
+   c.beginPath();c.ellipse(0,-6,55+132*u,10+19*u,0,0,Math.PI*2);c.stroke();
+   c.restore();
+  }
   const charge=pulse(t/fire),burst=pulse((t-fire)/.39);
   const reach=[[4,12,0],[10,3,2],[0,-3,6],[9,0,0],[18,14,9],[7,10,-3],[9,16,11],[3,8,2],[0,0,5],[14,0,4],[0,9,13],[0,10,16],[7,14,0],[0,18,8],[4,9,10],[4,2,0],[11,4,0],[4,2,7],[0,12,4],[12,0,0],[4,2,0],[1,1,0],[4,2,0],[3,3,0],[7,4,0],[1,14,0],[12,0,9],[7,0,13],[6,9,16]][id][n];
   const snap=unit((t-fire+.1)/.1)*unit((fire+.29-t)/.29);

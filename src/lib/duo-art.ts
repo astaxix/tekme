@@ -2,6 +2,10 @@ import type {Player} from './engine';
 type C=CanvasRenderingContext2D;
 export function duoPose(p:Player,base:number){
  const t=p.actionTime;
+ if(p.character===24&&p.action==='special2'){
+  if(t<.16||t>.97)return 0;
+  return [1,2,2,1,0][Math.floor((t-.16)*25)%5];
+ }
  if(p.character===23){
   if(p.action==='block')return 8;
   if(p.action==='jump')return 9;
