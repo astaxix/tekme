@@ -24,7 +24,8 @@ try {
  }
  await guest.click();
  await page.screenshot({path:'test-results/mobile-home.png'});
- await page.getByRole('button',{name:'ERST MAL TRAINIEREN'}).click();
+ await page.getByText('Erst mal trainieren').tap();
+ await page.locator('.training-start').tap();
  await expect(page.getByText('Fighter und Animationen werden geladen …')).toBeHidden({timeout:30000});
  const pad=page.getByRole('group',{name:'Joystick für Bewegung'});
  const canvas=page.locator('.game-canvas');
@@ -47,16 +48,16 @@ try {
  expect(tiles.length).toBe(6);
  expect(new Set(tiles.map(v=>v.map(Math.round).join('x'))).size).toBe(1);
  expect(box.x).toBeGreaterThanOrEqual(60);
- // A real thumb contact in the upper-right of the control starts neutral.
+ // A press on the upper-right edge immediately uses the fixed center.
+ const dial=pad.locator('.joystick-dial'),origin=await dial.boundingBox();
  const offCenter=at(Math.round(box.width*.40),-Math.round(box.height*.35));
  await touch('touchStart',[offCenter]);
  await expect(pad).toHaveAttribute('data-active','true');
- await expect(pad).toHaveAttribute('data-direction','');
- await touch('touchMove',[{...offCenter,x:offCenter.x+4,y:offCenter.y+4}]);
- await expect(pad).toHaveAttribute('data-direction','');
- expect(await position()).toBe(idle);
+ await expect(pad).toHaveAttribute('data-direction','right up');
+ expect(await dial.boundingBox()).toEqual(origin);
  await touch('touchEnd');
  await expect(pad).toHaveAttribute('data-active','false');
+ await expect(pad).toHaveAttribute('data-direction','');
  await touch('touchStart',[p]);
  await touch('touchMove',[at(38)]);
  await expect(pad).toHaveAttribute('data-direction','right');
@@ -140,5 +141,5 @@ try {
   }
  }
  if(errors.length)throw Error(errors.join('\n'));
- console.log('Passed: four mobile entry sizes; off-center neutral, hysteresis, actual fighter motion/reversal/release, diagonals + attack, single stick owner, cancellation/capture/pagehide, equal attack tiles, Ready/Start on four phone sizes (Chromium).');
+ console.log('Passed: four mobile entry sizes; fixed joystick, hysteresis, actual fighter motion/reversal/release, diagonals + attack, single stick owner, cancellation/capture/pagehide, equal attack tiles, Ready/Start on four phone sizes (Chromium).');
 }finally{await browser.close();}

@@ -10,7 +10,7 @@ export function rapPose(p:Player,base:number){
 export function dodgeArt(c:C,p:Player,time:number){
  const d=p.dodge;
  if(!d||p.action!==(d.flip?'jump':'crouch'))return;
- const u=Math.min(1,Math.max(0,(time-d.start)/(d.flip?.57:.34)));
+ const u=Math.min(1,Math.max(0,(time-d.start)/d.duration));
  const dir=d.dir*p.facing;
  c.save();
  c.strokeStyle='#cbf4ff';c.lineWidth=4;c.globalAlpha=.6*Math.sin(Math.PI*u);
@@ -26,7 +26,7 @@ export function dodgeArt(c:C,p:Player,time:number){
  if(d.flip){
   c.translate(0,-137);c.rotate(dir*Math.PI*2*u*u*(3-2*u));c.translate(0,137);
  }else{
-  c.rotate(-dir*.28*Math.sin(Math.PI*u));c.scale(1,.8);
+  c.rotate(-dir*.28*Math.sin(Math.PI*u));c.scale(1,1-.21*Math.sin(Math.PI*u));
  }
 }
 export function rapArt(c:C,p:Player,q:Player,time:number,mother:(frame:number)=>void){

@@ -11,7 +11,7 @@ type Props={input:RefObject<Input>;character:number;energy:number;scale:number;o
 const directions=['left','right','up','down'] as const;
 
 type AxialDirection=-1|0|1;
-type Gesture={tap?:number;started:number;id:number;touch:boolean;x:number;y:number;radius:number;horizontal:AxialDirection;vertical:AxialDirection};
+type Gesture={id:number;touch:boolean;x:number;y:number;peak:number;radius:number;horizontal:AxialDirection;vertical:AxialDirection};
 
 function capture(target:HTMLElement,id:number){try{target.setPointerCapture(id);}catch{}}
 
@@ -31,48 +31,74 @@ function Joystick({input,disabled}:{input:RefObject<Input>;disabled:boolean}){
   input.current.up=v===-1;input.current.down=v===1;
   if(root.current)root.current.dataset.direction=directions.filter(d=>input.current[d]).join(' ');
  },[input]);
- const lastTap=useRef({key:0,at:0});
- const pulses=useRef<number[]>([]);
- const clear=useCallback(()=>{
-  if(pulses.current.length){
-   pulses.current.forEach(id=>window.clearTimeout(id));pulses.current=[];publish(0,0);
-  }
-  if(!owner.current)return;
+ // Keep short diagonal pulls and the neutral gap visible to the 30 Hz sender.
+ const pending=useRef<Array<[AxialDirection,AxialDirection]>>([]);
+ const timer=useRef<number|undefined>(undefined);
+ const diagonal=useRef(false);
+ const drain=useCallback(function flush(){
+  timer.current=undefined;
+  const next=pending.current.shift();
+  if(!next)return;
+  const [h,v]=next,wasDiagonal=diagonal.current;
+  diagonal.current=!!(h&&v);
+  publish(h,v);
+  if(wasDiagonal||diagonal.current)timer.current=window.setTimeout(flush,48);
+  else if(pending.current.length)flush();
+ },[publish]);
+ const send=useCallback((h:AxialDirection,v:AxialDirection)=>{
+  pending.current.push([h,v]);
+  if(timer.current===undefined)drain();
+ },[drain]);
+ const resetPad=useCallback(()=>{
   owner.current=null;
-  publish(0,0);
   const el=root.current;
   if(el){
    el.dataset.active='false';
-   el.style.removeProperty('--stick-origin-x');el.style.removeProperty('--stick-origin-y');
    el.style.removeProperty('--stick-x');el.style.removeProperty('--stick-y');
   }
- },[publish]);
+ },[]);
+ const clear=useCallback(()=>{
+  window.clearTimeout(timer.current);timer.current=undefined;
+  pending.current=[];diagonal.current=false;
+  resetPad();publish(0,0);
+ },[publish,resetPad]);
  const release=useCallback((e:{pointerId:number;type:string})=>{
   const held=owner.current;
   if(!held||held.id!==e.pointerId)return;
-  clear();
-  const now=performance.now(),key=held.tap;
-  if(!key||e.type!=='pointerup'||now-held.started>195){lastTap.current.key=0;return;}
-  if(lastTap.current.key!==key||now-lastTap.current.at>320){lastTap.current={key,at:now};return;}
-  lastTap.current.key=0;
-  // Send two distinct directions through the regular input stream, including at 30 Hz.
-  const press=()=>publish(key<0?-1:1,Math.abs(key)===1?-1:1);
-  press();
-  pulses.current=[window.setTimeout(()=>publish(0,0),60),window.setTimeout(press,120),window.setTimeout(clear,180)];
- },[clear,publish]);
+  if(e.type!=='pointerup'){clear();return;}
+  resetPad();
+  if(held.horizontal||held.vertical)send(0,0);
+ },[clear,resetPad,send]);
  const move=useCallback((e:PointerEvent)=>{
   const held=owner.current,el=root.current;
   if(!held||!el||e.pointerId!==held.id)return;
   const dx=e.clientX-held.x,dy=e.clientY-held.y;
-  held.horizontal=axis(dx/held.radius,held.horizontal,.29,.15);
-  held.vertical=axis(dy/held.radius,held.vertical,.42,.25);
-  if(held.horizontal||held.vertical)delete held.tap;
-  publish(held.horizontal,held.vertical);
-  const factor=Math.min(1,held.radius/(Math.hypot(dx,dy)||1));
+  // Normalize overshoot so a near-vertical press is still a straight jump.
+  const length=Math.hypot(dx,dy);
+  // A partial return towards the centre also releases a diagonal. Keep
+  // neutral until the next outward pull, even when the thumb drifts.
+  if(held.horizontal&&held.vertical&&length<held.peak*.56){
+   held.horizontal=held.vertical=0;held.peak=-length;send(0,0);
+  }
+  if(held.peak<0){
+   if(length<-held.peak+held.radius*.24){
+    held.peak=-Math.max(.01,Math.min(length,-held.peak));
+    el.style.setProperty('--stick-x','0px');el.style.setProperty('--stick-y','0px');
+    return;
+   }
+   held.peak=0;
+  }
+  const factor=Math.min(1,held.radius/(length||1));
+  const h=axis(dx*factor/held.radius,held.horizontal,.29,.15);
+  const v=axis(dy*factor/held.radius,held.vertical,.42,.25);
+  held.peak=h&&v?Math.max(held.peak,Math.min(length,held.radius*1.65)):0;
+  if(h!==held.horizontal||v!==held.vertical){
+   held.horizontal=h;held.vertical=v;send(h,v);
+  }
   el.style.setProperty('--stick-x',`${dx*factor}px`);
   el.style.setProperty('--stick-y',`${dy*factor}px`);
- },[publish]);
- const clearLastTouch=useCallback((e:TouchEvent)=>{if(owner.current?.touch&&!e.touches.length)clear();},[clear]);
+ },[send]);
+ const clearLastTouch=useCallback((e:TouchEvent)=>{if(owner.current?.touch&&!e.touches.length)release({pointerId:owner.current.id,type:e.type==='touchend'?'pointerup':'pointercancel'});},[release]);
  useEffect(()=>{
   window.addEventListener('blur',clear);
   window.addEventListener('pagehide',clear);
@@ -100,20 +126,12 @@ function Joystick({input,disabled}:{input:RefObject<Input>;disabled:boolean}){
  const start=(e:React.PointerEvent<HTMLDivElement>)=>{
   if(disabled||owner.current||(e.pointerType==='mouse'&&e.button!==0))return;
   const el=e.currentTarget,rect=el.getBoundingClientRect();
-  if(rect.width<=0||rect.height<=0||e.clientX<rect.left||e.clientX>=rect.right||e.clientY<rect.top||e.clientY>=rect.bottom)return;
+  if(rect.width<=0||rect.height<=0)return;
   e.preventDefault();e.stopPropagation();
   const diameter=Math.min(rect.width,rect.height),radius=Math.max(26,Math.min(43,diameter*.25));
-  clear();
-  const dx=e.clientX-rect.left-rect.width/2,dy=e.clientY-rect.top-rect.height/2;
-  const tap=Math.min(Math.abs(dx),Math.abs(dy))>diameter*.1?Math.sign(dx)*(dy<0?1:2):0;
-  owner.current={tap,started:performance.now(),id:e.pointerId,touch:e.pointerType==='touch',x:e.clientX,y:e.clientY,radius,horizontal:0,vertical:0};
-  // Every grab starts neutral, even on an edge. Clamp only the artwork so it
-  // stays legible; game direction always measures from the actual contact.
-  const inset=diameter*.37;
-  const clamp=(n:number,max:number)=>Math.max(inset,Math.min(max-inset,n));
-  el.style.setProperty('--stick-origin-x',`${clamp(e.clientX-rect.left,rect.width)}px`);
-  el.style.setProperty('--stick-origin-y',`${clamp(e.clientY-rect.top,rect.height)}px`);
-  el.dataset.active='true';publish(0,0);capture(el,e.pointerId);
+  owner.current={id:e.pointerId,touch:e.pointerType==='touch',x:rect.left+rect.width/2,y:rect.top+rect.height/2,peak:0,radius,horizontal:0,vertical:0};
+  el.dataset.active='true';capture(el,e.pointerId);
+  move(e.nativeEvent);
  };
  return <div className="fight-joystick" ref={root} role="group" aria-label="Joystick für Bewegung"
   data-active="false" data-direction="" aria-disabled={disabled}

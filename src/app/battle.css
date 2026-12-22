@@ -103,15 +103,16 @@
  position:absolute;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
  left:max(38px,calc(var(--safe-left,0px) + 18px));bottom:calc(var(--pad-bottom) + 14px);
  width:clamp(112px,calc(34cqh * var(--controls-scale)),168px);aspect-ratio:1;border-radius:22px;
- --stick-origin-x:50%;--stick-origin-y:50%;--stick-x:0px;--stick-y:0px;
+ --stick-x:0px;--stick-y:0px;
 }
+.fight-joystick::before{content:'';position:absolute;inset:-18px;touch-action:none}
 .fight-joystick[aria-disabled=true]{pointer-events:none;opacity:.62;}
 .joystick-dial{
- position:absolute;left:var(--stick-origin-x);top:var(--stick-origin-y);width:74%;aspect-ratio:1;
+ position:absolute;left:50%;top:50%;width:74%;aspect-ratio:1;
  transform:translate(-50%,-50%);pointer-events:none;border:1px solid #ffdbc574;border-radius:50%;
  background:radial-gradient(circle,#3f2536b3 18%,#241924d9 61%,#1b1523ed 100%);
  box-shadow:inset 0 0 0 5px #fff1d00c,0 5px 16px #120a16a0;
- transition:border-color .12s,box-shadow .12s,left .1s,top .1s;
+ transition:border-color .12s,box-shadow .12s;
 }
 .joystick-track{position:absolute;inset:23%;border-radius:50%;border:1px solid #ffd1ab34;box-shadow:inset 0 0 12px #0f081aa0;}
 .joystick-knob{
