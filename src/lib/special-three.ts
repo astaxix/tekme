@@ -28,5 +28,7 @@ export const THIRD = [
  {kind:'sixer',name:'WO IST JASON?',description:'Verschwindet kurz, taucht hinter dem Gegner auf und schlägt ihm den Sixer auf den Kopf. 29 Schaden.',active:.84,duration:1.32},
  {kind:'knife',name:'MESSER',description:'Zieht das Messer und sticht aus kurzer Distanz zu. 30 Schaden.',active:.43,duration:.92},
  {kind:'chain',name:'GOLDKETTE',description:'Reißt die Kette vom Hals und schleudert Gegner mit einem Hieb zurück. 32 Schaden.',active:.63,duration:1.12},
+ {kind:'glassRain',name:'KRISTALLNACHT',description:'Glasscherben regnen auf die markierte Stelle. 27 Schaden.',active:.92,duration:1.35},
+ {kind:'callLaura',name:'LAURA RUFEN',description:'Laura hilft vier Sekunden lang und schlägt viermal zu.',active:.38,duration:.94},
 ] as const;
 export type ThirdKind=typeof THIRD[number]['kind'];

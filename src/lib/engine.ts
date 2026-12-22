@@ -4,7 +4,7 @@ export type Input={heal?:boolean;power?:boolean;ammo?:boolean;sword?:boolean;hal
 export const blankInput=():Input=>({left:false,right:false,up:false,down:false,punch:false,kick:false,block:false,special:false,special2:false,special3:false,heal:false,power:false,ammo:false,sword:false,halo:false});
 export type Action='idle'|'walk'|'jump'|'crouch'|'punch'|'kick'|'airKick'|'spinKick'|'special'|'special2'|'special3'|'kneel'|'knockdown'|'block'|'hit'|'frozen'|'ko';
 export type Technique='backfist'|'roundhouse'|'uppercut'|'sky'|'sweep';
-export type Player={hasteUntil?:number;diagonal?:number;tap?:number;tapAt?:number;queuedDodge?:number;dodge?:{flip:boolean;dir:number;start:number;distance:number;duration:number};base?:number;jumpHeld?:boolean;tech?:Technique;secondPass?:boolean;kickWasHeld?:boolean;kickUntil?:number;queuedAir?:boolean;queuedDir?:number;queuedVertical?:number;spinAt?:number;launch?:number;itemHeld?:boolean;rocketUsed?:boolean;rocketAt?:number;danceUntil?:number;helperUntil?:number;nextStrike?:number;turnedUntil?:number;rising?:boolean;character:number;x:number;y:number;vx:number;vy:number;hp:number;energy:number;wins:number;action:Action;actionTime:number;cooldown:number;facing:number;hit:boolean;combo:number;lastHit:number;input:Input;poison:number;hacked:number;stun:number;holdUntil:number;punchWasHeld:boolean;punchBufferedUntil:number;haze:number;buff:number;tempHp:number;lookBuff?:'sigma'|'coffee'|'fiveMinutes';frozenUntil?:number};
+export type Player={glassX?:number;slowUntil?:number;hasteUntil?:number;diagonal?:number;tap?:number;tapAt?:number;queuedDodge?:number;dodge?:{flip:boolean;dir:number;start:number;distance:number;duration:number};base?:number;jumpHeld?:boolean;tech?:Technique;secondPass?:boolean;kickWasHeld?:boolean;kickUntil?:number;queuedAir?:boolean;queuedDir?:number;queuedVertical?:number;spinAt?:number;launch?:number;itemHeld?:boolean;rocketUsed?:boolean;rocketAt?:number;danceUntil?:number;helperUntil?:number;nextStrike?:number;turnedUntil?:number;rising?:boolean;character:number;x:number;y:number;vx:number;vy:number;hp:number;energy:number;wins:number;action:Action;actionTime:number;cooldown:number;facing:number;hit:boolean;combo:number;lastHit:number;input:Input;poison:number;hacked:number;stun:number;holdUntil:number;punchWasHeld:boolean;punchBufferedUntil:number;haze:number;buff:number;tempHp:number;lookBuff?:'sigma'|'coffee'|'fiveMinutes';frozenUntil?:number};
 export type SkillEffect={kind:string;owner:number;target:number;sourceX:number;targetX:number;t:number;duration:number;locked?:boolean;cue?:number;hit?:boolean};
 export type World={arena?:ArenaId;players:[Player,Player,...Player[]];time:number;round:number;phase:'intro'|'fight'|'roundover'|'over';phaseTime:number;winner:number;tick:number;effects:{id:number;kind:string;x:number;y:number;t:number;block:boolean;damage?:number}[];skills:SkillEffect[]};
 export const WIDTH=1280,HEIGHT=720,FLOOR=588;
@@ -35,6 +35,9 @@ export function currentTechnique(p:Player){
 export function attackFor(p:Player,action=p.action){
  const tech=currentTechnique(p);
  if(tech&&action===p.action)return techniques[tech];
+ if(p.character===29&&action==='special2')return {duration:2.3,active:.25,cooldown:2.5};
+ if(p.character>=29&&action==='special')return {duration:1.12,active:.68,cooldown:1.2};
+ if(p.character===30&&action==='special2')return {duration:1,active:.46,cooldown:1.15};
  if(p.character>=27&&action==='special')return {duration:p.character===27?1.52:.95,active:.34,cooldown:1.1};
  if(p.character>=27&&action==='special2')return {duration:1.44,active:.88,cooldown:1.6};
  if(p.character>=22&&action==='special')return {duration:1.07,active:p.character===23?.27:.65,cooldown:1.2};
@@ -50,8 +53,8 @@ export const SKILL_COST=[50,50,50] as const;
 // World-space distance from the fighter's planted anchor through the visible
 // contact pose, plus a small allowance for the opposing torso.
 export const CONTACT_REACH={
- punch:[151,177,154,158,165,155,148,158,156,152,152,154,166,172,174,191,168,196,180,205,202,199,196,201,210,197,186,202,206],
- kick:[168,183,181,173,169,170,174,181,173,180,180,180,203,201,211,216,183,219,197,217,221,219,218,217,220,218,216,222,230],
+ punch:[151,177,154,158,165,155,148,158,156,152,152,154,166,172,174,191,168,196,180,205,202,199,196,201,210,197,186,202,206,157,150],
+ kick:[168,183,181,173,169,170,174,181,173,180,180,180,203,201,211,216,183,219,197,217,221,219,218,217,220,218,216,222,230,182,170],
 } as const;
 // Keep the original spawn coordinates and extend both edges equally.
 export const DUEL_EXTENSION=160;
@@ -105,6 +108,27 @@ export function enemy(w:World,slot:number){
 const rapHits={rap:[1050,20],knife:[268,30],shout:[1030,23],mama:[1380,27],chain:[360,32]} as const;
 function newSkill(w:World,slot:number,kind:string){
  const p=w.players[slot],q=w.players[enemy(w,slot)],dx=(q.x-p.x)*p.facing;
+ if(p.character>=29){
+  const cue=w.tick*w.players.length+slot;
+  const summon=kind==='callLaura',diary=kind==='diary',rain=kind==='glassRain';
+  const duration=summon?4:diary?2:.48;
+  const x=rain?p.glassX??q.x:q.x;
+  const hit=rain?Math.abs(q.x-x)<=130:dx>=0&&dx<=850&&Math.abs(q.y-p.y)<175;
+  const block=q.action==='block';
+  w.skills.push({kind,owner:slot,target:enemy(w,slot),sourceX:p.x,targetX:x,cue,duration,t:duration,hit,locked:hit&&!block});
+  if(summon){p.helperUntil=w.time+4;p.nextStrike=w.time+.65;return;}
+  if(diary){p.hp=Math.min(100,p.hp+10*(p.actionTime-attackFor(p).active));return;}
+  if(!hit)return;
+  const damage=block?3:rain?27:kind==='starThrow'?22:kind==='digga'?4:20;
+  hurt(q,damage);
+  w.effects.push({id:cue,kind,x:q.x,y:FLOOR-q.y-180,t:.22,block,damage});
+  if(block)return;
+  if(kind==='digga'){q.poison=Math.max(q.poison,4);q.slowUntil=w.time+4;}
+  q.action='hit';q.actionTime=0;q.vx=0;
+  q.stun=Math.max(q.stun,kind==='aylaSong'?1.2:.18);
+  if(kind==='aylaSong')q.launch=0;
+  return;
+ }
  if(p.character===27||p.character===28){
   const cue=w.tick*w.players.length+slot;
   if(kind==='shem'){
@@ -400,7 +424,7 @@ function skill(w:World,slot:number,second:boolean){
 }
 function thirdSkill(w:World,slot:number){
  const p=w.players[slot],q=w.players[enemy(w,slot)],{kind}=THIRD[p.character];
- if(kind==='knife'||kind==='chain'||kind==='sixer'||kind==='shame'||kind==='joke'||kind==='finger'||kind==='fury'||kind==='fame'||kind==='bettina'||kind==='grin'||kind==='meditate'||kind==='hair'||kind==='belch'||kind==='cashRain'||kind==='pushLeap'||kind==='jet'||kind==='scripture'||kind==='absorb'||kind==='mutate'||kind==='vape')return newSkill(w,slot,kind);
+ if(kind==='glassRain'||kind==='callLaura'||kind==='knife'||kind==='chain'||kind==='sixer'||kind==='shame'||kind==='joke'||kind==='finger'||kind==='fury'||kind==='fame'||kind==='bettina'||kind==='grin'||kind==='meditate'||kind==='hair'||kind==='belch'||kind==='cashRain'||kind==='pushLeap'||kind==='jet'||kind==='scripture'||kind==='absorb'||kind==='mutate'||kind==='vape')return newSkill(w,slot,kind);
  const forwards=(q.x-p.x)*p.facing,difference=Math.abs(q.y-p.y);
  if(kind==='bitchLook'){
   const connected=forwards>0&&forwards<=630&&difference<115&&q.hp>0&&q.action!=='ko';
@@ -532,7 +556,7 @@ export function step(w:World,dt:number){
    p.nextStrike+=1;
    if(Math.abs(q.y-p.y)<90&&!onCall(q)){
     const block=q.action==='block';
-    hurt(q,block?1:p.character===21?8:5);
+    hurt(q,block?1:p.character===21?8:p.character===30?6:5);
     w.effects.push({id:w.tick*w.players.length+slot,kind:'punch',x:q.x,y:FLOOR-107,t:.19,block});
    }
   }
@@ -546,6 +570,11 @@ export function step(w:World,dt:number){
   }
   p.kickWasHeld=p.input.kick;
   p.punchWasHeld=p.input.punch;
+  if(p.character===29&&p.action==='special2'&&p.hit&&p.hp>0){
+   const elapsed=p.actionTime-attackFor(p).active;
+   const healing=Math.min(2,elapsed)-Math.max(0,elapsed-dt);
+   if(healing>0)p.hp=Math.min(100,p.hp+10*healing);
+  }
   if(p.character===25&&p.action==='special3'&&p.hit&&p.hp>0){
    const elapsed=p.actionTime-THIRD[25].active;
    const healing=Math.max(0,Math.min(2,elapsed)-Math.max(0,elapsed-dt));
@@ -622,7 +651,7 @@ export function step(w:World,dt:number){
      p.x+=p.facing*Math.min(gap,drive*dt*(p.haze>0?.5:1));
    }
    if(!p.hit&&p.actionTime>=attack.active){
-    if(onCall(q)&&!['shem','banknote','shame','absorb','mutate','wine','disciples','moreShake','cigarette','meditate','tandem','chick','busy','eat','drink','rage','flex','sigma','coffee','fiveMinutes','fame'].includes(p.action==='special'?f.skill1:p.action==='special2'?f.skill2:p.action==='special3'?THIRD[p.character].kind:'')){p.hit=true;continue;}
+    if(onCall(q)&&!['diary','callLaura','shem','banknote','shame','absorb','mutate','wine','disciples','moreShake','cigarette','meditate','tandem','chick','busy','eat','drink','rage','flex','sigma','coffee','fiveMinutes','fame'].includes(p.action==='special'?f.skill1:p.action==='special2'?f.skill2:p.action==='special3'?THIRD[p.character].kind:'')){p.hit=true;continue;}
     if(p.action==='special3'){p.hit=true;thirdSkill(w,slot);continue;}
     if(p.action==='special'||p.action==='special2'){p.hit=true;skill(w,slot,p.action==='special2');continue;}
     const kind=p.action as Strike,timing=tech?techniques[tech]:STRIKE_TIMING[kind];
@@ -692,6 +721,7 @@ export function step(w:World,dt:number){
     const landingKick=type==='airKick'&&queued&&p.queuedAir&&vertical!==1;
     delete p.queuedAir;
     if((type==='airKick'||p.rising)&&grounded(p)&&!landingKick){p.vy=590;p.y+=1;}
+    if(p.character===29&&type==='special3')p.glassX=q.x;
     p.vx=p.rising?horizontal*235*f.speedFactor*(p.haze>0?.5:1):0;p.action=type;p.actionTime=0;p.hit=false;const timing=attackFor(p,type);p.cooldown=Math.max(timing.duration,timing.cooldown/f.speedFactor);if(type==='special')p.energy-=SKILL_COST[0];if(type==='special2')p.energy-=SKILL_COST[1];if(type==='special3')p.energy-=SKILL_COST[2];continue;}
   }
   if(moveDiagonal(w,p,q,dt))continue;
@@ -702,7 +732,7 @@ export function step(w:World,dt:number){
   }
   if(input.down&&grounded(p)&&!input.left&&!input.right){p.vx=0;p.action='crouch';continue;}
   const dir=Number(input.right)-Number(input.left);
-  const maxSpeed=(!grounded(p)&&p.action==='jump'?380:235)*f.speedFactor*((p.hasteUntil??0)>w.time?1.8:1)*(p.haze>0?.5:1);
+  const maxSpeed=((p.slowUntil??0)>w.time?.3:1)*(!grounded(p)&&p.action==='jump'?380:235)*f.speedFactor*((p.hasteUntil??0)>w.time?1.8:1)*(p.haze>0?.5:1);
   // Release stops at the next step. Reverse instantly but build up the new step,
   // rather than using facing to decide a screen-left or screen-right input.
   if(!dir||(Math.sign(p.vx)!==dir))p.vx=0;

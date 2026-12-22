@@ -28,5 +28,7 @@ export const FIGHTERS = [
  {id:26,name:'JASON',title:'Letzter Anschluss',style:'Gleiswechsel',color:'#49efbc',power:9,speed:8,defense:6,desc:'Mit dem Sixer im Gepäck wechselt Jason blitzschnell die Seite. Ein Schrei genügt und der Zug rollt an.',special:'WASSERFLASCHEN WERFEN',special2:'ZUG RUFEN',skill1:'waterBottles',skill2:'train',range:1,damage:1,speedFactor:1},
  {id:27,name:'CAPITAL BRA',title:'Am Mikro',style:'Tempo',color:'#87ecff',power:8,speed:9,defense:6,desc:'Hält Gegner mit Reimen fest und nutzt seinen Temposchub für den Nahkampf.',special:'RAPPEN',special2:'SHEM',skill1:'rap',skill2:'shem',range:1,damage:1,speedFactor:1},
  {id:28,name:'SSIO',title:'Schwergewicht',style:'Kettenhieb',color:'#ffcf52',power:9,speed:7,defense:7,desc:'Bringt Gegner mit seiner Stimme zu Fall und schwingt die Goldkette.',special:'FOTZE',special2:'DEINE MUTTER',skill1:'shout',skill2:'mama',range:1,damage:1,speedFactor:1},
+ {id:29,name:'ANNE FRANK',title:'Die Kraft der Worte',style:'Tagebuch',color:'#f5c669',power:7,speed:8,defense:7,desc:'Wirft einen Stern, schreibt in ihr Tagebuch und lässt Glasscherben regnen.',special:'STERNWURF',special2:'TAGEBUCH',skill1:'starThrow',skill2:'diary',range:1,damage:1,speedFactor:1},
+ {id:30,name:'AYLA',title:'Kleine Sängerin',style:'Gesang',color:'#a9ddff',power:7,speed:9,defense:6,desc:'Hält Gegner mit ihrer Stimme fest und ruft Laura zur Unterstützung.',special:'SINGEN',special2:'DIGGA',skill1:'aylaSong',skill2:'digga',range:1,damage:1,speedFactor:1.1},
 ] as const;
 export type FighterId = typeof FIGHTERS[number]['id'];

@@ -1,3 +1,4 @@
+import {characterArt,characterPose,characterSheet} from './anne-ayla';
 import rap27 from './rap27.json';
 import rap28 from './rap28.json';
 import {rapPose,rapArt,dodgeArt} from './rap-art';
@@ -48,7 +49,7 @@ import {duoPose,glow,rush} from './duo-art';
 import crew from "./crew.json";
 import {thorsten} from './thorsten';
 import {crewEffect} from "./crew-effect";
-const atlas={...rap27,...rap28,...jason,...shopper,...extraAtlas,...savior,...trump,...wolf,...dragon,...tandem,...oli,...duo,...crew,...atlasData,...haraldAtlas,...milaAtlas,...milaPunchAtlas,...milaKickAtlas} as Record<string,Sheet>;
+const atlas={crew29:characterSheet(29),crew30:characterSheet(30),...rap27,...rap28,...jason,...shopper,...extraAtlas,...savior,...trump,...wolf,...dragon,...tandem,...oli,...duo,...crew,...atlasData,...haraldAtlas,...milaAtlas,...milaPunchAtlas,...milaKickAtlas} as Record<string,Sheet>;
 // Guard boots occupy the first 25 rows of the next grid cell.
 for(const f of atlas.poses.frames.slice(7,14)){f.h=263;f.baseline=262;}
 const poseScale=[
@@ -57,7 +58,7 @@ const poseScale=[
  [.84,.94,.91,.96],[.77,.91,.83,.88],[.79,.92,.86,.90],
  [.79,.92,.86,.91],[.95,.95,1.21,.96],[1,1,1,1]
 ];
-const names=['dennis','robin','florian','backennecker','laura','karin','bettina','harald','mila','crew9','crew10','crew11','crew12','crew13','crew14','crew15','crew16','crew17','crew18','crew19','crew20','crew21','crew22','crew23','crew24','crew25','crew26','crew27','crew28'];
+const names=['dennis','robin','florian','backennecker','laura','karin','bettina','harald','mila','crew9','crew10','crew11','crew12','crew13','crew14','crew15','crew16','crew17','crew18','crew19','crew20','crew21','crew22','crew23','crew24','crew25','crew26','crew27','crew28','crew29','crew30'];
 const images=new Map<string,HTMLImageElement>();
 function load(src:string){let image=images.get(src);if(!image){image=new Image();image.decoding='async';image.src=src;images.set(src,image);}return image;}
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
@@ -67,7 +68,7 @@ type Actor={x:number;y:number;action:string;age:number;buff:number;previousTime:
 const fullExtension=STRIKE_TIMING.punch.active;
 const cameoHeight=[1.14,1.02,.76,.76,.76];
 
-const extrasByFighter:Record<number,string[]>={0:['cameos'],2:['crew2'],5:['cameos','florian'],7:['harald-poses','harald-specials'],8:['mila-poses','mila-specials','mila-punch','mila-kick']};
+const extrasByFighter:Record<number,string[]>={30:['laura'],0:['cameos'],2:['crew2'],5:['cameos','florian'],7:['harald-poses','harald-specials'],8:['mila-poses','mila-specials','mila-punch','mila-kick']};
 function battleImages(characters:readonly number[],arena:ArenaId){
  return [characters.length===4?teamScene(arena):ARENAS[arena].asset,...new Set(characters.map(id=>atlas[names[id]].src))];
 }
@@ -155,7 +156,7 @@ export class BattleRenderer{
    if((k==='kick'||k==='spinKick'||k==='airKick')&&t>=.13&&t<.41)index=2;
    if(k==='special3'&&p.character===11)index=Math.floor(t*9)%2;
    else if((k==='special'&&p.character===9||k==='special2'&&p.character>=10||k==='special3'&&p.character===10)&&t>.19&&t<.6)index=1;
-   return {sheet:p.character===2?'crew2':names[p.character],index:p.character>=27?rapPose(p,index):p.character===26?jasonPose(p,index):p.character===25?shopperPose(p,index):p.character>=12?duoPose(p,index):index};
+   return {sheet:p.character===2?'crew2':names[p.character],index:p.character>=29?characterPose(p,index):p.character>=27?rapPose(p,index):p.character===26?jasonPose(p,index):p.character===25?shopperPose(p,index):p.character>=12?duoPose(p,index):index};
   }
   if(p.character===1&&p.action==='special3')return {sheet:'robin',index:0};
   const loop=Math.floor(age*styles[p.character][0])%6;
@@ -283,6 +284,7 @@ export class BattleRenderer{
   a.buff+=(Number(p.buff>0)-a.buff)*(1-Math.exp(-dt*7));a.facing=p.facing;
   const grow=(p.character===2&&p.buff>0)||p.character===3||p.character>=9||p.lookBuff?1+a.buff*(p.character>=23?.36:p.lookBuff==='fiveMinutes'?.34:p.lookBuff==='coffee'?.24:.20):1,buzzed=p.character===2&&p.buff>0,buzzWobble=buzzed&&!this.reduced&&['walk','idle','special2'].includes(p.action)?Math.sin(this.clock*9+slot)*.047*a.buff:0;
   c.save();c.translate(a.x,FLOOR-a.y);c.scale(p.facing*grow,grow);if(p.character===16)c.scale(.85,.85);
+  if(p.character===30)c.scale(.68,.68);
   if(p.dodge&&!this.reduced)dodgeArt(c,p,time);
   const technique=currentTechnique(p);
   if(technique&&!this.reduced)wind(c,p,technique,styles[p.character][5],false);
@@ -461,7 +463,7 @@ export class BattleRenderer{
  }
  skill(e:SkillEffect,w:World){
   const c=this.ctx,progress=clamp(1-e.t/e.duration,0,1),owner=w.players[e.owner],target=w.players[e.target],direction=e.targetX>=e.sourceX?1:-1,fade=Math.sin(progress*Math.PI),sx=this.actors[e.owner]?.x??e.sourceX,tx=this.actors[e.target]?.x??e.targetX;
-  if(['rap','mama','shout','chain','knife'].includes(e.kind))return;
+  if(['starThrow','diary','glassRain','aylaSong','digga','callLaura','rap','mama','shout','chain','knife'].includes(e.kind))return;
   if(owner.character===26&&['waterBottles','train','sixer'].includes(e.kind)){
    if(e.hit&&e.kind!=='train')jasonImpact(c,e.targetX,FLOOR-w.players[e.target].y-(e.kind==='sixer'?275:176),progress);
    return;
@@ -645,6 +647,10 @@ export class BattleRenderer{
   c.globalAlpha=1;
   world.players.forEach((p,i)=>this.actor(p,i,drawDt,world.time));
   world.players.forEach((p,i)=>{
+   if(p.character>=29){
+    characterArt(c,p,world.players[enemy(world,i)],world.time,n=>this.sprite(4,'laura',n,342));
+    return;
+   }
    if(p.character>=27){rapArt(c,p,world.players[enemy(world,i)],world.time,n=>this.sprite(28,'crew28',n,355));return;}
    if(p.character===26){
     jasonArt(c,p,world.players[enemy(world,i)],load('/animation/train.webp'));

@@ -2,6 +2,10 @@ import {FIGHTERS} from './fighters';
 import {THIRD} from './special-three';
 
 const originals = {
+ starThrow:'Wirft einen Stern nach vorne. 22 Schaden.',
+ diary:'Schreibt unter Tränen und heilt bis zu 20 LP. Treffer unterbrechen das Schreiben.',
+ aylaSong:'Lauter Gesang hält den Gegner 1,2 Sekunden fest und verursacht 20 Schaden.',
+ digga:'Vergiftet den Gegner vier Sekunden lang und bremst ihn um 70 %.',
  rap:'Rappt ins Mikro und hält den Gegner für 1,1 Sekunden fest. 20 Schaden.',
  shem:'Geht zu Boden, heilt 18 LP und läuft vier Sekunden lang 80 % schneller.',
  shout:'Der Schrei wirft Gegner zu Boden und verursacht 23 Schaden.',

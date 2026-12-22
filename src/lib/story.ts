@@ -46,9 +46,9 @@ export const STORY:Chapter[]=[
 
  [18,'Die Abrechnung','Karin Ritter wirft die Wettscheine in die Luft. Hinter dem Papierregen leuchtet ein roter Knopf.'],
  [9,'Lieferung um drei','Die Uhr schlägt drei. Chengiz liefert die Bestellung aus dem zweiten Akt. Im Paket tickt eine Studiouhr.'],
- [7,'Fensterplatz','Haraldo steht wieder hinter dem Fenster. Diesmal zeigt seine Kamera auf die Regie.','bathroom'],
+ [29,'Eine Seite fehlt','Anne findet im Tagebuch eine Notiz über die Regie. Zwischen den Zeilen steht die Uhrzeit der nächsten Sendung.','bathroom'],
  [27,'Mikrofonprobe','Capital Bra rappt die nächste Ansage der Regie, bevor sie überhaupt auf dem Bildschirm steht. Woher kennt er den Text?','mainz'],
- [1,'Letztes Passwort','Robin lässt dich ans Pult. Das Passwort ist eine Folge aus Schlägen, die du im ersten Kampf nie gezeigt hast.'],
+ [30,'Gegenstimme','Ayla singt die Melodie der Sendung. Als Laura mit einstimmt, springt die Tür zur Regie auf.'],
  [28,'Goldrausch','SSIO legt die Kette um das Studiomikrofon. Als er ausholt, siehst du die Nummer der Regie im Anhänger.'],
  [17,'Schmelzpunkt','Die Studiouhr bleibt stehen. Drachenlord schmilzt das Schloss am Ausgang. Du hast nur noch den Weg nach vorn.','bathroom'],
  [8,'Die letzte Wette','Mila setzt alle neun Marken auf dich. Auf dem Bildschirm steht zum ersten Mal kein Ergebnis.'],
