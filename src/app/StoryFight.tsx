@@ -1,8 +1,9 @@
 'use client';
 import {useEffect,useRef,useState,type RefObject} from 'react';
-import {simulate,sites,waves,type Encounter} from '@/lib/expedition';
+import {grades,relics,treasure,foes,simulate,sites,waves,type Encounter} from '@/lib/expedition';
 import {blankInput,type Input} from '@/lib/engine';
 import {FIGHTERS} from '@/lib/fighters';
+import {adventureArt} from '@/lib/adventure-art';
 import {daylight} from '@/lib/daylight';
 import {BattleRenderer} from '@/lib/battle-renderer';
 import {battleSound} from '@/lib/arena-audio';
@@ -21,7 +22,7 @@ export default function StoryFight({battle,online,slot,input,muted,host,leave,ad
  const self=battle.world.players[slot],site=sites[battle.site];
  useEffect(()=>{
   const canvas=ref.current!,renderer=new BattleRenderer(canvas,battle.world.players.map(p=>p.character),site.id,undefined,undefined,true);
-  renderer.localSlot=slot;
+  renderer.localSlot=slot;renderer.bossSite=battle.site;renderer.colors=[...battle.builds.map(m=>m.color),1+battle.site%3];
   const observer=new ResizeObserver(()=>renderer.resize());
   observer.observe(canvas);renderer.resize();
   const sound=battleSound();
@@ -44,7 +45,8 @@ export default function StoryFight({battle,online,slot,input,muted,host,leave,ad
      if(!online||w.tick-source.world.tick<12)simulate(view,1/60);
      clock-=1/60;
     }
-    renderer.draw(w,dt);sound(w,muted||document.hidden);
+    renderer.draw(w,dt);
+    const ctx=renderer.ctx;ctx.save();ctx.resetTransform();adventureArt(ctx,view);ctx.restore();sound(w,muted||document.hidden);
     if(now>=hud){
      hud=now+65;
      setBars(w.players.map(p=>({hp:Math.ceil(p.hp+p.tempHp),energy:Math.floor(p.energy)})));
@@ -57,21 +59,24 @@ export default function StoryFight({battle,online,slot,input,muted,host,leave,ad
   frame=requestAnimationFrame(loop);
   return ()=>{clear();cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('keydown',key);window.removeEventListener('keyup',key);window.removeEventListener('blur',clear)};
  },[battle.id]);
- const won=battle.world.winner===0,more=won&&battle.wave<waves(battle.site);
+ const loot=treasure(battle.id,battle.difficulty,battle.mode);
+ const won=battle.world.winner===0,more=won&&battle.wave<waves(battle.site,battle.mode);
  return <main className="app in-match team-match"><section className="match-screen">
   <canvas ref={ref} className="game-canvas" aria-label="Storykampf"/>
   <div className="quest-hud">{bars.map((bar,i)=>{
    const p=battle.world.players[i];
-   return <div key={i}><b>{i===slot?'DU':i===bars.length-1?'BOSS':FIGHTERS[p.character].name} · {bar.hp}</b>
+   return <div key={i}><b>{i===slot?'DU':i===bars.length-1?(battle.wave===waves(battle.site,battle.mode)?foes[battle.site]:'Wache '+battle.wave):FIGHTERS[p.character].name} · {bar.hp}</b>
     <progress max={p.maxHp??100} value={bar.hp}/>{i===slot&&<PowerBar energy={bar.energy}/>}</div>
   })}</div>
   <button className="quest-exit" onClick={leave}>Verlassen</button>
   {!status&&<BattleControls input={input} character={self.character} energy={bars[slot].energy} scale={1} opacity={.83} disabled={false}/>}
   {status==='end'?<div className="quest-shade"><article className="quest-box">
-    <small>{site.name} · {battle.wave} / {waves(battle.site)}</small><h2>{won?more?'Raum geschafft':'Sieg!':'Niederlage'}</h2>
-    <p>{won?'Münzen und EP gespeichert.':'Dein bisheriger Fortschritt bleibt erhalten.'}</p>
-    {host?<button onClick={()=>advance(more)}>{more?'Nächster Raum':'Zurück in die Stadt'}</button>:<p>Die Gruppenleitung entscheidet …</p>}
-  </article></div>:status&&<div className="round-call"><small>{site.title} · {battle.wave}/{waves(battle.site)}</small><strong>{status}</strong></div>}
+    <small>{site.name} · {battle.wave} / {battle.mode==='endless'?'∞':waves(battle.site,battle.mode)}</small><h2>{won?more?'Raum geschafft':'Sieg!':'Niederlage'}</h2>
+    {won&&<div className="reward-chest"><i/><b>{relics[loot]} · {grades[loot]}</b></div>}
+    <div className={won?'loot-pop':''}>{won&&'◆ '} {won?'Münzen und EP gespeichert.':'Dein bisheriger Fortschritt bleibt erhalten.'}</div>
+    {host&&more&&<button onClick={()=>advance(false)}>Zur Lobby</button>}
+    {host?<button onClick={()=>advance(more)}>{more?'Nächster Raum':'Zur Lobby'}</button>:<p>Die Gruppenleitung entscheidet …</p>}
+  </article></div>:status&&<div className="round-call"><small>{site.title} · {battle.wave}/{battle.mode==='endless'?'∞':waves(battle.site,battle.mode)}</small><strong>{status}</strong></div>}
   {error&&<div className="quest-warning">{error}</div>}
  </section></main>;
 }

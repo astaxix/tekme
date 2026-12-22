@@ -1,30 +1,13 @@
 .story-town,.quest-shade{position:fixed;inset:0;isolation:isolate;overflow:hidden;background:#101b22;color:#fff4db;font-family:Barlow,sans-serif}
-.story-town{background:linear-gradient(#0b172b88,#0d0e18e6),var(--sky),url(/sprendlingen-world.webp) center/cover}
+.story-town{background:linear-gradient(90deg,#120f21ed,transparent 55%,#130e2099),linear-gradient(0deg,#100c1bdd,transparent 45%),var(--sky),url(/arena-sprendlingen.webp) center/cover}
 .story-town button,.quest-box button,.quest-exit{cursor:pointer;background:#151523eb;border:1px solid #fff3;border-radius:9px;color:#fff3dc;font-weight:750;padding:9px 13px;font-size:clamp(12px,1.7vw,16px);touch-action:manipulation}
 .story-town button:disabled,.quest-box button:disabled{opacity:.6}
 .story-town button:is(:hover,:focus-visible,[aria-pressed=true]),.quest-box button:hover{border-color:#ffb574}
-.town-field{position:absolute;inset:0;touch-action:none;overflow:hidden;cursor:crosshair;background:#182e29}
-.town-map{position:absolute;transform-origin:0 0;width:1650px;height:1100px;background:var(--sky),url(/sprendlingen-world.webp) center/100% 100%;box-shadow:0 0 90px #130e19}
-.town-field:after{content:'';position:absolute;inset:0;box-shadow:inset 0 0 65px #09111c88;pointer-events:none}
 .town-head{position:absolute;inset:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) auto max(12px,env(safe-area-inset-left));display:flex;align-items:center;gap:6px;z-index:5}
 .town-head>*:nth-child(2){margin-right:auto}
 .town-head i,.quest-box i{font-style:normal;color:#ffca91;display:block;font-size:.81em}
 .town-head button{box-shadow:0 3px 14px #120e1c44}
-.town-map .town-pin,.town-map .town-key{position:absolute;transform:translate(-50%,-100%);background:transparent;display:grid;justify-items:center;gap:4px;padding:0;border:0;font-size:18px;filter:drop-shadow(0 3px 6px #0009)}
-.town-pin span,.town-person em{background:#161528f2;color:#fff1cf;border:1px solid #e8c295a8;border-radius:7px;white-space:nowrap;padding:5px 12px}
-.town-pin b,.town-map .town-key{border:3px solid #fff3cd;background:#242338;border-radius:50%;width:39px;height:39px;display:grid;place-items:center}
-.town-map .town-key{color:#ffd668;box-shadow:0 0 18px #ffa34c}
-.town-goal b,.town-goal span,.story-town .town-enter,.quest-box>button:first-of-type{background:#ffbf87;color:#251525}
-.town-person{position:absolute;transform:translate(-50%,-50%);pointer-events:none;filter:drop-shadow(0 3px 3px #000b);transition:left .45s,top .45s}
-.town-person .dossier-sprite{height:92px;margin:auto}
-.town-person em{display:block;color:#a6f1fa;font-weight:bold}
-.hero-pin{transition:none;border-bottom:5px solid #ffbd7e;border-radius:18%;filter:drop-shadow(0 0 4px #ffecbf)}
-@media(prefers-reduced-motion:no-preference){.walking .dossier-sprite{animation:town-step .28s ease-in-out infinite alternate}@keyframes town-step{from{transform:rotate(-5deg)}to{transform:translateY(-7px) rotate(5deg)}}}
-.town-pad,.town-enter,.town-zoom,.town-task{position:absolute;bottom:max(15px,env(safe-area-inset-bottom))}
-.story-town .town-pad{left:max(20px,env(safe-area-inset-left));width:clamp(70px,22dvh,118px);aspect-ratio:1;border:3px double #ffe2bd99;border-radius:50%;font-size:38px;touch-action:none;background:#1a1025ad}
-.town-enter{left:50%;transform:translateX(-50%);max-width:48%}
-.town-zoom{right:max(15px,env(safe-area-inset-right))}
-.story-town .town-task{top:67px;bottom:auto;left:max(12px,env(safe-area-inset-left));font-size:12px;border-left:3px solid #ffbc79}
+.quest-box>button:first-of-type{background:#ffbf87;color:#251525}
 .town-overlay,.quest-shade{position:absolute;inset:0;display:grid;place-items:safe center;padding:70px 4vw 14px;overflow:auto;touch-action:pan-y;background:#100b19a3}
 .quest-shade{z-index:25;padding:12px}
 .quest-box{width:min(780px,100%);padding:clamp(12px,2.4vw,25px);background:linear-gradient(130deg,#342231f7,#131422fa 68%);color:#fff3db;border:1px solid #ffe4c340;border-radius:16px;box-shadow:0 16px 46px #09071380}
@@ -50,3 +33,40 @@
 .quest-hud .pp-meter{margin-top:4px}
 .quest-hud .pp-meter small{font-size:9px}
 @media(max-width:600px){.town-head button{font-size:10px;padding:7px}.town-grid{grid-template-columns:repeat(3,1fr)}.town-list{grid-template-columns:repeat(2,1fr)}.quest-hud{right:4px;top:48px}}
+.story-town{font-family:Tekme,sans-serif}
+.adventure{position:absolute;inset:17% auto 5% max(7vw,env(safe-area-inset-left));width:24%;display:grid;grid-template-rows:auto auto repeat(7,1fr);gap:1vh}
+.adventure h1,.next-up h2{margin:0;font:italic 900 clamp(22px,6vh,60px)/1 TekmeDisplay,sans-serif;text-transform:uppercase;text-shadow:0 3px 14px #120e21}
+.adventure h1{font-size:min(7vh,4.4vw);margin-bottom:1vh}
+.adventure small,.next-up small{font-weight:800;letter-spacing:.13em;font-size:clamp(9px,1vw,15px);color:#ffd096}
+.adventure button{display:flex;align-items:center;text-align:left;gap:1vw;font-size:clamp(12px,2.7vh,24px);padding:0 1.4vw;background:linear-gradient(110deg,#161424ef,#292032ba);transition:transform .18s}
+.adventure button svg{color:#ffbf87;font-size:1.28em}
+.adventure button:hover{transform:translateX(5px)}
+.next-up{position:absolute;bottom:6%;right:3%;width:21%;padding:1.6vw;background:#12101fef;border:1px solid #ffc48760;border-radius:12px;display:grid;gap:1.5vh}
+.next-up h2{font-size:min(5.2vh,3vw)}
+.next-up progress{accent-color:#ffb36b;width:100%;height:8px}
+.next-up span{font-size:12px}
+.next-up button,.difficulty button[aria-pressed=true]{background:#ffbf87;color:#211225}
+.adventure-team{position:absolute;inset:20% 25% 12% 31%;display:flex;align-items:end;justify-content:center}
+.adventure-team>div{display:grid;justify-items:center;min-width:0;flex:1}
+.adventure-team b{font-size:clamp(10px,1.25vw,18px);background:#100c20dd;padding:.5em;border-radius:5px;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.adventure-team .dossier-sprite{position:static;height:auto;width:100%;max-width:40vh;filter:drop-shadow(0 10px 6px #100c20a8);transform-origin:bottom;animation:breathe 2.4s ease-in-out infinite alternate}
+.adventure-team>div:nth-child(even) .dossier-sprite{animation-delay:-1s}
+.difficulty{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0}
+.loot-pop{animation:lootIn .65s ease-out;color:#ffcb78;font-size:1.15em;padding:12px 0}
+@keyframes breathe{to{transform:scale(1.015,.975)}}
+@keyframes lootIn{from{transform:translateY(25px);opacity:0}60%{text-shadow:0 0 16px #fc8}}
+@media(orientation:portrait){.adventure{top:13%;width:40%;left:4%;bottom:26%}.adventure-team{inset:15% 2% 28% 46%;flex-wrap:wrap}.adventure-team>div{flex-basis:50%}.adventure-team .dossier-sprite{max-width:17vh}.next-up{width:92%;right:4%;bottom:3%;gap:5px;padding:12px}.next-up h2{font-size:20px}}
+@media(prefers-reduced-motion:reduce){.adventure-team .dossier-sprite,.loot-pop{animation:none}}
+.dialogue,.reward-chest{display:flex;gap:14px;align-items:center;margin-top:8px;color:#ffd599}
+.dialogue .dossier-sprite{width:48px;flex-shrink:0;animation:lootIn .4s ease-out}
+.reward-chest i{position:relative;width:65px;height:36px;margin:22px 4px 0;background:linear-gradient(90deg,#804022 10%,#ffbc4c 10% 18%,#804022 18% 82%,#ffbc4c 82% 90%,#804022 90%);border:3px solid #ffc45e;box-shadow:0 -8px 26px #ffae4390}
+.reward-chest i:before,.reward-chest i:after{content:"";position:absolute}
+.reward-chest i:before{inset:-22px -4px auto;height:16px;background:#a85226;border:3px solid #ffcc72;border-radius:10px 10px 0 0;transform-origin:bottom left;animation:chest .7s ease-out both}
+.reward-chest i:after{inset:-5px 22px 12px;background:#fee898;border:2px solid #8a4926}
+.reward-chest b{animation:lootIn .5s .35s both}
+@keyframes chest{to{transform:rotate(-17deg)}}
+.next-up .save-label{color:#e1c8b3;font-size:10px}
+.adventure-team [data-color="1"] .dossier-sprite{filter:hue-rotate(190deg)}
+.adventure-team [data-color="2"] .dossier-sprite{filter:hue-rotate(285deg) saturate(1.6)}
+.adventure-team [data-color="3"] .dossier-sprite{filter:sepia(.8) saturate(1.7)}
+@media(max-width:680px){.town-head{gap:3px;inset:5px 5px auto}.town-head button{padding:7px 4px;font-size:10px}.next-up{gap:4px}.adventure{top:18%}}

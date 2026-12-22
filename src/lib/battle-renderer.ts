@@ -1,3 +1,4 @@
+import {insignia} from './adventure-art';
 import {footwork} from './footwork';
 import {perfume,shard} from './contact-art';
 import {characterArt,characterPose,characterSheet} from './anne-ayla';
@@ -87,6 +88,8 @@ export function preloadBattle(characters:readonly number[],arena:ArenaId){
 const SIGMA_SPRITE='/animation/deno-sigma-baked.webp';
 
 export class BattleRenderer{
+ colors:number[]=[];
+ bossSite?:number;
  sky?:string[];
  private fallback?:HTMLImageElement;
  teamStage=false;localSlot=-1;
@@ -717,7 +720,12 @@ export class BattleRenderer{
    c.restore();
   }
   c.globalAlpha=1;
-  world.players.forEach((p,i)=>this.actor(p,i,drawDt,world.time));
+  world.players.forEach((p,i)=>{
+   const tint=this.colors[i];
+   if(tint){c.save();c.filter=['none','hue-rotate(190deg)','hue-rotate(285deg) saturate(1.6)','sepia(.8) saturate(1.7)'][tint]}
+   this.actor(p,i,drawDt,world.time);
+   if(tint)c.restore();
+  });
   world.players.forEach((p,i)=>{
    if(p.character>=29){
     characterArt(c,p,world.players[enemy(world,i)],world.time,n=>this.sprite(4,'laura',n,342));
@@ -759,7 +767,9 @@ export class BattleRenderer{
    c.beginPath();c.moveTo(-14,-7);c.lineTo(14,-7);c.lineTo(0,8);c.closePath();c.stroke();c.fill();
    c.font='900 30px sans-serif';c.textAlign='center';
    const label=i===world.partySize?'BOSS':i===this.localSlot?'DU':'ABCD'[i];
-   c.strokeText(label,0,-15);c.fillText(label,0,-15);c.restore();
+   if(i===world.partySize&&this.bossSite!==undefined)insignia(c,this.bossSite,world.time);
+   else{c.strokeText(label,0,-15);c.fillText(label,0,-15)}
+   c.restore();
   });
   for(const e of world.skills)this.skill(e,world);
   world.players.forEach((p,i)=>{const a=this.actors[i];if(a&&(p.frozenUntil??0)>world.time)milaIce(c,a.x,FLOOR-a.y,p.frozenUntil!-world.time,1+(p.lookBuff==='fiveMinutes'?a.buff*.34:p.lookBuff==='coffee'?a.buff*.24:p.lookBuff||p.character===3?a.buff*.2:0),this.reduced);});

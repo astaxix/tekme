@@ -2,6 +2,11 @@ import {blankInput,createWorld,enemy,sanitizeInput,step,type World} from './engi
 import {FIGHTERS} from './fighters';
 import type {ArenaId} from './arenas';
 
+export type Mode='world'|'normal'|'raid'|'daily'|'endless';
+export const today=()=>Math.floor(Date.now()/86400000);
+export const talents=['Vitalität · mehr LP','Fokus · mehr Startenergie','Regeneration · Heilung'];
+export const difficulties=['Normal','Schwer','Episch','Albtraum'];
+export const foes=['Der Schaffner','Glockenwächter','Express-Kurier','Frostkönigin','Der Nachtwächter','Hofmeister','Chipbaron','Goldener Drache'];
 export const sites=[
  {id:'bahnhof',name:'Bahnhof',x:315,y:798,boss:10,item:'Schaffnermütze',title:'Der letzte Zug',story:'Der Fahrplan zeigt nur noch 03:17. Besiege die Wache und sichere die erste Spur des verschwundenen Zugs.'},
  {id:'schule',name:'Grundschule',x:374,y:445,boss:7,item:'Kreidestaub',title:'Die stumme Glocke',story:'Die Uhr steht still. Hinter dem Schultor verteidigt ein Wächter den zweiten Teil des Fahrplans.'},
@@ -13,44 +18,65 @@ export const sites=[
  {id:'asia',name:'Asia Bistro',x:1310,y:557,boss:17,item:'Drachenschuppe',title:'Der goldene Drache',story:'Die drei Fragmente zeigen auf das Bistro. Der letzte Wächter hält die Zeit an. Bring die Bahnhofsuhr wieder zum Laufen!'}
 ] as const;
 export const keys=[{x:520,y:226,name:'Weinberg'},{x:985,y:210,name:'Kirche'},{x:831,y:924,name:'Freibad'}];
-export type Save={fighter:number;xp:Record<number,number>;coins:number;x:number;y:number;done:number[];keys:number[];job:number;wins:number;claims:string[];boost:number};
+export type Save={colors?:Record<number,number>;paths?:Record<number,number>;skills?:Record<number,number>;worldDay?:number;ranked?:boolean;relics?:number[];equipped?:Record<number,number>;raidWeek?:number;talents?:Record<number,number>;daily?:number;best?:number;fighter:number;xp:Record<number,number>;coins:number;x:number;y:number;done:number[];keys:number[];job:number;wins:number;claims:string[];boost:number};
 export function starter(fighter:number):Save{return {fighter,xp:{[fighter]:0},coins:0,x:352,y:856,done:[],keys:[],job:0,wins:0,claims:[],boost:0}}
 export const level=(xp:number)=>Math.min(100,1+Math.floor(xp/150));
 export const price=(id:number)=>300+100*(id%4);
 export function locked(s:Save,i:number){
- if(i===6&&s.keys.length<3)return 'Erkunde die drei goldenen Schlüssel auf der Karte.';
+ if(i===6&&s.keys.length<3)return 'Hol dir die drei goldenen Schlüssel unter Aufträge.';
  if(i===7&&![0,1,2].every(n=>s.done.includes(n)))return 'Sammle die Fahrplanstücke am Bahnhof, an der Grundschule und bei Express.';
  return '';
 }
 export function earn(s:Save,xp:number,coins:number){
  return {...s,coins:s.coins+coins,xp:{...s.xp,[s.fighter]:Math.min(14850,s.xp[s.fighter]+xp)}};
 }
-export function reward(s:Save,id:string,site:number,wave:number){
+export const grades=['Gewöhnlich','Ungewöhnlich','Selten','Episch','Legendär','Mythisch'];
+export const relics=['Alte Taschenuhr','Schulglocke','Feuerring','Kristallherz','Schattenkrone','Sprendlinger Siegel'];
+export const week=()=>Math.floor((today()+3)/7);
+export function treasure(id:string,difficulty:number,mode:Mode){
+ const roll=Array.from(id).reduce((a,c)=>(Math.imul(a,31)+c.charCodeAt(0))>>>0,17)%100;
+ return Math.min(5,(roll<2?5:roll<7?4:roll<16?3:roll<32?2:roll<55?1:0)+difficulty+(mode==='raid'?1:0));
+}
+export function reward(s:Save,id:string,site:number,wave:number,mode:Mode="normal",difficulty=0){
  if(s.claims.includes(id))return s;
- const final=wave===waves(site);
+ const final=mode==="normal"&&wave===waves(site);
  const first=final&&!s.done.includes(site);
- const next=earn(s,first?200:80,first?180:60);
+ const raid=mode==='raid'&&wave===5&&s.raidWeek!==week();
+ const bonus=mode==='world'&&s.worldDay!==today()?350:raid?500:mode==='daily'&&s.daily!==today()?200:0;
+ const factor=1+difficulty*.5+(mode==='raid'?1:0);
+ const next=earn(s,(first?200:80)*factor,bonus+(first?180:60)*factor);
+ if(mode==="world")next.worldDay=today();
+ if(raid)next.raidWeek=week();
+ const grade=treasure(id,difficulty,mode);
+ next.relics=[...new Set([...(s.relics??[]),grade])];
+ if(s.relics?.includes(grade))next.coins+=10*(grade+1);
+ if(mode==='daily')next.daily=today();
+ if(mode==='endless')next.best=Math.max(s.best||0,wave);
  return {...next,claims:[...s.claims.slice(-49),id],wins:s.wins+1,done:first?[...s.done,site]:s.done};
 }
-export const waves=(site:number)=>site<3?1:3;
-export type Member={id:string;name:string;fighter:number;level:number;x:number;y:number;last:number;ready:boolean};
-export type Encounter={id:string;site:number;wave:number;ids:string[];world:World;max:number;at:number};
-export type Party={loot?:{id:string;site:number;wave:number;ids:string[]}[];members:Member[];battle?:Encounter};
-export function encounter(members:Member[],site:number,wave:number,id:string,now:number):Encounter{
- const location=sites[site],final=wave===waves(site);
+export const waves=(site:number,mode:Mode="normal")=>mode==="daily"||mode==="world"?1:mode==="raid"?5:mode==="endless"?Infinity:site<3?1:3;
+export type Member={color?:number;path?:number;skill?:number;relic?:number;talent?:number;id:string;name:string;fighter:number;level:number;x:number;y:number;last:number;ready:boolean};
+export type Encounter={strikes:number;hits:{x:number;y:number;at:number;amount:number;crit:boolean}[];builds:{rank:number;skill:number;path:number;color:number}[];attack?:{lanes:number[];radius:number;at:number;hit?:boolean};next?:number;left?:number[];revived?:number[];rescue?:number;combo?:number;mode:Mode;difficulty:number;id:string;site:number;wave:number;ids:string[];world:World;max:number;at:number};
+export type Party={public?:boolean;loot?:{mode:Mode;difficulty:number;id:string;site:number;wave:number;ids:string[]}[];members:Member[];battle?:Encounter};
+export function encounter(members:Member[],site:number,wave:number,id:string,now:number,mode:Mode="normal",difficulty=0):Encounter{
+ const location=sites[site],final=wave===waves(site,mode);
  const boss=final?location.boss:(site*3+wave)%10;
  const w=createWorld(members[0].fighter,boss);
  const foe=w.players[1];
  w.partySize=members.length;w.arena=location.id as ArenaId;
  w.players.splice(0,1,...members.map((m,i)=>{
   const p=createWorld(m.fighter,boss).players[0];
-  p.x=740+i*155;p.hp=p.maxHp=100+Math.min(120,(m.level-1)*5);p.energy=50;
+  p.x=740+i*155;p.hp=p.maxHp=100+Math.min(120,(m.level-1)*5);const rank=1+Math.floor(m.level/10);
+  if(!m.talent)p.hp=p.maxHp+=rank*5;
+  p.energy=m.talent===1?Math.min(100,65+rank*4):50;
+  if(m.talent===2)Object.assign(p,{regen:rank+1});
   return p;
  }));
- foe.x=1680;foe.hp=foe.maxHp=Math.round((75+site*7+(final?30:0))*(1+(members.length-1)*.68));
+ foe.x=1680;foe.hp=foe.maxHp=Math.round((75+site*7+(final?30:0))*(1+(members.length-1)*.68)*(1+difficulty*.4)*(mode==="world"?2.2:mode==="raid"?1.65:mode==="endless"?1+wave*.15:1));
  foe.energy=final?50:0;
  w.phaseTime=1.5;
- return {id,site,wave,ids:members.map(m=>m.id),world:w,max:foe.hp,at:now};
+ const builds=members.map(m=>({rank:Math.min(5,1+Math.floor(m.level/10)),skill:m.skill??0,path:m.path??0,color:m.color??0}));
+ return {builds,hits:[],strikes:0,mode,difficulty,id,site,wave,ids:members.map(m=>m.id),world:w,max:foe.hp,at:now};
 }
 export function simulate(b:Encounter,dt:number){
  const w=b.world,n=w.partySize!,boss=w.players[n];
@@ -60,20 +86,78 @@ export function simulate(b:Encounter,dt:number){
  if(target.y>boss.y+200)input.up=true;
  if(boss.base&&target.y<boss.y-200)input.down=true;
  else if(dist>148){input.right=dx>0;input.left=dx<0;}
- const cycle=w.time%1.35;
+ const interval=(boss.hp<b.max*.4?.94:1.35)-b.difficulty*.1;
+ if(w.phase==='fight'){
+  const allies=w.players.slice(0,n);
+  const phase=boss.hp<b.max*.33?3:boss.hp<b.max*.66?2:1;
+  if(!b.attack&&w.time>=(b.next??5)){
+   const x=target.x;
+   const pattern=b.site%4;
+   const lanes=pattern===0?[x]:pattern===1?[x-190,x+190]:pattern===2?[x-460,x,x+460]:[x-320,x+320];
+   b.attack={lanes,at:w.time+1.6-phase*.15,radius:pattern===1?150:185};
+   b.next=w.time+8-phase-b.difficulty*.35;
+  }
+  const attack=b.attack;
+  if(attack&&w.time>=attack.at&&!attack.hit){
+   attack.hit=true;
+   for(const p of allies)if(p.hp>0&&attack.lanes.some(x=>Math.abs(p.x-x)<attack.radius)){
+    p.hp=Math.max(0,p.hp-(p.input.block?3:8+phase*2+b.difficulty));
+   }
+  }
+  if(attack&&w.time>attack.at+.38)delete b.attack;
+  if(n>1){
+   const down=allies.findIndex((p,i)=>p.hp<=0&&!b.left?.includes(i)&&!b.revived?.includes(i));
+   const guards=allies.filter(p=>p.hp>0&&p.input.block);
+   if(down>=0&&guards.length){
+    b.rescue=(b.rescue||0)+dt;
+    if(b.rescue>=2){
+     const ally=allies[down];ally.hp=Math.ceil(ally.maxHp!*.35);ally.action='idle';ally.actionTime=0;
+     (b.revived??=[]).push(down);b.rescue=0;
+    }
+   }else b.rescue=0;
+   if(guards.length>=2&&guards.every(p=>p.energy>=50)&&w.time>=(b.combo??0)){
+    guards.forEach(p=>p.energy-=50);boss.hp=Math.max(0,boss.hp-30*guards.length);
+    b.combo=w.time+8;
+   }
+  }
+ }
+ const cycle=w.time%interval;
+ if(w.phase==='fight'&&w.tick%300===0)w.players.slice(0,n).forEach(p=>{
+  const regen=(p as typeof p & {regen?:number}).regen;
+  if(regen&&p.hp>0)p.hp=Math.min(p.maxHp!,p.hp+regen);
+ });
  if(cycle<.32){
   if(boss.energy>=50&&w.time>2)input.special=true;
-  else if(dist<200){if(Math.floor(w.time/1.35)%2)input.punch=true;else input.kick=true;}
+  else if(dist<200){if(Math.floor(w.time/interval)%2)input.punch=true;else input.kick=true;}
  }
  boss.input=input;
+ const before=w.players.map(p=>p.hp);
  step(w,dt);
+ if(w.phase!=='fight')return;
+ for(let i=0;i<n;i++){
+  const p=w.players[i],spec=b.builds[i];
+  if(p.hp<=0||p.actionTime!==0||!p.action.startsWith('special'))continue;
+  const slot=p.action==='special'?0:p.action==='special2'?1:2;
+  if(slot!==spec.skill)continue;
+  if(spec.path===1)p.energy=Math.min(100,p.energy+spec.rank*3);
+  if(spec.path===2)p.hp=Math.min(p.maxHp!,p.hp+spec.rank*2);
+  if(spec.path===3&&boss.hp>0)boss.hp=Math.max(1,boss.hp-spec.rank*3);
+ }
+ const crit=before[n]-boss.hp>=5&&++b.strikes%5===0;
+ if(crit)boss.hp=Math.max(1,boss.hp-Math.ceil((before[n]-boss.hp)*.5));
+ b.hits=b.hits.filter(hit=>w.time-hit.at<.62);
+ w.players.forEach((p,i)=>{
+  const amount=Math.round(before[i]-p.hp);
+  if(amount>0)b.hits.push({x:p.x,y:p.y,amount,at:w.time,crit:crit&&i===n});
+ });
+
 }
 export function leave(room:Party,id:string){
  room.members=room.members.filter(m=>m.id!==id);
  const b=room.battle;
  if(b){
   const i=b.ids.indexOf(id);
-  if(i>=0){b.world.players[i].hp=0;b.world.players[i].input=blankInput();}
+  if(i>=0){(b.left??=[]).push(i);b.world.players[i].hp=0;b.world.players[i].input=blankInput();}
  }
 }
 export function update(room:Party,id:string,cmd:Record<string,unknown>,now:number,nonce:string){
@@ -99,21 +183,21 @@ export function update(room:Party,id:string,cmd:Record<string,unknown>,now:numbe
   for(let i=0;i<frames;i++)simulate(b,1/60);
   b.at=Math.max(b.at,now-(elapsed-frames*1000/60));
   if(b.world.phase==="over"&&b.world.winner===0&&room.loot?.at(-1)?.id!==b.id){
-   room.loot=[...(room.loot??[]).slice(-9),{id:b.id,site:b.site,wave:b.wave,ids:room.members.map(m=>m.id)}];
+   room.loot=[...(room.loot??[]).slice(-9),{mode:b.mode,difficulty:b.difficulty,id:b.id,site:b.site,wave:b.wave,ids:room.members.map(m=>m.id)}];
   }
  }
  if(room.members[0].id!==id)return;
  if(cmd.op==='start'&&!b&&room.members.every((m,i)=>!i||m.ready)){
   const site=Number(cmd.site);
-  if(Number.isInteger(site)&&sites[site])room.battle=encounter(room.members,site,1,nonce,now);
+  if(Number.isInteger(site)&&sites[site])room.battle=encounter(room.members,site,1,nonce,now,cmd.mode==="world"||cmd.mode==="raid"||cmd.mode==="endless"||cmd.mode==="daily"?cmd.mode:"normal",Math.max(0,Math.min(3,Number(cmd.difficulty)|0)));
  }
  if(b&&cmd.battle===b.id&&b.world.phase==='over'){
-  if(cmd.op==='next'&&b.world.winner===0&&b.wave<waves(b.site))room.battle=encounter(room.members,b.site,b.wave+1,nonce,now);
+  if(cmd.op==='next'&&b.world.winner===0&&b.wave<waves(b.site,b.mode))room.battle=encounter(room.members,b.site,b.wave+1,nonce,now,b.mode,b.difficulty);
   else if(cmd.op==='back'){delete room.battle;room.members.forEach(m=>m.ready=false);}
  }
 }
 function readMember(cmd:Record<string,unknown>,id:string,last:number):Member{
  const number=(v:unknown,max:number)=>Math.max(0,Math.min(max,Math.floor(Number(v)||0)));
  const fighter=number(cmd.fighter,FIGHTERS.length-1);
- return {id,last,fighter,name:String(cmd.name||FIGHTERS[fighter].name).slice(0,16),level:Math.max(1,number(cmd.level,100)),x:number(cmd.x,1650),y:number(cmd.y,1100),ready:false};
+ return {path:number(cmd.path,3),skill:number(cmd.skill,2),color:number(cmd.color,3),relic:number(cmd.relic,6),talent:number(cmd.talent,2),id,last,fighter,name:String(cmd.name||FIGHTERS[fighter].name).slice(0,16),level:Math.max(1,number(cmd.level,100)),x:number(cmd.x,1650),y:number(cmd.y,1100),ready:false};
 }

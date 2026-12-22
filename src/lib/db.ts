@@ -13,6 +13,7 @@ export async function initDB(){
    db`SELECT pg_advisory_xact_lock(1740099321)`,
    db`CREATE TABLE IF NOT EXISTS tekme_users (id text PRIMARY KEY, username text UNIQUE NOT NULL, password_hash text NOT NULL, fighter integer DEFAULT 0, created_at timestamptz DEFAULT now())`,
    db`CREATE TABLE IF NOT EXISTS tekme_sessions (token_hash text PRIMARY KEY, user_id text NOT NULL REFERENCES tekme_users(id) ON DELETE CASCADE, expires_at timestamptz NOT NULL)`,
+   db`CREATE TABLE IF NOT EXISTS tekme_adventure (owner text PRIMARY KEY REFERENCES tekme_users(id) ON DELETE CASCADE, data jsonb NOT NULL, rev integer NOT NULL DEFAULT 1)`,
    db`CREATE TABLE IF NOT EXISTS tekme_expeditions(code text PRIMARY KEY, rev integer NOT NULL DEFAULT 0, data jsonb NOT NULL, expires timestamptz NOT NULL)`,
    db`CREATE TABLE IF NOT EXISTS tekme_teams(code text PRIMARY KEY, data jsonb NOT NULL, expires timestamptz NOT NULL DEFAULT now()+interval '6 hours')`,
    db`CREATE TABLE IF NOT EXISTS tekme_limits (id text PRIMARY KEY, attempts integer NOT NULL DEFAULT 1, expires_at timestamptz NOT NULL)`,

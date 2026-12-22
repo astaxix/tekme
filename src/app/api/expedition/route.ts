@@ -20,7 +20,7 @@ export async function POST(req:Request){
   catch(e){return fail((e as Error).message,409)}
  };
  if(!configured()&&process.env.NODE_ENV==='development'){
-  const room:Party=create?{members:[]}:local.get(code)!;
+  const room:Party=create?{members:[],public:cmd.public===true}:local.get(code)!;
   if(!room)return fail('Gruppe nicht gefunden',404);
   const error=change(room);if(error)return error;
   if(room.members.length)local.set(code,room);else local.delete(code);
@@ -32,7 +32,7 @@ export async function POST(req:Request){
    const key=hash('story'+req.headers.get('x-forwarded-for')+Math.floor(Date.now()/60000));
    const [rate]=await db`INSERT INTO tekme_limits VALUES(${key},1,now()+interval '2 minutes') ON CONFLICT(id) DO UPDATE SET attempts=tekme_limits.attempts+1 RETURNING attempts`;
    if(rate.attempts>15)return fail('Bitte kurz warten',429);
-   const room:Party={members:[]};
+   const room:Party={members:[],public:cmd.public===true};
    const error=change(room);if(error)return error;
    await db.transaction([db`DELETE FROM tekme_expeditions WHERE expires<now()`,
     db`INSERT INTO tekme_expeditions(code,data,expires) VALUES(${code},${JSON.stringify(room)}::jsonb,now()+interval '3 minutes')`]);
@@ -50,4 +50,16 @@ export async function POST(req:Request){
   }
   return fail('Erneut synchronisieren',503);
  }catch{return fail('Gruppenserver nicht erreichbar',503)}
+}
+
+export async function GET(){
+ let codes:string[];
+ if(!configured()&&process.env.NODE_ENV==='development'){
+  codes=[...local].filter(([,r])=>r.public&&!r.battle&&r.members.length<4&&r.members.some(m=>Date.now()-m.last<20000)).map(([code])=>code);
+ }else{
+  await initDB();
+  const rows=await sql()`SELECT code FROM tekme_expeditions WHERE data->>'public'='true' AND data->'battle' IS NULL AND expires>now()+interval '160 seconds' AND jsonb_array_length(data->'members')<4 ORDER BY expires DESC LIMIT 10`;
+  codes=rows.map(r=>r.code);
+ }
+ return Response.json({code:codes[0]??null},{headers:{'Cache-Control':'no-store'}});
 }

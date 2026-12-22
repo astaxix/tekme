@@ -1,18 +1,21 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import {daylight} from '@/lib/daylight';
+import {THIRD} from '@/lib/special-three';
 import {FIGHTERS} from '@/lib/fighters';
 import {ARENAS} from '@/lib/arenas';
 import {blankInput} from '@/lib/engine';
 import {sites,keys,starter,level,earn,locked,price,encounter,reward,waves,type Save,type Member,type Party,type Encounter} from '@/lib/expedition';
 import {Portrait} from './ArenaMenu';
-import StoryTown from './StoryTown';
+import {BookOpen,CastleTurret,Crown,Infinity as Loop,Target,ShieldStar,Storefront} from '@phosphor-icons/react';
+import {week,grades,relics,today,talents,foes,difficulties,type Mode} from '@/lib/expedition';
+const activities=[['story','Story',BookOpen],['dungeons','Dungeons',CastleTurret],['raid','Raid',Crown],['daily','Kopfgeld',Target],['endless','Endlos',Loop],['gear','Ausrüstung',ShieldStar],['hero','Händler',Storefront]] as const;
 import StoryFight from './StoryFight';
 import './team-story.css';
 
 type Connection={code:string;token:string;id:string};
-type Panel='map'|'group'|'journal'|'hero'|number;
-type Command={op:string;site?:number;battle?:string};
+type Panel='world'|typeof activities[number][0]|'lobby'|'group'|'journal'|'hero'|number;
+type Command={public?:boolean;code?:string;mode?:Mode;difficulty?:number;op:string;site?:number;battle?:string};
 const jobs=[
  [0,'Nimm am Bahnhof das verschlossene Paket entgegen.'],
  [2,'Bring das Paket zum Express. Der Kurier wartet vor dem Lokal.'],
@@ -32,7 +35,16 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
  },[]);
  const storage='tekme-town-v1-'+(account||'guest');
  const [save,setSave]=useState<Save|null>(()=>read(storage)),record=useRef(save);
- const [panel,setPanel]=useState<Panel>('map'),[focus,setFocus]=useState<number|null>(null);
+ const [panel,setPanel]=useState<Panel>('lobby');
+ const [season,setSeason]=useState<{leaders:{username:string;score:number}[];count:number}>();
+ useEffect(()=>{
+  if(panel!=='world')return;
+  const abort=new AbortController();
+  const refresh=()=>fetch('/api/adventure/season',{signal:abort.signal}).then(r=>r.ok?r.json():undefined).then(setSeason).catch(()=>{});
+  void refresh();const timer=setInterval(refresh,20000);
+  return ()=>{clearInterval(timer);abort.abort()};
+ },[panel,save?.ranked]);
+ const [mode,setMode]=useState<Mode>('normal'),[difficulty,setDifficulty]=useState(0);
  const [error,warn]=useState(''),[info,tell]=useState('');
  const [solo,setSolo]=useState<Encounter>(),[party,setParty]=useState<Party>();
  const [conn,connect]=useState<Connection>(),[code,setCode]=useState(''),[busy,wait]=useState(false);
@@ -45,17 +57,61 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
   try{localStorage.setItem(storage,JSON.stringify(record.current))}
   catch{warn('Speichern fehlgeschlagen. Prüfe deinen Browserspeicher.')}
  }
- function commit(s:Save){record.current=s;setSave(s);persist()}
+ const [loading,setLoading]=useState(!!account),[cloud,setCloud]=useState(account?'Lade Spielstand …':'Auf diesem Gerät');
+ const revision=useRef(-1),writing=useRef(false);
+ async function upload(){
+  if(!account||writing.current||revision.current<0||!record.current)return;
+  writing.current=true;
+  setCloud('Speichern …');
+  try{
+   while(record.current){
+    const data:Save=record.current;
+    const res=await fetch('/api/adventure',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({owner:account,rev:revision.current,data})});
+    if(res.status===409){revision.current=-1;setCloud('Anderer Spielstand online · lokaler Stand gesichert');return}
+    if(!res.ok)throw Error();
+    revision.current=(await res.json()).rev;
+    if(data===record.current){
+     localStorage.removeItem(storage+'-pending');
+     setCloud('Im Konto gespeichert');break;
+    }
+    localStorage.setItem(storage+'-pending',String(revision.current));
+   }
+  }catch{setCloud('Nur lokal gespeichert')}
+  finally{writing.current=false}
+ }
+ useEffect(()=>{
+  if(!account)return;
+  let live=true;
+  fetch('/api/adventure',{signal:AbortSignal.timeout(6000)}).then(async res=>{
+   if(!res.ok)throw Error();
+   const row=await res.json();
+   if(!live||row.owner!==account)return;
+   revision.current=row.rev??0;
+   const pending=localStorage.getItem(storage+'-pending');
+   if(record.current&&(!row.data||pending===String(revision.current)))void upload();
+   else if(row.data){
+    if(pending&&record.current)localStorage.setItem(storage+'-backup',JSON.stringify(record.current));
+    record.current=row.data;setSave(row.data);persist();localStorage.removeItem(storage+'-pending');
+    setCloud('Im Konto gespeichert');
+   }else setCloud('Konto verbunden');
+  }).catch(()=>{if(live)setCloud('Offline · nur lokal')}).finally(()=>{if(live)setLoading(false)});
+  return ()=>{live=false};
+ },[account]);
+ function commit(s:Save){
+  record.current=s;setSave(s);persist();
+  if(account){
+   try{localStorage.setItem(storage+'-pending',String(revision.current))}catch{}
+   void upload();
+  }
+ }
  function member():Member{
   const s=record.current!;
-  return {id:conn?.id||'solo',name:name||FIGHTERS[s.fighter].name,level:level(s.xp[s.fighter])+s.boost,fighter:s.fighter,x:s.x,y:s.y,last:Date.now(),ready:ready.current};
+  return {id:conn?.id||'solo',name:name||FIGHTERS[s.fighter].name,level:level(s.xp[s.fighter])+s.boost,color:s.colors?.[s.fighter],skill:s.skills?.[s.fighter],path:s.paths?.[s.fighter],relic:(s.equipped?.[s.fighter]??-1)+1,talent:s.talents?.[s.fighter]??0,fighter:s.fighter,x:s.x,y:s.y,last:Date.now(),ready:ready.current};
  }
  function message(text:string){tell(text);setTimeout(()=>tell(v=>v===text?'':v),3500)}
  useEffect(()=>{
-  let prev='';
-  const timer=setInterval(()=>{const s=record.current;if(s&&prev!==s.x+':'+s.y){prev=s.x+':'+s.y;persist()}},1100);
   addEventListener('pagehide',persist);
-  return ()=>{clearInterval(timer);removeEventListener('pagehide',persist);persist()};
+  return ()=>{removeEventListener('pagehide',persist);persist()};
  },[]);
  useEffect(()=>{onFight(!!battle);return ()=>onFight(false)},[!!battle,onFight]);
  async function send(cmd:Command,connection?:Connection){
@@ -64,17 +120,18 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
   if(!res.ok)throw Object.assign(Error(data.error),{status:res.status});
   return data as Connection&{room:Party};
  }
- async function enter(op:'create'|'join'){
+ async function enter(op:'create'|'join'|'search'){
   wait(true);warn('');ready.current=false;
   try{
-   const {room,...session}=await send({op});
+   const open=op==='search'?(await (await fetch('/api/expedition',{signal:AbortSignal.timeout(6000)})).json()).code:null;
+   const {room,...session}=await send(op==='search'?open?{op:'join',code:open}:{op:'create',public:true}:{op});
    connect(session);setParty(room);setPanel('group');
   }catch(e){warn((e as Error).message)}finally{wait(false)}
  }
  function disconnect(){
   persist();command.current=null;ready.current=false;
   if(conn)navigator.sendBeacon('/api/expedition',JSON.stringify({...conn,op:'leave'}));
-  connect(undefined);setParty(undefined);setSolo(undefined);setPanel('map');warn('');
+  connect(undefined);setParty(undefined);setSolo(undefined);setPanel('lobby');warn('');
  }
  useEffect(()=>{
   if(!conn)return;
@@ -90,10 +147,10 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
     if(!alive)return;
     if(command.current===cmd)command.current=null;
     for(const drop of room.loot||[])if(drop.ids.includes(session.id)){
-     const prev=record.current!,next=reward(prev,drop.id,drop.site,drop.wave);
+     const prev=record.current!,next=reward(prev,drop.id,drop.site,drop.wave,drop.mode,drop.difficulty);
      if(prev!==next)commit(next);
     }
-    if(room.battle){setPanel('map');ready.current=false;delay=room.battle.world.phase==='over'?380:55}
+    if(room.battle){setPanel('lobby');ready.current=false;delay=room.battle.world.phase==='over'?380:55}
     else if(cmd.op==='start')message('Alle Mitspieler müssen bereit sein.');
     setParty(room);warn('');
    }catch(e){
@@ -111,41 +168,92 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
   const owned=Object.hasOwn(save.xp,id);
   if(!owned&&save.coins<price(id))return;
   commit({...record.current!,fighter:id,xp:{...save.xp,[id]:save.xp[id]??0},coins:save.coins-(owned?0:price(id))});
-  setPanel('map');
+  setPanel('lobby');
  }
- function navigate(i:number){setFocus(i);setPanel('map')}
- function visit(i:number){setFocus(null);setPanel(i)}
+ function navigate(i:number){setMode('normal');setPanel(i)}
  function start(site:number){
-  if(conn)command.current={op:'start',site};
-  else setSolo(encounter([member()],site,1,crypto.randomUUID(),Date.now()));
-  setPanel('map');
+  if(conn)command.current={op:'start',site,mode,difficulty};
+  else setSolo(encounter([member()],site,1,crypto.randomUUID(),Date.now(),mode,difficulty));
+  setPanel('lobby');
  }
+ if(loading)return <main className="story-town"><div className="quest-warning">Lade Spielstand …</div></main>;
  if(battle&&slot>=0)return <StoryFight key={battle.id} battle={battle} input={input} online={!!conn} muted={muted} host={host} slot={slot} error={error}
-  leave={disconnect} win={()=>commit(reward(record.current!,battle.id,battle.site,battle.wave))}
+  leave={disconnect} win={()=>commit(reward(record.current!,battle.id,battle.site,battle.wave,battle.mode,battle.difficulty))}
   advance={next=>{
    if(conn)command.current={op:next?'next':'back',battle:battle.id};
-   else setSolo(next?encounter([member()],battle.site,battle.wave+1,crypto.randomUUID(),Date.now()):undefined);
+   else setSolo(next?encounter([member()],battle.site,battle.wave+1,crypto.randomUUID(),Date.now(),battle.mode,battle.difficulty):undefined);
   }}/>;
  const site=typeof panel==='number'?sites[panel]:undefined;
  const job=jobs[save?.job??0];
  const goal=save?[0,1,2,7].find(id=>!save.done.includes(id))??-1:0;
  const owned=save?.fighter??0,xp=save?.xp[owned]??0;
- function back(){if(panel==='map'||!save){disconnect();exit()}else setPanel('map')}
+ function back(){if(panel==='lobby'||!save){disconnect();exit()}else setPanel('lobby')}
  return <main className="story-town" style={{"--sky":"linear-gradient("+sky.join(",")+")"} as React.CSSProperties}>
- {save&&panel==='map'&&<StoryTown start={record.current!} players={party?.members.filter(m=>m.id!==conn?.id)??[]} focus={focus} goal={goal}
-   visit={visit} move={({x,y})=>{record.current={...record.current!,x,y}}}/>}
  <header className="town-head">
-  <button onClick={back}>{panel==='map'||!save?'‹ Home':'‹ Karte'}</button>
+  <button onClick={back}>{panel==='lobby'||!save?'‹ Home':'‹ Lobby'}</button>
   {save?<><button onClick={()=>setPanel('hero')}>{FIGHTERS[owned].name} · Lv. {level(xp)} <i>{save.coins} Münzen</i></button>
+   <button onClick={()=>setPanel('world')}>Weltboss</button>
    <button onClick={()=>setPanel('journal')}>Aufträge</button>
    <button onClick={()=>setPanel('group')}>{party?'Team '+party.members.length+'/4':'Gruppe'}</button></>:<b>TEAM STORY / SPRENDLINGEN</b>}
  </header>
- {save&&panel==='map'&&<button className="town-task" onClick={()=>setPanel('journal')}>{goal===-1?'Die Uhr läuft wieder':sites[goal].title} · {save.done.length}/8</button>}
- {(panel!=='map'||!save)&&<div className="town-overlay"><article className="quest-box">
+ {save&&panel==='lobby'&&<>
+  <nav className="adventure">
+   <small>SPRENDLINGEN · 01</small>
+   <h1>Adventure</h1>
+   {activities.map(([id,label,Icon])=><button key={id} onClick={()=>setPanel(id)}><Icon weight="fill"/>{label}</button>)}
+  </nav>
+  <div className="adventure-team">{[member(),...party?.members.filter(m=>m.id!==conn?.id)??[]].map(m=>
+   <div data-color={m.color} key={m.id}><Portrait id={m.fighter}/><b>{m.name} · {m.level}</b></div>)}</div>
+  <aside className="next-up">
+   <small>{goal<0?'KAPITEL ABGESCHLOSSEN':'HAUPTQUEST'} · {save.done.length}/8</small>
+   <h2>{goal<0?'Freies Spiel':sites[goal].title}</h2>
+   <progress value={level(xp)===100?150:xp%150} max={150}/>
+   <span>{level(xp)===100?'Max. Stufe':(xp%150)+' / 150 EP'}</span>
+   <span className="save-label">{cloud}</span>
+   <button onClick={()=>goal<0?setPanel('dungeons'):navigate(goal)}>{goal<0?'Dungeons':sites[goal].name+' →'}</button>
+  </aside>
+ </>}
+ {(panel!=='lobby'||!save)&&<div className="town-overlay"><article className="quest-box">
+ {save&&['story','dungeons','raid','endless','daily'].includes(String(panel))&&<>
+  <small>SPRENDLINGEN · {party?.members.length??1} / 4 SPIELER</small>
+  <h2>{activities.find(a=>a[0]===panel)?.[1]}</h2>
+  <p>{panel==='raid'?'Wöchentlicher Raid · Fünf Kämpfe. Der erste Abschluss pro Woche bringt 500 Münzen extra.':panel==='daily'?'Jeden Tag ein neuer Gegner. Der erste Sieg bringt 200 Münzen extra.':panel==='endless'?'Jede Runde wird härter. Dein Rekord liegt bei '+(save.best||0)+' Siegen.':panel==='story'?'Der verschwundene Zug · Finde die drei Fahrplanstücke.':'Drei Räume pro Dungeon. Besiege den Boss und sichere dir die Beute.'}</p>
+  <div className="town-list">{(panel==='story'?[0,1,2,7]:panel==='dungeons'?[3,4,5,6,7]:panel==='daily'?[today()%8]:panel==='raid'?[week()%8]:[5]).map(i=>
+   <button key={i} onClick={()=>{setMode(panel==='raid'||panel==='daily'||panel==='endless'?panel:'normal');setPanel(i)}}>
+    <img alt="" src={ARENAS[sites[i].id].asset}/><span>{sites[i].name}<i>{save.done.includes(i)?'✓ ':''}{sites[i].title}</i></span>
+   </button>)}</div>
+ </>}
+ {save&&panel==='world'&&<>
+  <small>WELTBOSS · TAGESZIEL</small><h2>{foes[(today()+3)%8]}</h2>
+  <p>Gemeinsam 25 Siege mit unterschiedlichen Konten erzielen. Jeder erste Tagessieg bringt 350 Bonusmünzen.</p>
+  <progress max={25} value={season?.count??0}/> {season?.count??'…'} / 25
+  <button onClick={()=>{setMode('world');setPanel((today()+3)%8)}}>Weltboss herausfordern</button>
+  <h2>Endlos · Top 10</h2>
+  {account&&<button onClick={()=>commit({...save,ranked:!save.ranked})}>{save.ranked?'Aus Rangliste austragen':'Name und Rekord veröffentlichen'}</button>}
+  {season?.leaders.map((r,i)=><div className="town-row" key={r.username}>{i+1}. {r.username}<b>{r.score} Siege</b></div>)}
+  {!season?.leaders.length&&<p>Noch keine veröffentlichten Rekorde.</p>}
+ </>}
+ {save&&panel==='gear'&&<>
+  <small>{FIGHTERS[owned].name} · LEVEL {level(xp)} / 100</small><h2>Ausrüstung</h2>
+  <p>{save.boost} Fundstücke angelegt · +{save.boost*5} LP</p>
+  {save.done.map(i=><div key={i} className="town-row">{sites[i].item}<b>{sites[i].name}</b></div>)}
+  {save.done.length===0?<p>Gewinne deine erste Mission für ein Fundstück.</p>:<button disabled={save.boost===save.done.length} onClick={()=>commit({...save,boost:save.done.length})}>Alle anlegen</button>}
+  <h2>Relikte</h2><p>Ein Relikt pro Kämpfer. Doppelte Funde werden zu Münzen.</p>
+  {save.relics?.map(i=><button key={i} aria-pressed={save.equipped?.[owned]===i} onClick={()=>commit({...save,equipped:{...save.equipped,[owned]:i}})}>{relics[i]} · {grades[i]} · +{(i+1)*4} LP</button>)}
+  <h2>Fähigkeiten</h2>
+  <p>Wähle eine Fähigkeit und ihren Ausbau. Rang {Math.min(5,1+Math.floor(level(xp)/10))} · steigt alle zehn Level bis Rang 5.</p>
+  {[FIGHTERS[owned].special,FIGHTERS[owned].special2,THIRD[owned].name].map((t,i)=><button key={i} aria-pressed={(save.skills?.[owned]??0)===i} onClick={()=>commit({...save,skills:{...save.skills,[owned]:i}})}>{t}</button>)}
+  <div className="difficulty">{['Basis','Lv. 2 · +3 PP','Lv. 5 · +2 LP','Lv. 10 · +3 Schaden'].map((t,i)=><button key={i} disabled={level(xp)<[1,2,5,10][i]} aria-pressed={(save.paths?.[owned]??0)===i} onClick={()=>commit({...save,paths:{...save.paths,[owned]:i}})}>{t}</button>)}</div>
+  <p>Der Bonus gilt pro Rang beim Auslösen. Jeder fünfte schwere Treffer des Teams verursacht 50 % kritischen Zusatzschaden.</p>
+  <h2>Farbvarianten</h2>
+  {['Original','Lv. 3 · Polar','Lv. 8 · Neon','Lv. 20 · Gold'].map((t,i)=><button disabled={level(xp)<[1,3,8,20][i]} key={i} aria-pressed={(save.colors?.[owned]??0)===i} onClick={()=>commit({...save,colors:{...save.colors,[owned]:i}})}>{t}</button>)}
+  <h2>Talent</h2><p>Wähle für diesen Kämpfer einen Bonus. Er wächst mit jedem zehnten Level.</p>
+  {talents.map((t,i)=><button key={t} aria-pressed={(save.talents?.[owned]??0)===i} onClick={()=>commit({...save,talents:{...save.talents,[owned]:i}})}>{t}</button>)}
+ </>}
  {(!save||panel==='hero')&&<>
   <small>{save?'MEINE CREW · '+xp+' EP · '+save.coins+' MÜNZEN':'KAPITEL 01 · SPRENDLINGEN'}</small>
   <h2>{save?'Kämpfer wechseln':'Wähle deinen Startcharakter'}</h2>
-  <p>{save?'Jede Stufe bringt 5 Leben bis zum Bonuslimit. Antippen zum Auswählen oder Kaufen.':'Die erste Wahl ist gratis. Verdiene Story-Münzen für weitere Kämpfer. Dein Fortschritt wird in diesem Browser gespeichert.'}</p>
+  <p>{save?'Jede Stufe bringt 5 Leben bis zum Bonuslimit. Antippen zum Auswählen oder Kaufen.':'Die erste Wahl ist gratis. Verdiene Story-Münzen für weitere Kämpfer. '}</p>
   <div className="town-grid">{FIGHTERS.map(f=>{
    const cost=save&&!Object.hasOwn(save.xp,f.id)?price(f.id):0;
    return <button key={f.id} disabled={!!save&&cost>save.coins} aria-pressed={save?.fighter===f.id} onClick={()=>select(f.id)}>
@@ -155,39 +263,42 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
  </>}
  {save&&panel==='group'&&<>
   <small>KOOP · 1 BIS 4 SPIELER</small><h2>{conn?'Raum '+conn.code:'Zusammen spielen'}</h2>
-  {!conn?<><p>Erstelle eine Gruppe oder gib den Raumcode deiner Freunde ein. Solo kannst du direkt auf der Karte losziehen.</p>
+  {!conn?<><p>Erstelle eine Gruppe oder gib den Raumcode deiner Freunde ein. Solo kannst du direkt in der Lobby starten.</p>
    <button disabled={busy} onClick={()=>enter('create')}>Gruppe erstellen</button>
-   <input aria-label="Raumcode" value={code} placeholder="Raumcode" maxLength={8} onChange={e=>setCode(e.target.value.toUpperCase().trim())}/>
+   <button disabled={busy} onClick={()=>enter('search')}>Öffentlich suchen oder offene Gruppe erstellen</button>
+   <input aria-label="Raumcode"  value={code} placeholder="Raumcode" maxLength={8} onChange={e=>setCode(e.target.value.toUpperCase().trim())}/>
    <button disabled={busy||code.length!==8} onClick={()=>enter('join')}>Beitreten</button></>:<>
-    <p>Teile den Code. Die Leitung startet den Kampf für alle, sobald alle bereit sind. Auf der Karte bewegt ihr euch frei.</p>
-    {party?.members.map((m,i)=><div className="town-row" key={m.id}><b>{m.name} · Lv. {m.level}</b><span>{!i?'Leitung':m.ready?'Bereit':'Erkundet'}</span></div>)}
-    {!host&&<button onClick={()=>{ready.current=!me?.ready;setPanel('map')}}>{me?.ready?'Bereit zurücknehmen':'Bereit für Kampf'}</button>}
-    <button onClick={()=>setPanel('map')}>Zur Karte</button>
+    <p>{party?.public?'Öffentliche Gruppe · Jeder kann beitreten.':'Teile den Code.'} Die Leitung startet den Kampf für alle, sobald alle bereit sind. Blocke 2 Sekunden, um einen Verbündeten einmal pro Raum wiederzubeleben. Blockt zu zweit mit je 50 PP für eine Teamattacke. </p>
+    {party?.members.map((m,i)=><div className="town-row" key={m.id}><b>{m.name} · Lv. {m.level}</b><span>{!i?'Leitung':m.ready?'Bereit':'In der Lobby'}</span></div>)}
+    {!host&&<button onClick={()=>{ready.current=!me?.ready;setPanel('lobby')}}>{me?.ready?'Bereit zurücknehmen':'Bereit für Kampf'}</button>}
+    <button onClick={()=>setPanel('lobby')}>Zur Lobby</button>
     <button onClick={disconnect}>Gruppe verlassen</button>
    </>}
  </>}
  {save&&panel==='journal'&&<>
    <small>SPRENDLINGEN / {save.wins} SIEGE · {save.keys.length}/3 SCHLÜSSEL</small>
    <h2>{goal<0?'Der Zug fährt wieder':'Der verschwundene Zug'}</h2>
-   <p>{goal<0?'Die Bahnhofsuhr springt auf 03:18. Entdecke die restlichen Orte und level deine Crew.':'Drei Fahrplanstücke führen zum Drachen im Bistro. Tippe auf einen Ort, um dorthin zu laufen.'}</p>
+   <p>{goal<0?'Die Bahnhofsuhr springt auf 03:18. Entdecke die restlichen Orte und level deine Crew.':'Drei Fahrplanstücke führen zum Drachen im Bistro. Tippe auf einen Ort, um die Mission zu öffnen.'}</p>
    {job&&<button onClick={()=>navigate(job[0])}>Kurier · {job[1]}</button>}
    <div className="town-list">{sites.map((s,i)=><button onClick={()=>navigate(i)} key={s.id}>
     <img alt="" src={ARENAS[s.id].asset}/><span>{s.name}<i>{save.done.includes(i)?'✓ '+s.item:s.title}</i></span>
    </button>)}</div>
    {keys.map((k,i)=>!save.keys.includes(i)&&<button key={k.name} onClick={()=>navigate(8+i)}>◆ {k.name}</button>)}
-   <p>Automatisch auf diesem Gerät gespeichert · {save.boost} Bonusstufen durch Ausrüstung</p>
+   <p>{cloud} · {save.boost} Bonusstufen durch Ausrüstung</p>
  </>}
  {save&&typeof panel==='number'&&(site?<>
-   <div className="quest-cover" style={{backgroundImage:'linear-gradient(transparent,#140e1d),url('+ARENAS[site.id].asset+')'}}><small>{site.name} · {waves(panel)} {waves(panel)>1?'Räume':'Duell'}</small><h2>{site.title}</h2></div>
-   <p>{site.story}</p>
-   {job&&job[0]===panel&&<button onClick={()=>{commit({...earn(record.current!,65,55),job:save.job+1});message('+65 EP · +55 Münzen');setPanel('map')}}>{job[1]}</button>}
-   {locked(save,panel)?<p>{locked(save,panel)}</p>:host?<button disabled={!!party?.members.some((m,i)=>i>0&&!m.ready)} onClick={()=>start(panel)}>
-    {party?.members.some((m,i)=>i>0&&!m.ready)?'Warte auf Bereitschaft …':waves(panel)>1?'Dungeon betreten':'Duell starten'}</button>:<button onClick={()=>setPanel('group')}>Bereitschaft in der Gruppe</button>}
-   <p>Boss · {FIGHTERS[site.boss].name}　/　{save.done.includes(panel)?'✓ '+site.item:'Beute · '+site.item}</p>
+   <div className="quest-cover" style={{backgroundImage:'linear-gradient(transparent,#140e1d),url('+ARENAS[site.id].asset+')'}}><small>{site.name} · {mode==="endless"?"∞":waves(panel,mode)} {waves(panel,mode)>1?'Räume':'Duell'}</small><h2>{site.title}</h2></div>
+   <div className="dialogue"><Portrait id={site.boss}/><p><strong>{foes[panel]}</strong><br/>„{['Für den letzten Zug brauchst du mehr als ein Ticket.','Erst wenn die Glocke fällt, gebe ich das Fragment frei.','Dein Paket? Das hab ich längst weitergeschickt.','Die Uhr ist eingefroren. Genau wie du gleich.','Nach Mitternacht gehört die Villa uns.','Den Pokal musst du dir verdienen.','Drei Schlüssel machen dich noch lange nicht reich.','Du willst die Zeit zurückdrehen? Dann versuch es!'][panel]}“</p></div>
+   <p>{mode==='normal'?site.story:mode==='world'?'Weltboss · '+foes[panel]:mode==='daily'?'Kopfgeld · '+foes[panel]:mode==='raid'?'Raid · Fünf Räume':'Endlos · Schulhof-Liga'}</p>
+   {job&&job[0]===panel&&<button onClick={()=>{commit({...earn(record.current!,65,55),job:save.job+1});message('+65 EP · +55 Münzen');setPanel('lobby')}}>{job[1]}</button>}
+   <div className="difficulty">{difficulties.map((d,i)=><button key={d} aria-pressed={difficulty===i} onClick={()=>setDifficulty(i)}>{d}</button>)}</div>
+   {mode==='normal'&&locked(save,panel)?<p>{locked(save,panel)}</p>:host?<button disabled={!!party?.members.some((m,i)=>i>0&&!m.ready)} onClick={()=>start(panel)}>
+    {party?.members.some((m,i)=>i>0&&!m.ready)?'Warte auf Bereitschaft …':waves(panel,mode)>1?'Dungeon betreten':'Duell starten'}</button>:<button onClick={()=>setPanel('group')}>Bereitschaft in der Gruppe</button>}
+   <p>Boss · {foes[panel]}　/　{mode==='normal'?save.done.includes(panel)?'✓ '+site.item:'Beute · '+site.item:'Relikttruhe'}</p>
    {save.done.includes(panel)&&save.boost<save.done.length&&<button onClick={()=>commit({...record.current!,boost:save.done.length})}>Alle Fundstücke anlegen (+5 LP pro Stück)</button>}
   </>:<>
    <small>GEHEIMNIS · {keys[panel-8].name}</small><h2>Goldener Schlüssel</h2>
-   {save.keys.includes(panel-8)?<p>Schon gefunden. Du hast {save.keys.length} von 3 Schlüsseln.</p>:<button onClick={()=>{commit({...earn(record.current!,40,30),keys:[...save.keys,panel-8]});setPanel('map');message('Schlüssel gefunden · +40 EP')}}>Schlüssel nehmen</button>}
+   {save.keys.includes(panel-8)?<p>Schon gefunden. Du hast {save.keys.length} von 3 Schlüsseln.</p>:<button onClick={()=>{commit({...earn(record.current!,40,30),keys:[...save.keys,panel-8]});setPanel('lobby');message('Schlüssel gefunden · +40 EP')}}>Schlüssel nehmen</button>}
   </>)}
  </article></div>}
  {(error||info)&&<div className="quest-warning">{error||info}</div>}

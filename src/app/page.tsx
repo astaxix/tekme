@@ -268,7 +268,7 @@ export default function Home(){
   <div role="status"><span>TEAM-EINLADUNG</span><strong>{invitation.username} lädt dich zum Teamkampf ein</strong></div>
   <div className="duel-toast-actions"><button className="secondary" disabled={busy||duelBusy} onClick={()=>respondTeam(false)}>Ablehnen</button><button className="primary" disabled={busy||duelBusy} onClick={()=>respondTeam(true)}>Beitreten</button></div>
  </aside>;
- if(story)return <TeamStory account={profile?.id} name={profile?.username} muted={muted} onFight={setTeamFight} exit={()=>setStory(false)}/>;
+ if(story)return <TeamStory key={profile?.id||"guest"} account={profile?.id} name={profile?.username} muted={muted} onFight={setTeamFight} exit={()=>setStory(false)}/>;
  if(team&&(entered||profile))return <Team onFight={setTeamFight} key={joined?.code} initial={joined} popup={teamPopup} friends={social?.friends??[]} fighter={selected} name={profile?.username||''} muted={muted} exit={()=>{history.replaceState(null,'','/');setTeam(false);setJoined(null);if(profile)void progressApi<{progress:CampaignProgress}>().then(r=>applyProgress(r.progress)).catch(()=>{});void refreshSocial()}}/>;
  return <main data-ui="mobile-2" className={match?'app in-match':`app tekme-view-${view}`}>
   {!match&&<>
