@@ -39,8 +39,9 @@ export function FighterSelection({inspected,selected,choose,training,online,airp
   <div className="dossier-head"><div><p className="menu-kicker"><i/> CHARAKTERAUSWAHL <b>02 / 02</b></p><h1 ref={heading} tabIndex={-1}>WÄHLE DEINEN <em>FIGHTER.</em></h1></div><p>Tippe auf einen Fighter, um sein Profil und alle drei Specials zu sehen.</p></div>
   <section className="dossier-roster" aria-label="Charakterauswahl">
    {FIGHTERS.map(c=><button key={c.id} onClick={()=>choose(c.id)} className={c.id===inspected?'is-inspected':''} aria-label={`${c.name} auswählen`} aria-pressed={c.id===inspected} aria-current={c.id===selected?'true':undefined} style={{'--fighter-accent':c.color} as CSSProperties}><small>{String(c.id+1).padStart(2,'0')}</small><Portrait id={c.id}/><strong>{c.name}</strong>{c.id===selected&&<Check className="dossier-check" weight="bold"/>}</button>)}
+   {!f&&<div className="dossier-empty"><GameController weight="duotone"/><div><strong>Schau dir deine Crew an.</strong><p>Wähle einen Charakter, um sein Profil zu öffnen.</p></div></div>}
   </section>
-  {f?<article className="dossier-sheet" data-fighter-theme={f.id===7?'optic':f.id===8?'mila':undefined} style={{'--fighter-accent':f.color} as CSSProperties} ref={detail} aria-labelledby="dossier-name" key={f.id}>
+  {f&&<article className="dossier-sheet" data-fighter-theme={f.id===7?'optic':f.id===8?'mila':undefined} style={{'--fighter-accent':f.color} as CSSProperties} ref={detail} aria-labelledby="dossier-name" key={f.id}>
    <div className="dossier-portrait"><span className="dossier-index" aria-hidden="true">{String(f.id+1).padStart(2,'0')}</span><Portrait id={f.id} large equipped={airpodsFighters.includes(f.id)}/><div className="dossier-name"><p>{f.style}</p><h2 id="dossier-name">{f.name}</h2><span>{f.title}</span></div></div>
    <div className="dossier-description">
     <h3>FÄHIGKEITEN <span>03 SPECIALS</span></h3>
@@ -58,6 +59,6 @@ export function FighterSelection({inspected,selected,choose,training,online,airp
     {gearMessage&&<p className="fighter-gear-message" role="status">{gearMessage}</p>}
     <div className="dossier-actions"><button className="dossier-fight" onClick={training}>Mit {f.name} trainieren <ArrowRight/></button><button className="dossier-duel" onClick={online}>Mit Freund spielen <Users/></button></div>
    </div>
-  </article>:<div className="dossier-empty"><GameController weight="duotone"/><div><strong>Schau dir deine Crew an.</strong><p>Wähle oben einen Charakter, um sein Profil zu öffnen.</p></div></div>}
+  </article>}
  </div>;
 }

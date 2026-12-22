@@ -379,3 +379,17 @@
  .app .topbar.arena-nav>nav{display:grid;grid-template-columns:repeat(3,1fr);gap:0 6px;height:44px}
  .app .topbar.arena-nav>nav>button:nth-child(n){height:22px;min-height:0;padding:0;justify-content:center}
 }
+
+/* Use the free cells alongside the final fighter for the profile hint. */
+.dossier-view .dossier-roster{grid-template-columns:repeat(6,minmax(0,1fr))}
+.dossier-roster .dossier-empty{grid-column:2 / -1;margin:0;padding:2px 8px;font-size:clamp(10px,2.5dvh,16px)}
+.dossier-roster .dossier-empty p{font-size:clamp(9px,2dvh,12px)}
+.dossier-view .dossier-roster button{height:min(12dvh,calc((100dvh - 255px)/6));min-height:40px}
+@media (orientation:landscape) and (max-height:650px){
+ .dossier-view .dossier-roster button{height:min(12dvh,calc((100dvh - 88px)/6));min-height:32px}
+}
+@media (orientation:portrait) and (max-width:720px){
+ .dossier-view .dossier-roster{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+ .dossier-view .dossier-roster button{height:calc((100dvh - 320px)/7);padding:2px}
+ .dossier-view .dossier-roster button>strong{font-size:2.1vw}
+}
