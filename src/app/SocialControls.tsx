@@ -2,6 +2,7 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {ArrowRight,Check,Copy,Lightning,SignIn,UserPlus,Users,X} from '@phosphor-icons/react';
 import type {Buddy,DuelInvite,SocialSnapshot} from '@/lib/social-types';
+import {FriendPresence} from './FriendPresence';
 import './social.css';
 
 export function useSocial(userId:string|undefined){
@@ -77,11 +78,11 @@ export function SocialPanel({snapshot,refresh,issue,invite,inviting,drawer}:Pane
  return <section className="social-panel" aria-label="Deine Freunde">
   {!snapshot&&!issue&&<p className="social-empty" role="status">Freundesliste wird geladen …</p>}
   {issue&&<div className="social-share"><p className="social-feedback" role="status">{issue}</p><button type="button" className="secondary" onClick={()=>void refresh()}>Neu laden</button></div>}
-  {drawer&&snapshot&&<div className="crew-list-title"><span>Freundesliste</span><strong>{snapshot.friends.filter(friend=>friend.accepted).length}</strong></div>}
+  {drawer&&snapshot&&<div className="crew-list-title"><span>Freundesliste</span><strong>{snapshot.friends.filter(f=>f.accepted&&f.online).length} / {snapshot.friends.filter(f=>f.accepted).length} online</strong></div>}
   {!drawer&&addForm}
   {snapshot?.friends.length===0&&<p className="social-empty">Noch keine Freunde. Füge jemanden hinzu, um Duelle zu starten.</p>}
   {!!snapshot?.friends.length&&<ul className="social-friends">{snapshot.friends.map(friend=><li key={friend.id}>
-   <span><strong>{friend.username}</strong><small>{friend.accepted?'Freund':friend.outgoing?'Anfrage gesendet':'Möchte dich hinzufügen'}</small></span>
+   <span><strong>{friend.username}</strong>{friend.accepted?<FriendPresence friend={friend}/>:<small>{friend.outgoing?'Anfrage gesendet':'Möchte dich hinzufügen'}</small>}</span>
    {friend.accepted?invite&&<button type="button" className="secondary" disabled={inviting} onClick={()=>invite(friend)}><Lightning weight="fill"/> Einladen</button>:
     !friend.outgoing&&<div className="social-small-actions"><button type="button" className="secondary" aria-label={`Freundesanfrage von ${friend.username} annehmen`} disabled={working} onClick={()=>act({action:'friend-accept',id:friend.id})}><Check/></button><button type="button" className="secondary" aria-label={`Freundesanfrage von ${friend.username} ablehnen`} disabled={working} onClick={()=>act({action:'friend-decline',id:friend.id})}><X/></button></div>}
   </li>)}</ul>}

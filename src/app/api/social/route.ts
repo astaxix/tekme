@@ -11,11 +11,16 @@ export async function GET(){
   const user=await currentUser();
   if(!user)return json({error:'Bitte anmelden.'},401);
   const db=sql();
-  const [friends,duels,sent,teams]=await db.transaction([
-   db`SELECT u.id,u.username,f.accepted,(f.requested_by = ${user.id}) outgoing FROM tekme_friendships f
+  const [,friends,duels,sent,teams]=await db.transaction([
+   db`UPDATE tekme_users SET last_seen_at=now() WHERE id=${user.id}
+       AND (last_seen_at IS NULL OR last_seen_at<now()-interval '10 seconds')`,
+   db`SELECT u.id,u.username,f.accepted,
+       CASE WHEN f.accepted THEN u.last_seen_at END AS "lastSeen",
+       (f.accepted AND COALESCE(u.last_seen_at>now()-interval '25 seconds',false)) AS online,
+       (f.requested_by = ${user.id}) outgoing FROM tekme_friendships f
        JOIN tekme_users u ON u.id=CASE WHEN f.user_a=${user.id} THEN f.user_b ELSE f.user_a END
        WHERE f.user_a=${user.id} OR f.user_b=${user.id}
-       ORDER BY f.accepted DESC,u.username LIMIT 100`,
+       ORDER BY f.accepted DESC,online DESC,u.username LIMIT 100`,
    db`SELECT i.id,u.username,i.expires_at AS "expiresAt" FROM tekme_duel_invites i
        JOIN tekme_users u ON u.id=i.sender_id JOIN tekme_rooms r ON i.room_code=r.code
        WHERE i.recipient_id=${user.id} AND i.status='pending' AND i.expires_at>now() AND r.status='lobby'

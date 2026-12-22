@@ -17,6 +17,7 @@ export async function initDB(){
    db`CREATE TABLE IF NOT EXISTS tekme_limits (id text PRIMARY KEY, attempts integer NOT NULL DEFAULT 1, expires_at timestamptz NOT NULL)`,
    db`CREATE TABLE IF NOT EXISTS tekme_rooms (code text PRIMARY KEY, host_hash text NOT NULL, guest_hash text, host_socket text, guest_socket text, players jsonb NOT NULL DEFAULT '[null,null]', world jsonb, status text NOT NULL DEFAULT 'lobby', expires_at timestamptz NOT NULL DEFAULT now()+interval '1 hour')`,
    db`ALTER TABLE tekme_rooms ADD COLUMN IF NOT EXISTS watch_hash text`,
+   db`ALTER TABLE tekme_users ADD COLUMN IF NOT EXISTS last_seen_at timestamptz`,
    db`ALTER TABLE tekme_users ADD COLUMN IF NOT EXISTS xp integer NOT NULL DEFAULT 0`,
    db`ALTER TABLE tekme_users ADD COLUMN IF NOT EXISTS coins integer NOT NULL DEFAULT 0`,
    db`ALTER TABLE tekme_rooms ADD COLUMN IF NOT EXISTS host_user_id text REFERENCES tekme_users(id) ON DELETE SET NULL`,

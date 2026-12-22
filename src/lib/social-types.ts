@@ -1,4 +1,4 @@
-export type Buddy={id:string;username:string;accepted:boolean;outgoing:boolean};
+export type Buddy={online?:boolean;lastSeen?:string|null;id:string;username:string;accepted:boolean;outgoing:boolean};
 export type DuelInvite={id:string;username:string;expiresAt:string};
 export type SentDuelInvite={roomCode:string;username:string;status:'pending'|'accepted'|'declined'|'expired'};
 export type SocialSnapshot={teams?:{code:string;username:string}[];friendCode:string;friends:Buddy[];duels:DuelInvite[];sent:SentDuelInvite[]};

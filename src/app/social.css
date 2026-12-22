@@ -70,3 +70,8 @@
 .crew-add>summary::after{content:"+";font-size:20px;margin-left:auto}
 .crew-add[open]>summary::after{content:"−"}
 .crew-add>div{display:grid;gap:9px;padding-top:5px}
+
+.social-friends .friend-presence,.team-friends .friend-presence{display:block;color:#cebfcb;font:500 12px/1.35 sans-serif;letter-spacing:0;text-transform:none;margin-top:3px;white-space:normal}
+.friend-presence::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 6px 1px 0;background:#928b99}
+.social-friends .friend-presence[data-online=true],.team-friends .friend-presence[data-online=true]{color:#79f1ba}
+.friend-presence[data-online=true]::before{background:#52e9ac;box-shadow:0 0 7px #52e9ac80}

@@ -33,9 +33,11 @@ try{
  await social(alice,{action:'friend-request',lookup:bob.username});
  assert.equal((await get(bob)).friends.length,1);
  assert.equal((await get(bob)).friends[0].accepted,false);
+ assert.equal((await get(bob)).friends[0].lastSeen,null);
+ assert.equal((await get(bob)).friends[0].online,false);
  await social(outsider,{action:'friend-accept',id:alice.id},409);
  await social(bob,{action:'friend-accept',id:alice.id});
- assert.ok((await get(alice)).friends.some(f=>f.id===bob.id&&f.accepted));
+ assert.ok((await get(alice)).friends.some(f=>f.id===bob.id&&f.accepted&&f.online&&f.lastSeen));
  await social(bob,{action:'friend-request',lookup:outsider.username.toUpperCase()});
  await social(outsider,{action:'friend-decline',id:bob.id});
  assert.equal((await get(outsider)).friends.length,0);

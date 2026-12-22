@@ -12,6 +12,7 @@ import GameCanvas from './GameCanvas';
 import BattleHUD from './BattleHUD';
 import BattleControls from './BattleControls';
 
+import {FriendPresence} from './FriendPresence';
 import type {Buddy} from '@/lib/social-types';
 import './team.css';
 import Teamgame from './Teamgame';
@@ -153,7 +154,7 @@ export default function Team({fighter,name,exit,muted,initial,popup,friends,onFi
  {error&&<p role="alert">{error}</p>}
  <div className="team-friends">{available.length?available.map(f=>{
  const checked=chosen.includes(f.id);
- return <button key={f.id} aria-pressed={checked} disabled={!checked&&chosen.length>=free} onClick={()=>pick(checked?chosen.filter(id=>id!==f.id):[...chosen,f.id])}>{f.username} {pending.includes(f.id)?'· Eingeladen':''} {checked?'✓':'+'}</button>
+ return <button key={f.id} aria-pressed={checked} disabled={!checked&&chosen.length>=free} onClick={()=>pick(checked?chosen.filter(id=>id!==f.id):[...chosen,f.id])}>{f.username} {pending.includes(f.id)?'· Eingeladen':''} {checked?'✓':'+'}<FriendPresence friend={f}/></button>
  }):<p>Keine weiteren Freunde verfügbar. Du kannst im Hauptmenü Freunde hinzufügen.</p>}</div>
  <button className="go" disabled={!chosen.length&&!pending.length} onClick={()=>send({op:'invite',ids:chosen})}>{pending.length?'Auswahl speichern':chosen.length===1?'1 Freund einladen':chosen.length+' Freunde einladen'}</button>
  </div></div>}
