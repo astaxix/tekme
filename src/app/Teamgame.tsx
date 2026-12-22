@@ -1,4 +1,5 @@
 'use client';
+import {PowerBar} from "./PowerBar";
 import {useEffect,useRef,useState} from 'react';
 import {teamWorld,blankInput,step,type World,type Input} from '@/lib/engine';
 import {BattleRenderer} from '@/lib/battle-renderer';
@@ -7,7 +8,7 @@ import {ArenaNetwork} from '@/lib/network';
 import type {Session} from '@/lib/team';
 import BattleControls from './BattleControls';
 
-const keys:Record<string,keyof Input>={a:'left',d:'right',w:'up',s:'down',j:'punch',k:'kick',l:'block',i:'special',o:'special2',p:'special3'};
+const keys:Record<string,keyof Input>={arrowleft:'left',arrowright:'right',arrowup:'up',arrowdown:'down',a:'left',d:'right',w:'up',s:'down',j:'punch',k:'kick',l:'block',i:'special',o:'special2',p:'special3'};
 type Props={s:Session;token:string;muted:boolean;send:(cmd:{op:string;[k:string]:unknown})=>Promise<void>};
 export default function Teamgame({s,token,muted,send}:Props){
  const canvas=useRef<HTMLCanvasElement>(null),input=useRef(blankInput());
@@ -83,7 +84,7 @@ export default function Teamgame({s,token,muted,send}:Props){
   <canvas ref={canvas} className="game-canvas" aria-label="Teamgame Arena"/>
   <div className="quad-hud">{bars.map(({hp,energy},i)=><div key={i}>
     <b>{'ABCD'[i]} · {i===s.slot?'DU':s.players[i]!.name}</b><strong>{hp>0?hp:'K.O.'}</strong>
-    <i style={{width:Math.max(0,Math.min(hp,100))+'%'}}/><i style={{width:energy+'%'}}/>
+    <i style={{width:Math.max(0,Math.min(hp,100))+'%'}}/><PowerBar energy={energy}/>
   </div>)}</div>
   {local.hp>0?<BattleControls input={input} character={ids[s.slot]} energy={local.energy} scale={1} opacity={.75} disabled={!!status}/>:!status&&<div className="quad-out">K.O. · Du schaust zu</div>}
   {status&&<div className="round-call"><small>TEAMGAME · 2 VS 2</small><strong>{status}</strong></div>}

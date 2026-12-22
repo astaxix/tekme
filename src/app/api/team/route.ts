@@ -28,7 +28,7 @@ export async function POST(req:Request){
  if(limit.attempts>32)return fail('Bitte kurz warten',429);
  }
  for(let retry=0;retry<6;retry++){
- const s:Private=creating?{simultaneous:b.simultaneous===true,accounts:[null,null,null,null],invites:{},players:[null,null,null,null],keys:['','','',''],rooms:[],tickets:[],version:0,round:0,rounds:[10,20,30].includes(b.rounds)?b.rounds:TEAM_GOAL,power:0,interval:b.interval===10?10:5,score:[0,0],phase:'lobby'}:(await db`SELECT data FROM tekme_teams WHERE code=${id} AND expires>now()`)[0]?.data;
+ const s:Private=creating?{simultaneous:b.simultaneous===true,accounts:[null,null,null,null],invites:{},players:[null,null,null,null],keys:['','','',''],rooms:[],tickets:[],version:0,round:0,rounds:[10,20,30].includes(b.rounds)?b.rounds:TEAM_GOAL,power:0,interval:b.interval===1?1:b.interval===10?10:5,score:[0,0],phase:'lobby'}:(await db`SELECT data FROM tekme_teams WHERE code=${id} AND expires>now()`)[0]?.data;
  if(!s)return fail('Teamraum geschlossen oder Code falsch',404);
  s.accounts??=[null,null,null,null];
  s.invites??={};
@@ -92,7 +92,7 @@ export async function POST(req:Request){
  else if(op==='pick'&&valid(b.fighter)){s.players[slot]!.fighter=b.fighter;s.players[slot]!.ready=false;}
  else if(!slot&&op==='settings'&&[0,50,100].includes(b.power)){
  if([10,20,30].includes(b.rounds))s.rounds=b.rounds;
- if(b.interval===5||b.interval===10)s.interval=b.interval; s.power=b.power;s.players.forEach(p=>{if(p)p.ready=false;});
+ if(b.interval===1||b.interval===5||b.interval===10)s.interval=b.interval; s.power=b.power;s.players.forEach(p=>{if(p)p.ready=false;});
  }else if(!slot&&op==='swap'&&[2,3].includes(b.other)){
  for(const list of [s.keys,s.players,s.accounts]) [list[1],list[b.other]]=[list[b.other],list[1]];
  s.players.forEach(p=>{if(p)p.ready=false;});

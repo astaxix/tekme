@@ -63,3 +63,30 @@
 .vote-options button{font-size:clamp(11px,1.65vw,18px)}
 .vote-options span{padding:1dvh 2px;overflow-wrap:anywhere}
 @container(max-width:355px){.arena-picker .arena-options{grid-template-columns:repeat(8,minmax(72px,1fr));overflow-x:auto;padding:2px}}
+.map-vote .switch-card{width:min(88vw,560px);border:1px solid #ffc29755;border-radius:16px;background:linear-gradient(125deg,#38232e,#1b1524);padding:clamp(14px,4dvh,28px)}
+.switch-card header span{letter-spacing:.1em;color:#ffbd93;font-size:12px;font-weight:800}
+.switch-card h2{line-height:1.04;margin:2dvh 0 4dvh}
+.switch-actions{display:flex;gap:10px;margin-bottom:2dvh}
+.switch-actions button,.switch-roster header button{border:1px solid #ffca9f66;color:#fff4ea;background:#ffffff0d;font-weight:800;border-radius:8px;min-height:40px;padding:7px 12px}
+.switch-actions button{flex:1}
+.switch-actions button:first-child{background:#ffbf91;color:#221724}
+.map-vote .switch-roster{width:min(92vw,960px)}
+.switch-roster .draft-seats{display:none}
+.switch-roster .draft .draft-grid{grid-template-columns:repeat(8,minmax(0,1fr))}
+.switch-roster .draft .draft-grid button{height:min(17dvh,115px)}
+.switch-roster .draft-grid strong{font:italic 800 clamp(8px,1.22vw,13px)/1.05 sans-serif;color:white;overflow-wrap:anywhere;white-space:normal}
+.map-vote .vote-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:1.5dvh 0}
+.map-vote .vote-options img{max-height:19dvh}
+.map-vote .vote-options span{padding:.6dvh 2px;line-height:1.05}
+@media(orientation:portrait){
+ .switch-roster .draft .draft-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .switch-roster .draft .draft-grid button{height:9dvh}
+ .map-vote .vote-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .map-vote .vote-options img{max-height:12dvh}
+}
+@media(orientation:landscape){
+ .map-vote>div:has(.vote-options){width:min(90vw,186dvh,960px)}
+ .map-vote .vote-options button{display:flex;flex-direction:column;justify-content:flex-start}
+ .map-vote .vote-options img{width:100%;height:18dvh}
+ .map-vote .vote-options span{width:100%;margin:auto}
+}

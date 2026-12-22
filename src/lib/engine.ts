@@ -3,8 +3,8 @@ import {THIRD} from './special-three';
 export type Input={heal?:boolean;power?:boolean;ammo?:boolean;sword?:boolean;halo?:boolean;left:boolean;right:boolean;up:boolean;down:boolean;punch:boolean;kick:boolean;block:boolean;special:boolean;special2:boolean;special3:boolean};
 export const blankInput=():Input=>({left:false,right:false,up:false,down:false,punch:false,kick:false,block:false,special:false,special2:false,special3:false,heal:false,power:false,ammo:false,sword:false,halo:false});
 export type Action='idle'|'walk'|'jump'|'crouch'|'punch'|'kick'|'airKick'|'spinKick'|'special'|'special2'|'special3'|'kneel'|'knockdown'|'block'|'hit'|'frozen'|'ko';
-export type Technique='backfist'|'roundhouse'|'uppercut'|'sky'|'sweep';
-export type Player={glassX?:number;slowUntil?:number;hasteUntil?:number;diagonal?:number;tap?:number;tapAt?:number;queuedDodge?:number;dodge?:{flip:boolean;dir:number;start:number;distance:number;duration:number};base?:number;jumpHeld?:boolean;tech?:Technique;secondPass?:boolean;kickWasHeld?:boolean;kickUntil?:number;queuedAir?:boolean;queuedDir?:number;queuedVertical?:number;spinAt?:number;launch?:number;itemHeld?:boolean;rocketUsed?:boolean;rocketAt?:number;danceUntil?:number;helperUntil?:number;nextStrike?:number;turnedUntil?:number;rising?:boolean;character:number;x:number;y:number;vx:number;vy:number;hp:number;energy:number;wins:number;action:Action;actionTime:number;cooldown:number;facing:number;hit:boolean;combo:number;lastHit:number;input:Input;poison:number;hacked:number;stun:number;holdUntil:number;punchWasHeld:boolean;punchBufferedUntil:number;haze:number;buff:number;tempHp:number;lookBuff?:'sigma'|'coffee'|'fiveMinutes';frozenUntil?:number};
+export type Technique='backfist'|'roundhouse'|'uppercut'|'sky'|'sweep'|'slide'|'leap';
+export type Player={glassX?:number;slowUntil?:number;hasteUntil?:number;diagonal?:number;tap?:number;tapAt?:number;queuedDodge?:number;comboDir?:number;laura?:{x:number;y:number;dir:number;stride:number;running:boolean;strike?:number};dodge?:{flip:boolean;dir:number;start:number;distance:number;duration:number};base?:number;jumpHeld?:boolean;tech?:Technique;secondPass?:boolean;kickWasHeld?:boolean;kickUntil?:number;queuedAir?:boolean;queuedDir?:number;queuedVertical?:number;spinAt?:number;launch?:number;itemHeld?:boolean;rocketUsed?:boolean;rocketAt?:number;danceUntil?:number;helperUntil?:number;nextStrike?:number;turnedUntil?:number;rising?:boolean;character:number;x:number;y:number;vx:number;vy:number;hp:number;energy:number;wins:number;action:Action;actionTime:number;cooldown:number;facing:number;hit:boolean;combo:number;lastHit:number;input:Input;poison:number;hacked:number;stun:number;holdUntil:number;punchWasHeld:boolean;punchBufferedUntil:number;haze:number;buff:number;tempHp:number;lookBuff?:'sigma'|'coffee'|'fiveMinutes';frozenUntil?:number};
 export type SkillEffect={kind:string;owner:number;target:number;sourceX:number;targetX:number;t:number;duration:number;locked?:boolean;cue?:number;hit?:boolean};
 export type World={arena?:ArenaId;players:[Player,Player,...Player[]];time:number;round:number;phase:'intro'|'fight'|'roundover'|'over';phaseTime:number;winner:number;tick:number;effects:{id:number;kind:string;x:number;y:number;t:number;block:boolean;damage?:number}[];skills:SkillEffect[]};
 export const WIDTH=1280,HEIGHT=720,FLOOR=588;
@@ -22,6 +22,8 @@ const attacks={...STRIKE_TIMING,special:{duration:1.05,active:.3,cooldown:1.2},s
 type Attack=keyof typeof attacks|'special3';
 export const MAUSIG={takeoff:.12,land:.61,revert:.77,duration:1.03,distance:370,height:169} as const;
 export const techniques={
+ slide:{duration:.54,active:.11,activeEnd:.39,damage:14,cooldown:.68},
+ leap:{duration:.56,active:.13,activeEnd:.39,damage:15,cooldown:.7},
  backfist:{duration:.42,active:.19,activeEnd:.26,damage:10,cooldown:.49},
  roundhouse:{duration:.58,active:.26,activeEnd:.35,damage:15,cooldown:.68},
  uppercut:{duration:.42,active:.12,activeEnd:.21,damage:10,cooldown:.52},
@@ -30,7 +32,7 @@ export const techniques={
 } as const;
 export function currentTechnique(p:Player){
  const t=p.tech;
- return t&&p.action===(t==='backfist'||t==='uppercut'?'punch':t==='roundhouse'?'kick':t==='sky'?'airKick':'spinKick')?t:undefined;
+ return t&&p.action===(t==='backfist'||t==='uppercut'?'punch':t==='roundhouse'?'kick':(t==='sky'||t==='leap')?'airKick':'spinKick')?t:undefined;
 }
 export function attackFor(p:Player,action=p.action){
  const tech=currentTechnique(p);
@@ -116,7 +118,10 @@ function newSkill(w:World,slot:number,kind:string){
   const hit=rain?Math.abs(q.x-x)<=130:dx>=0&&dx<=850&&Math.abs(q.y-p.y)<175;
   const block=q.action==='block';
   w.skills.push({kind,owner:slot,target:enemy(w,slot),sourceX:p.x,targetX:x,cue,duration,t:duration,hit,locked:hit&&!block});
-  if(summon){p.helperUntil=w.time+4;p.nextStrike=w.time+.65;return;}
+  if(summon){
+   const dir=q.x>=p.x?1:-1;
+   p.laura={x:p.x,y:floorAt(p),dir,stride:0,running:true};
+   p.helperUntil=w.time+4;p.nextStrike=w.time+.65;return;}
   if(diary){p.hp=Math.min(100,p.hp+10*(p.actionTime-attackFor(p).active));return;}
   if(!hit)return;
   const damage=block?3:rain?27:kind==='starThrow'?22:kind==='digga'?4:20;
@@ -469,13 +474,21 @@ function thirdSkill(w:World,slot:number){
 function readDiagonal(p:Player,now:number){
  const i=p.input,h=+i.right-+i.left,v=+i.up-+i.down;
  const next=h*(v===1?1:v===-1?2:0);
- if(i.block||i.kick||i.punch||i.special||i.special2||i.special3){
+ if(i.block||i.punch||i.special||i.special2||i.special3){
   p.tap=p.queuedDodge=0;
  }else if(next&&next!==p.diagonal){
   if(next===p.tap&&now-(p.tapAt??0)<=.52){
    p.queuedDodge=next;p.tap=0;
   }else p.tap=next;
   p.tapAt=now;
+ }
+ if(i.kick){
+  if(!p.kickWasHeld){
+   const d=p.dodge;
+   p.comboDir=d&&now-d.start<.36?d.dir*(d.flip?1:2):
+    now-(p.tapAt??0)<.24?p.queuedDodge:0;
+  }
+  p.tap=p.queuedDodge=0;
  }
  p.diagonal=next;
 }
@@ -552,7 +565,26 @@ export function step(w:World,dt:number){
    }
    if(p.actionTime>.63)delete p.spinAt;else p.spinAt+=.26;
   }
-  if(p.helperUntil&&p.nextStrike&&w.time<=p.helperUntil&&w.time>=p.nextStrike){
+  if(p.laura){
+   const l=p.laura;
+   if(w.time>=(p.helperUntil??0)||p.hp<=0)delete p.laura;
+   else{
+    const dx=q.x-l.x;
+    if(Math.abs(dx)>2)l.dir=Math.sign(dx);
+    const target=Math.max(stageStart(w),Math.min(stageEnd(w),q.x-l.dir*132));
+    const old=l.x;
+    l.x=moveTowards(l.x,target,640*dt);
+    l.y=moveTowards(l.y,floorAt(q),810*dt);
+    l.running=Math.abs(target-l.x)>5;
+    l.stride+=Math.abs(old-l.x);
+    if(w.time>=(p.nextStrike??0)&&Math.abs(q.x-l.x)<=168&&Math.abs(q.y-l.y)<120&&q.hp>0&&!onCall(q)){
+     p.nextStrike=w.time+.87;l.strike=w.time;
+     const block=q.action==='block',damage=block?1:6;
+     hurt(q,damage);
+     w.effects.push({id:w.tick*w.players.length+slot,kind:'punch',x:q.x-l.dir*28,y:FLOOR-q.y-190,t:.2,block,damage});
+    }
+   }
+  }else if(p.character!==30&&p.helperUntil&&p.nextStrike&&w.time<=p.helperUntil&&w.time>=p.nextStrike){
    p.nextStrike+=1;
    if(Math.abs(q.y-p.y)<90&&!onCall(q)){
     const block=q.action==='block';
@@ -644,7 +676,13 @@ export function step(w:World,dt:number){
    if(tornado&&!p.secondPass&&p.actionTime>=.385){
     p.secondPass=true;p.hit=false;
    }
-   if(tech&&tech!=='uppercut'&&!p.rising){
+   if(tech==='slide'||tech==='leap'){
+    const gap=(q.x-p.x)*p.facing;
+    const u=Math.min(1,p.actionTime/.44);
+    const travel=(tech==='slide'?980:815)*(1-u*u)*dt*(p.haze>0?.5:1);
+    const limit=gap>0?Math.max(0,gap-BODY_DISTANCE):Infinity;
+    p.x=Math.max(stageStart(w),Math.min(stageEnd(w),p.x+p.facing*Math.min(limit,travel)));
+   }else if(tech&&tech!=='uppercut'&&!p.rising){
     const gap=(q.x-p.x)*p.facing-BODY_DISTANCE;
     const drive=tornado?95:tech==='roundhouse'?184:138;
     if(gap>0&&p.actionTime<(tornado?.43:attack.active))
@@ -662,7 +700,7 @@ export function step(w:World,dt:number){
     const edge=blockedEdge(q);
     const reach=limb+edge+(air?14:spin?10:0)-(p.rising?12:0);
     const strikeY=tech==='uppercut'?p.y+223+65*Math.min(1,p.actionTime/.21):p.y+(punch?203:air?135:spin?68:171)+(p.rising?38:0);
-    const height=tech==='uppercut'?strikeY>=q.y+56&&p.y+165<=q.y+300:tech==='sky'?(!p.secondPass||!grounded(p))&&strikeY>=q.y+40&&strikeY<=q.y+(q.action==='crouch'?132:315):p.rising?strikeY>=q.y+65&&strikeY<=q.y+(q.action==='crouch'?195:339):air?p.y>18&&p.y-q.y<=146&&q.y-p.y<70:spin?p.y-floorAt(p)<12&&Math.abs(q.y-p.y)<62:Math.abs(p.y-q.y)<(punch?88:109);
+    const height=tech==='leap'?strikeY>=q.y+60&&strikeY<=q.y+(q.action==='crouch'?143:320):tech==='uppercut'?strikeY>=q.y+56&&p.y+165<=q.y+300:tech==='sky'?(!p.secondPass||!grounded(p))&&strikeY>=q.y+40&&strikeY<=q.y+(q.action==='crouch'?132:315):p.rising?strikeY>=q.y+65&&strikeY<=q.y+(q.action==='crouch'?195:339):air?p.y>18&&p.y-q.y<=146&&q.y-p.y<70:spin?p.y-floorAt(p)<12&&Math.abs(q.y-p.y)<62:Math.abs(p.y-q.y)<(punch?88:109);
     const duck=q.action==='crouch'&&punch;
     if(p.actionTime<=(tornado&&p.secondPass?.465:timing.activeEnd)+1e-8&&forward>0&&forward<=reach&&height&&!duck&&q.action!=='ko'&&q.hp>0){
      // Scan the visible contact window. A whiff on the first frame does not
@@ -700,11 +738,21 @@ export function step(w:World,dt:number){
   const vertical=queued?p.queuedVertical:Number(input.up)-Number(input.down);
   if(p.cooldown<=0&&!input.block){let type:Attack|undefined;
    if(input.special3&&p.energy>=SKILL_COST[2])type='special3';else if(input.special2&&p.energy>=SKILL_COST[1])type='special2';else if(input.special&&p.energy>=SKILL_COST[0]&&(p.character!==8||grounded(p)))type='special';else if(input.kick||(p.kickUntil??0)>w.time)type=!grounded(p)||vertical===1||(queued&&p.queuedAir)?'airKick':vertical===-1?'spinKick':'kick';else if(input.punch||p.punchBufferedUntil>w.time)type='punch';
+   const combo=(p.kickUntil??0)>w.time&&(type==='kick'||type==='airKick'||type==='spinKick')?p.comboDir:0;
+   if(combo)type=Math.abs(combo)===1?'airKick':'spinKick';
    if(type){
+    delete p.comboDir;
     delete p.dodge;
     const horizontal=queued?p.queuedDir??0:Number(input.right)-Number(input.left);
     p.rising=(type==='punch'||type==='airKick')&&vertical===1&&horizontal!==0;
-    if(p.rising)p.facing=horizontal;
+    if(combo){
+     p.rising=false;p.facing=Math.sign(combo);
+     p.tech=type==='airKick'?'leap':'slide';
+     if(p.tech==='leap'){
+      const height=p.y-floorAt(p);
+      p.vy=660-height/.42;p.y+=1;p.jumpHeld=true;
+     }
+    }else if(p.rising)p.facing=horizontal;
     else if(type==='airKick')p.tech='sky';
     else if(type==='spinKick')p.tech='sweep';
     else if(type==='punch'&&vertical===1)p.tech='uppercut';
@@ -715,7 +763,7 @@ export function step(w:World,dt:number){
     p.kickUntil=p.punchBufferedUntil=0;
     // A kick tapped just after takeoff should follow the same low arc as up+kick.
     // Leave deliberate high platform jumps intact once above the opponent.
-    if(type==='airKick'&&w.arena&&p.vy>590&&p.y-floorAt(p)<155&&Math.abs(q.y-floorAt(p))<100){
+    if(!combo&&type==='airKick'&&w.arena&&p.vy>590&&p.y-floorAt(p)<155&&Math.abs(q.y-floorAt(p))<100){
      p.vy=Math.sqrt(3000*(162-(p.y-floorAt(p))));
     }
     const landingKick=type==='airKick'&&queued&&p.queuedAir&&vertical!==1;

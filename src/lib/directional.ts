@@ -4,6 +4,16 @@ const ease=(t:number)=>{const a=Math.max(0,Math.min(1,t));return a*a*(3-2*a);};
 const tau=2*Math.PI;
 export function turnPose(c:C,p:Player,id:Technique,reduced:boolean){
  const t=p.actionTime,k=techniques[id],punch=p.action==='punch',low=id==='sweep',double=low||id==='sky';
+ if(id==='slide'||id==='leap'){
+  const push=ease(t/k.active)*(1-ease((t-k.activeEnd)/(k.duration-k.activeEnd)));
+  if(id==='slide'){
+   c.scale(1,1-.42*push);
+   c.translate(0,-95);c.rotate((p.character===30?.69:.36)*push);c.translate(0,95);
+  }else{
+   c.translate(0,-145);c.rotate(.19*push);c.translate(0,145);
+  }
+  return {...p,actionTime:t<k.active?.265*ease(t/k.active):.265+.21*ease((t-k.activeEnd)/.16)};
+ }
  const lift=id==='uppercut',at=double&&t>.305?.385:k.active,end=at===k.active?k.activeEnd:.465;
  const drive=ease((t-at+.082)/.082)*(1-ease((t-end)/.105));
  const phase=ease(t/k.active)+(double?ease((t-k.activeEnd)/(.385-k.activeEnd)):0);
@@ -26,6 +36,17 @@ export function turnPose(c:C,p:Player,id:Technique,reduced:boolean){
 // Separate front and back ribbons keep the fighter visible inside the vortex.
 export function wind(c:C,p:Player,id:Technique,color:string,front:boolean){
  const t=p.actionTime,k=techniques[id],low=id==='sweep',air=id==='sky',lift=id==='uppercut';
+ if(id==='slide'||id==='leap'){
+  if(front)return;
+  const low=id==='slide',u=t/k.duration;
+  c.save();c.globalAlpha=.76*Math.sin(Math.PI*u);
+  for(let i=0;i<6;i++){
+   const x=95-((u*380+i*37)%175),y=low?-8-i*6:-80-i*19;
+   c.fillStyle=i%2?color:'#fff0cd';c.beginPath();c.moveTo(x,y);
+   c.lineTo(x-72-i*7,y+(low?4:24));c.lineTo(x-12,y+4);c.fill();
+  }
+  c.restore();return;
+ }
  const strength=ease(t/.095)*ease((k.duration-t)/.125);
  const reach=CONTACT_REACH[p.action==='punch'?'punch':'kick'][p.character]+8;
  const layers=air||low?6:3;

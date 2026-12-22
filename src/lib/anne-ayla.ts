@@ -19,7 +19,7 @@ export function characterPose(p:Player,base:number){
   case 'special':return p.actionTime<.14?0:4;
   case 'special2':return 5;
   case 'special3':return 6;
-  case 'walk':return Math.floor(p.actionTime*9)%2?7:0;
+
   case 'jump':return 8;
   default:return base;
  }
@@ -82,14 +82,15 @@ export function characterArt(c:Context,p:Player,q:Player,time:number,laura:(inde
   }
  }
  c.restore();
- if(!anne&&p.helperUntil&&p.helperUntil>time&&p.hp>0){
-  const left=p.helperUntil-time,age=4-left,side=q.x>=p.x?1:-1;
-  const u=Math.min(1,age/.52);
-  const phase=age%1;
+ if(!anne&&p.laura&&p.helperUntil&&p.helperUntil>time&&p.hp>0){
+  const l=p.laura,left=p.helperUntil-time,age=4-left;
+  const hit=time-(l.strike??-1),step=l.stride/23;
   c.save();
-  c.translate(p.x+(q.x-side*145-p.x)*u,FLOOR-p.y);
-  c.scale(side,1);c.globalAlpha=Math.min(1,left*4,age*6);
-  laura(u<1?6+Math.floor(age*12)%6:phase<.49?0:phase<.62?14:phase<.78?15:16);
+  c.translate(l.x,FLOOR-l.y-(l.running?5*Math.sin(step*Math.PI/3)**2:0));
+  c.scale(l.dir,1);c.globalAlpha=Math.min(1,left*4,age*8);
+  c.rotate(l.running?.06:.025*Math.sin(age*9));
+  laura(hit<.27?Math.min(17,15+Math.floor(hit*12)):l.running?6+Math.floor(step)%6:
+    (p.nextStrike??0)-time<.13?14:Math.floor(age*7)%6);
   c.restore();
  }
 }

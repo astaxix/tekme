@@ -17,7 +17,7 @@ await page.getByRole('button',{name:'Kampfmenü',exact:true}).click();await expe
 // Mock only transport to isolate mobile lobby layout; real networking is tested separately on Vercel.
 await page.route('**/api/rooms',r=>r.fulfill({json:{code:'ABCDEFGH',token:'a'.repeat(64),host:true}}));
 await page.routeWebSocket('**/api/live?room=*',ws=>{ws.send(JSON.stringify({type:'welcome',peerConnected:true}));setTimeout(()=>ws.send(JSON.stringify({type:'hello',player:{name:'FREUND',character:0,ready:true}})),100);});
-await page.getByRole('button',{name:'Mit Freund spielen',exact:false}).click();await page.getByRole('button',{name:'RAUM ERSTELLEN',exact:true}).click();await expect(page.getByRole('button',{name:'ICH BIN BEREIT',exact:true})).toBeVisible();
+await page.getByRole('button',{name:'1 gegen 1',exact:false}).click();await page.getByRole('button',{name:'RAUM ERSTELLEN',exact:true}).click();await expect(page.getByRole('button',{name:'ICH BIN BEREIT',exact:true})).toBeVisible();
 for(const size of [{width:844,height:390},{width:667,height:375},{width:640,height:320},{width:390,height:844}]){
  await page.setViewportSize(size);await page.waitForTimeout(150);const ready=await page.getByRole('button',{name:'ICH BIN BEREIT',exact:true}).boundingBox(),start=await page.getByRole('button',{name:'KAMPF STARTEN',exact:true}).boundingBox();
  if(!ready||!start||ready.y+ready.height>size.height-15||start.y+start.height>size.height-15)throw Error('Lobby actions clipped at '+JSON.stringify(size));

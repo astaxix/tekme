@@ -24,7 +24,7 @@ try {
  }
  await guest.click();
  await page.screenshot({path:'test-results/mobile-home.png'});
- await page.getByText('Erst mal trainieren').tap();
+ await page.getByText('Trainieren').tap();
  await page.locator('.training-start').tap();
  await expect(page.getByText('Fighter und Animationen werden geladen …')).toBeHidden({timeout:30000});
  const pad=page.getByRole('group',{name:'Joystick für Bewegung'});

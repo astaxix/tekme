@@ -90,7 +90,7 @@ export default function GameCanvas(props:Props){
     hudClock+=dt;
     if(hudClock>=HUD_STEP){
      hudClock%=HUD_STEP;
-     if(process.env.NODE_ENV==='development'&&canvas.current){const fighter=w.players[v.mode==='online'&&!v.host?1:0];canvas.current.dataset.dodge=fighter.dodge?(fighter.dodge.flip?'flip':'slide')+fighter.dodge.dir:'';canvas.current.dataset.fighterX=fighter.x.toFixed(2);canvas.current.dataset.fightPhase=w.phase;if(rival){canvas.current.dataset.rivalX=w.players[1].x.toFixed(2);canvas.current.dataset.rivalAction=w.players[1].action;}}
+     if(process.env.NODE_ENV==='development'&&canvas.current){const fighter=w.players[v.mode==='online'&&!v.host?1:0];canvas.current.dataset.tech=fighter.tech??fighter.action;canvas.current.dataset.dodge=fighter.dodge?(fighter.dodge.flip?'flip':'slide')+fighter.dodge.dir:'';canvas.current.dataset.fighterX=fighter.x.toFixed(2);canvas.current.dataset.fightPhase=w.phase;if(rival){canvas.current.dataset.rivalX=w.players[1].x.toFixed(2);canvas.current.dataset.rivalAction=w.players[1].action;}}
      const nextHUD=hudSignature(w);
      if(lastHUD!==nextHUD){lastHUD=nextHUD;v.onHUD({...w,players:[{...w.players[0]},{...w.players[1]}]});}
     }

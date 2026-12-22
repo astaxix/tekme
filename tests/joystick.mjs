@@ -5,7 +5,7 @@ try {
   const page=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true});
   await page.goto(process.env.TEST_URL||'http://127.0.0.1:3000');
   await page.getByText('Als Gast spielen').click();
-  await page.getByText('Erst mal trainieren').tap();
+  await page.getByText('Trainieren').tap();
   await page.locator('.training-start').tap();
   const canvas=page.locator('.game-canvas');
   await expect(canvas).toHaveAttribute('data-fight-phase','fight',{timeout:20000});
