@@ -97,3 +97,5 @@
 .map-vote .vote-options img{height:100%;max-height:none;position:absolute;inset:0}
 .map-vote .vote-options span{position:relative;align-self:end;margin:0;font-size:clamp(10px,2.4dvh,15px);background:linear-gradient(transparent,#100b15ec 24%);padding:1.55dvh 1px .7dvh;width:100%}
 @media(orientation:portrait){.map-vote .vote-options button{height:9dvh}}
+@media(orientation:landscape){.map-vote .vote-options{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(orientation:portrait){.map-vote .vote-options{grid-template-columns:repeat(3,minmax(0,1fr))}}

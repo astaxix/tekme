@@ -1,10 +1,11 @@
+import type {Build} from './world-build';
 import {FIGHTERS} from './fighters';
 import {THIRD} from './special-three';
 export type Input={heal?:boolean;power?:boolean;ammo?:boolean;sword?:boolean;halo?:boolean;left:boolean;right:boolean;up:boolean;down:boolean;punch:boolean;kick:boolean;block:boolean;special:boolean;special2:boolean;special3:boolean};
 export const blankInput=():Input=>({left:false,right:false,up:false,down:false,punch:false,kick:false,block:false,special:false,special2:false,special3:false,heal:false,power:false,ammo:false,sword:false,halo:false});
 export type Action='idle'|'walk'|'jump'|'crouch'|'punch'|'kick'|'airKick'|'spinKick'|'special'|'special2'|'special3'|'kneel'|'knockdown'|'block'|'hit'|'frozen'|'ko';
 export type Technique='backfist'|'roundhouse'|'uppercut'|'sky'|'sweep'|'slide'|'leap';
-export type Player={maxHp?:number;downHeld?:boolean;glassX?:number;slowUntil?:number;hasteUntil?:number;diagonal?:number;tap?:number;tapAt?:number;queuedDodge?:number;comboDir?:number;laura?:{x:number;y:number;dir:number;stride:number;running:boolean;strike?:number};dodge?:{flip:boolean;dir:number;start:number;distance:number;duration:number};base?:number;jumpHeld?:boolean;tech?:Technique;secondPass?:boolean;kickWasHeld?:boolean;kickUntil?:number;queuedAir?:boolean;queuedDir?:number;queuedVertical?:number;spinAt?:number;launch?:number;itemHeld?:boolean;rocketUsed?:boolean;rocketAt?:number;danceUntil?:number;helperUntil?:number;nextStrike?:number;turnedUntil?:number;rising?:boolean;character:number;x:number;y:number;vx:number;vy:number;hp:number;energy:number;wins:number;action:Action;actionTime:number;cooldown:number;facing:number;hit:boolean;combo:number;lastHit:number;input:Input;poison:number;hacked:number;stun:number;holdUntil:number;punchWasHeld:boolean;punchBufferedUntil:number;haze:number;buff:number;tempHp:number;lookBuff?:'sigma'|'coffee'|'fiveMinutes';frozenUntil?:number};
+export type Player={build?:Build;saved?:boolean;rescued?:boolean;cast?:{spell:number;until:number;x:number;y:number};maxHp?:number;downHeld?:boolean;glassX?:number;slowUntil?:number;hasteUntil?:number;diagonal?:number;tap?:number;tapAt?:number;queuedDodge?:number;comboDir?:number;laura?:{x:number;y:number;dir:number;stride:number;running:boolean;strike?:number};dodge?:{flip:boolean;dir:number;start:number;distance:number;duration:number};base?:number;jumpHeld?:boolean;tech?:Technique;secondPass?:boolean;kickWasHeld?:boolean;kickUntil?:number;queuedAir?:boolean;queuedDir?:number;queuedVertical?:number;spinAt?:number;launch?:number;itemHeld?:boolean;rocketUsed?:boolean;rocketAt?:number;danceUntil?:number;helperUntil?:number;nextStrike?:number;turnedUntil?:number;rising?:boolean;character:number;x:number;y:number;vx:number;vy:number;hp:number;energy:number;wins:number;action:Action;actionTime:number;cooldown:number;facing:number;hit:boolean;combo:number;lastHit:number;input:Input;poison:number;hacked:number;stun:number;holdUntil:number;punchWasHeld:boolean;punchBufferedUntil:number;haze:number;buff:number;tempHp:number;lookBuff?:'sigma'|'coffee'|'fiveMinutes';frozenUntil?:number};
 export type SkillEffect={kind:string;owner:number;target:number;sourceX:number;targetX:number;t:number;duration:number;locked?:boolean;cue?:number;hit?:boolean};
 export type World={partySize?:number;arena?:ArenaId;players:[Player,Player,...Player[]];time:number;round:number;phase:'intro'|'fight'|'roundover'|'over';phaseTime:number;winner:number;tick:number;effects:{id:number;kind:string;x:number;y:number;t:number;block:boolean;damage?:number}[];skills:SkillEffect[]};
 export const WIDTH=1280,HEIGHT=720,FLOOR=588;
@@ -72,7 +73,32 @@ function moveTowards(current:number,target:number,amount:number){
 }
 
 export const onCall=(p:Player)=>p.character===13&&p.action==='special'&&p.actionTime<2.4;
-export function hurt(p:Player,amount:number){if(onCall(p))return;const absorbed=Math.min(p.tempHp,amount);p.tempHp-=absorbed;p.hp=Math.max(0,p.hp-Math.max(0,amount-absorbed));}
+export function hurt(p:Player,amount:number){
+ if(onCall(p))return;
+ const build=p.build,max=p.maxHp??100;
+ if(build){
+  const {r,gear}=build;
+  amount*=1-.03*r[5]-.05*gear[1]-(p.hp<max*.4?.05*r[8]:0)-(p.input.block?.1*r[6]:0);
+  if(amount>=1)p.energy=Math.min(100,p.energy+r[9]*2);
+ }
+ const absorbed=Math.min(p.tempHp,amount);p.tempHp-=absorbed;
+ p.hp=Math.max(0,p.hp-Math.max(0,amount-absorbed));
+ if(build){
+  if(!p.hp&&!p.saved&&build.r[4]){p.hp=max*.05*build.r[4];p.saved=true}
+  else if(p.hp>0&&p.hp<max*.3&&!p.rescued&&build.r[2]){p.hp+=max*.05*build.r[2];p.rescued=true}
+ }
+}
+function strike(p:Player,q:Player,amount:number,melee=false){
+ if(p.build){
+  const {r,gear}=p.build;
+  if(melee){
+   amount*=1+.05*r[10]+.1*gear[2]+.07*r[p.action==='punch'?11:12]+(p.hp<(p.maxHp??100)*.4?.1*r[13]:0);
+   p.energy=Math.min(100,p.energy+2*r[14]);
+  }else amount*=1+.06*r[20]+.12*gear[4];
+ }
+ hurt(q,amount);
+}
+
 import {decks,TEAM_WIDTH,type Deck} from './decks';
 import type {ArenaId} from './arenas';
 function floorAt(p:Player){return p.base??0}
@@ -138,7 +164,7 @@ function newSkill(w:World,slot:number,kind:string){
   if(diary){p.hp=Math.min(p.maxHp??100,p.hp+10*(p.actionTime-attackFor(p).active));return;}
   if(!hit)return;
   const damage=block?3:rain?27:kind==='starThrow'?22:kind==='digga'?4:20;
-  hurt(q,damage);
+  strike(p,q,damage);
   w.effects.push({id:cue,kind,x:q.x,y:FLOOR-q.y-180,t:.22,block,damage});
   if(block)return;
   if(kind==='digga'){q.poison=Math.max(q.poison,4);q.slowUntil=w.time+4;}
@@ -160,7 +186,7 @@ function newSkill(w:World,slot:number,kind:string){
   const duration=kind==='rap'?1.1:.48,block=q.action==='block';
   w.skills.push({kind,owner:slot,target:w.players.indexOf(q),sourceX:p.x,targetX:hit?q.x:p.x+p.facing*reach,hit,cue,duration,t:duration});
   if(!hit)return;
-  hurt(q,block?4:damage);
+  strike(p,q,block?4:damage);
   w.effects.push({id:cue,kind,x:q.x,y:FLOOR-q.y-195,t:.25,block,damage:block?4:damage});
   if(block)return;
   const down=kind==='mama'||kind==='shout';
@@ -177,7 +203,7 @@ function newSkill(w:World,slot:number,kind:string){
   w.skills.push({kind,owner:slot,target:w.players.indexOf(q),sourceX:p.x,targetX:hit?q.x:p.x+p.facing*(train?1450:1050),hit,cue,duration,t:duration});
   if(!hit)return;
   const block=q.action==='block',damage=block?4:train?28:slam?29:22;
-  hurt(q,damage);
+  strike(p,q,damage);
   w.effects.push({id:cue,kind,x:q.x,y:FLOOR-q.y-(slam?288:170),t:.26,block,damage});
   if(!block){
    q.actionTime=q.vx=q.vy=q.stun=0;
@@ -196,7 +222,7 @@ function newSkill(w:World,slot:number,kind:string){
   if(kind==='shame')p.hp=Math.min(p.maxHp??100,p.hp+10*(p.actionTime-THIRD[25].active));
   if(hit){
    const block=q.action==='block',damage=block?3:22;
-   hurt(q,damage);
+   strike(p,q,damage);
    if(!block&&q.holdUntil<=w.time&&(q.frozenUntil??0)<=w.time){
     q.x=Math.max(stageStart(w),Math.min(stageEnd(w),q.x+p.facing*78));
     q.action='hit';q.actionTime=0;q.stun=.22;
@@ -215,7 +241,7 @@ function newSkill(w:World,slot:number,kind:string){
   if(spin)p.spinAt=w.time+.26;
   if(!hit)return;
   const damage=block?2:car?26:smoke?4:hug?11:spin?11:kind==='jelly'?24:21;
-  hurt(q,damage);w.effects.push({id:cue,kind,x:q.x,y:FLOOR-q.y-170,t:.26,block,damage});
+  strike(p,q,damage);w.effects.push({id:cue,kind,x:q.x,y:FLOOR-q.y-170,t:.26,block,damage});
   if(block)return;
   q.action='hit';q.actionTime=q.vx=0;q.stun=.16;
   if(hug||smoke)q.poison=4;
@@ -242,7 +268,7 @@ function newSkill(w:World,slot:number,kind:string){
   w.skills.push({kind,owner:slot,target:enemy(w,slot),sourceX:p.x,targetX:hit?q.x:p.x+p.facing*range,hit,locked:hit&&!block,cue,t:duration,duration});
   if(!hit)return;
   const damage=block?3:jet?28:bow?14:17;
-  hurt(q,damage);
+  strike(p,q,damage);
   w.effects.push({id:cue,kind,x:q.x,y:FLOOR-q.y-171,t:.25,block,damage});
   if(block)return;
   q.vx=q.vy=q.actionTime=0;
@@ -258,7 +284,7 @@ function newSkill(w:World,slot:number,kind:string){
   w.skills.push({kind,owner:slot,target:enemy(w,slot),sourceX:p.x,targetX:hit?q.x:p.x+p.facing*reach,hit,locked:hit&&!block,cue,t:duration,duration});
   if(!hit)return;
   const damage=block?3:(leap?27:16)*(p.buff?1.4:1);
-  hurt(q,damage);
+  strike(p,q,damage);
   w.effects.push({id:cue,kind,x:q.x,y:FLOOR-q.y-(leap?50:284),t:.23,block,damage:Math.ceil(damage)});
   if(block)return;
   q.vx=q.vy=q.actionTime=0;
@@ -278,7 +304,7 @@ function newSkill(w:World,slot:number,kind:string){
   w.skills.push({kind,owner:slot,target:enemy(w,slot),sourceX:p.x,targetX:hit?q.x:p.x+p.facing*reach,hit,locked:hit&&!block,cue,t:duration,duration});
   if(!hit)return;
   const damage=block?3:({dragon:27,gas:7,belch:10,beerThrow:23,cashRain:22}[kind])*(p.buff?1.4:1);
-  hurt(q,damage);
+  strike(p,q,damage);
   w.effects.push({id:cue,kind,x:q.x,y:FLOOR-q.y-217,t:.23,block,damage:Math.ceil(damage)});
   if(block)return;
   if(kind==='gas'||kind==='belch')q.poison=4;
@@ -296,7 +322,7 @@ function newSkill(w:World,slot:number,kind:string){
   w.skills.push({kind,owner:slot,target:enemy(w,slot),sourceX:p.x,targetX:hit?q.x:p.x+p.facing*reach,hit,locked:hit&&!block,cue,t:1,duration:1});
   if(!hit)return;
   const damage=block?3:kind==='hair'?9:kind==='egg'?26:21;
-  hurt(q,damage);
+  strike(p,q,damage);
   w.effects.push({id:cue,kind,x:q.x,y:FLOOR-q.y-212,t:.24,block,damage});
   if(block)return;
   q.action='hit';q.actionTime=0;q.stun=.26;q.vx=0;
@@ -319,7 +345,7 @@ function newSkill(w:World,slot:number,kind:string){
   const block=q.action==='block',cue=w.tick*w.players.length+slot;
   w.skills.push({kind,owner:slot,target:enemy(w,slot),sourceX:p.x,targetX:hit?q.x:p.x+p.facing*range,hit,locked:hit&&!block,cue,t:.72,duration:.72});
   if(!hit)return;
-  hurt(q,block?3:(rush?22:kind==='inject'?7:15)*(p.buff?1.4:1));
+  strike(p,q,block?3:(rush?22:kind==='inject'?7:15)*(p.buff?1.4:1));
   w.effects.push({id:cue,kind,x:q.x,y:FLOOR-q.y-155,t:.22,block});
   if(block)return;
   q.vx=q.vy=q.actionTime=0;q.action=rush?'knockdown':'hit';
@@ -336,7 +362,7 @@ function newSkill(w:World,slot:number,kind:string){
  if(buff){p.buff=6;return;}
  if(!hit)return;
  if(kind==='sing'||kind==='grin'){
-  hurt(q,blocked?3:kind==='sing'?21:5);
+  strike(p,q,blocked?3:kind==='sing'?21:5);
   if(!blocked){
    q.vx=q.vy=q.actionTime=0;
    if(kind==='sing'){q.action='knockdown';q.holdUntil=w.time+.95;}
@@ -349,7 +375,7 @@ function newSkill(w:World,slot:number,kind:string){
   return;
  }
  if(kind==='spew'){if(!blocked)q.poison=4;return;}
- hurt(q,(kind==='fury'?28:22)*(blocked?.13:1)*(p.buff>0?1.4:1));
+ strike(p,q,(kind==='fury'?28:22)*(blocked?.13:1)*(p.buff>0?1.4:1));
  w.effects.push({id:w.tick*w.players.length+slot,kind,x:q.x,y:FLOOR-q.y-155,t:.22,block:blocked});
  if(!blocked){
   if(kind!=='doner'&&kind!=='finger')q.x=Math.max(stageStart(w),Math.min(stageEnd(w),q.x+p.facing*106));
@@ -371,7 +397,7 @@ function skill(w:World,slot:number,second:boolean){
   w.skills.push({kind,owner:slot,target:enemy(w,slot),sourceX:p.x,targetX:hit?q.x:p.x+p.facing*105,t:.55,duration:.55,hit,cue});
   if(!hit)return;
   const before=q.hp+q.tempHp;
-  hurt(q,(blocked?5:23)*(p.buff>0?1.4:1));
+  strike(p,q,(blocked?5:23)*(p.buff>0?1.4:1));
   if(!blocked){
    if((q.frozenUntil??0)<=w.time){q.action='hit';q.actionTime=0;q.stun=Math.max(q.stun,.23);}
    if(q.holdUntil<=w.time&&(q.frozenUntil??0)<=w.time)q.x=Math.max(stageStart(w),Math.min(stageEnd(w),q.x+p.facing*58));
@@ -394,7 +420,7 @@ function skill(w:World,slot:number,second:boolean){
   const locked=hits&&!blocked,duration=locked?1.15:.45;
   w.skills.push({kind,owner:slot,target:enemy(w,slot),sourceX:p.x,targetX:q.x,t:duration,duration,locked,cue:w.tick*w.players.length+slot});
   if(!hits)return;
-  hurt(q,blocked?3:18);
+  strike(p,q,blocked?3:18);
   if(locked){q.holdUntil=Math.max(q.holdUntil,w.time+1.15);q.vx=0;q.action='hit';q.actionTime=0;p.combo++;p.lastHit=0;}
   w.effects.push({id:w.tick*w.players.length+slot,kind,x:q.x-p.facing*38,y:FLOOR-22-q.y,t:.22,block:blocked});
   return;
@@ -405,7 +431,7 @@ function skill(w:World,slot:number,second:boolean){
   const blocked=hit&&q.action==='block',cue=w.tick*w.players.length+slot;
   w.skills.push({kind,owner:slot,target:enemy(w,slot),sourceX:p.x,targetX:hit?q.x:p.x+p.facing*160,t:.62,duration:.62,hit,cue});
   if(!hit)return;
-  hurt(q,(blocked?5:22)*(p.buff>0?1.35:1));
+  strike(p,q,(blocked?5:22)*(p.buff>0?1.35:1));
   if(!blocked){q.action='hit';q.actionTime=0;p.combo+=2;p.lastHit=0;}
   w.effects.push({id:cue,kind,x:q.x,y:FLOOR-150-q.y,t:.22,block:blocked});
   return;
@@ -418,7 +444,7 @@ function skill(w:World,slot:number,second:boolean){
   w.skills.push({kind,owner:slot,target:enemy(w,slot),sourceX:p.x,targetX:hit?q.x:p.x+p.facing*165,t:.76,duration:.76,hit,cue});
   if(!hit)return;
   const before=q.hp+q.tempHp;
-  hurt(q,27*(block?.28:1)*(p.buff>0?1.35:1));
+  strike(p,q,27*(block?.28:1)*(p.buff>0?1.35:1));
   if(!block){q.vx=0;q.action='hit';q.actionTime=0;p.combo+=3;p.lastHit=0;}
   w.effects.push({id:cue,kind,x:q.x,y:FLOOR-158-q.y,t:.22,block,damage:Math.ceil(before-q.hp-q.tempHp)});
   return;
@@ -428,7 +454,7 @@ function skill(w:World,slot:number,second:boolean){
  if(Math.abs(p.x-q.x)>reach||Math.abs(p.y-q.y)>120)return;
  const blocked=q.action==='block',mul=blocked?.28:1;
  const damages:Record<string,number>={influencer:24,breath:7,perfume:13,hack:12,maniac:22,coaching:16,slash:27,michael:25,lovers:32,pills:8,scalpel:30};
- hurt(q,(damages[kind]??10)*mul*(p.buff>0?1.35:1));
+ strike(p,q,(damages[kind]??10)*mul*(p.buff>0?1.35:1));
  if(!blocked){
   if(kind==='breath'||kind==='pills')q.poison=4;
   if(kind==='perfume'){q.haze=3;q.stun=.45;}
@@ -469,7 +495,7 @@ function thirdSkill(w:World,slot:number){
  if(!connected)return;
  const damage={smoke:5,monkey:25,royal:0,tyson:19,money:23,sniper:32}[kind];
  const before=q.hp+q.tempHp;
- hurt(q,damage*(blocked?.24:1)*(p.buff>0?1.4:1));
+ strike(p,q,damage*(blocked?.24:1)*(p.buff>0?1.4:1));
  if(!blocked){
   if(kind==='smoke'){q.haze=Math.max(q.haze,3);q.poison=Math.max(q.poison,4);}
   if(kind==='monkey')q.stun=Math.max(q.stun,.45);
@@ -547,7 +573,7 @@ export function step(w:World,dt:number){
  w.time+=dt;
  for(let slot=0;slot<w.players.length;slot++){
   if(w.players[slot].hp<=0&&(w.partySize||w.players.length===4))continue;
-  const p=w.players[slot],q=w.players[enemy(w,slot)],f=FIGHTERS[p.character];p.cooldown=Math.max(0,p.cooldown-dt);p.actionTime+=dt;p.lastHit+=dt;if(p.lastHit>1.3)p.combo=0;
+  const p=w.players[slot],q=w.players[enemy(w,slot)],f=FIGHTERS[p.character];const rate=p.build&&['punch','kick','airKick','spinKick'].includes(p.action)?1+.05*p.build.r[19]:1;p.cooldown=Math.max(0,p.cooldown-dt*rate);p.actionTime+=dt*rate;p.lastHit+=dt;if(p.lastHit>1.3)p.combo=0;
   readDiagonal(p,w.time);
   const use=p.input.heal?'heal':p.input.power?'power':p.input.ammo?'ammo':null;
   if(use&&!p.itemHeld&&p.hp>0){
@@ -563,7 +589,7 @@ export function step(w:World,dt:number){
    delete p.rocketAt;
    if(!onCall(q)){
     const block=q.action==='block',damage=block?6:30;
-    hurt(q,damage);
+    strike(p,q,damage);
     w.effects.push({id:w.tick*w.players.length+slot,x:q.x,y:FLOOR-q.y-155,t:.26,block,damage,kind:'rocket'});
    }
   }
@@ -573,7 +599,7 @@ export function step(w:World,dt:number){
   if(p.spinAt&&w.time>=p.spinAt){
    if(Math.abs(p.x-q.x)<=265&&Math.abs(p.y-q.y)<175&&!onCall(q)){
     const block=q.action==='block',damage=block?2:11;
-    hurt(q,damage);w.effects.push({id:w.tick*w.players.length+slot,kind:'whirl',x:q.x,y:FLOOR-147-q.y,t:.19,block,damage});
+    strike(p,q,damage);w.effects.push({id:w.tick*w.players.length+slot,kind:'whirl',x:q.x,y:FLOOR-147-q.y,t:.19,block,damage});
     if(!block){q.action='hit';q.actionTime=0;q.stun=.18;}
    }
    if(p.actionTime>.63)delete p.spinAt;else p.spinAt+=.26;
@@ -593,7 +619,7 @@ export function step(w:World,dt:number){
     if(w.time>=(p.nextStrike??0)&&Math.abs(q.x-l.x)<=168&&Math.abs(q.y-l.y)<120&&q.hp>0&&!onCall(q)){
      p.nextStrike=w.time+.87;l.strike=w.time;
      const block=q.action==='block',damage=block?1:6;
-     hurt(q,damage);
+     strike(p,q,damage);
      w.effects.push({id:w.tick*w.players.length+slot,kind:'punch',x:q.x-l.dir*28,y:FLOOR-q.y-190,t:.2,block,damage});
     }
    }
@@ -601,7 +627,7 @@ export function step(w:World,dt:number){
    p.nextStrike+=1;
    if(Math.abs(q.y-p.y)<90&&!onCall(q)){
     const block=q.action==='block';
-    hurt(q,block?1:p.character===21?8:p.character===30?6:5);
+    strike(p,q,block?1:p.character===21?8:p.character===30?6:5);
     w.effects.push({id:w.tick*w.players.length+slot,kind:'punch',x:q.x,y:FLOOR-107,t:.19,block});
    }
   }
@@ -628,7 +654,7 @@ export function step(w:World,dt:number){
   if(p.poison>0){hurt(p,4.2*Math.min(dt,p.poison));p.poison=Math.max(0,p.poison-dt);}
   if(p.hacked>0){hurt(p,3*Math.min(dt,p.hacked));p.hacked=Math.max(0,p.hacked-dt);}
   p.haze=Math.max(0,p.haze-dt);p.buff=Math.max(0,p.buff-dt);if(p.buff<1e-8){p.buff=0;}if(p.buff===0){p.tempHp=0;delete p.lookBuff;}
-  if(onCall(p)&&p.actionTime>=.3&&Math.hypot(p.x-q.x,p.y-q.y)<235)hurt(q,10*dt);
+  if(onCall(p)&&p.actionTime>=.3&&Math.hypot(p.x-q.x,p.y-q.y)<235)strike(p,q,10*dt);
   const attack=attackFor(p);
   if(!p.dodge&&(!attack||p.actionTime>=attack.duration))p.facing=q.x>=p.x?1:-1;
   const dance=w.skills.find(e=>e.kind==='tandem'&&e.target===slot);
@@ -721,7 +747,7 @@ export function step(w:World,dt:number){
      p.hit=true;
      const blocked=q.action==='block'&&grounded(q);
      const healthBefore=q.hp+q.tempHp;
-     hurt(q,(tornado&&p.secondPass?4:timing.damage)*f.damage*(p.buff>0?1.4:1)*(blocked?.13:1));p.energy=Math.min(100,p.energy+(tornado&&p.secondPass?0:blocked?6:punch?12:16));
+     strike(p,q,(tornado&&p.secondPass?4:timing.damage)*f.damage*(p.buff>0?1.4:1)*(blocked?.13:1),true);p.energy=Math.min(100,p.energy+(tornado&&p.secondPass?0:blocked?6:punch?12:16));
      const contactX=p.x+p.facing*Math.max(0,forward-edge);
      const contactY=FLOOR-strikeY;
      // A normal hit still deals damage and earns PP. Preserve committed
@@ -754,6 +780,18 @@ export function step(w:World,dt:number){
    const combo=(p.kickUntil??0)>w.time&&(type==='kick'||type==='airKick'||type==='spinKick')?p.comboDir:0;
    if(combo)type=Math.abs(combo)===1?'airKick':'spinKick';
    if(type){
+    const spell=p.build?.spells[['special','special2','special3'].indexOf(type)];
+    if(spell&&p.build){
+     const rank=p.build.r[21+spell];
+     p.energy-=50;p.cooldown=.85;p.action='idle';p.actionTime=0;
+     p.cast={spell,until:w.time+.6,x:q.x,y:q.y};
+     if(spell===2)p.hp=Math.min(p.maxHp??100,p.hp+(20+5*rank)*(1+.06*p.build.r[20]+.12*p.build.gear[4]));
+     else{
+      strike(p,q,(spell===1?22+5*rank:20)*(q.input.block?.25:1));
+      if(spell===3)q.slowUntil=w.time+2+.5*rank;
+     }
+     continue;
+    }
     delete p.comboDir;
     delete p.dodge;
     const horizontal=queued?p.queuedDir??0:Number(input.right)-Number(input.left);
@@ -788,12 +826,13 @@ export function step(w:World,dt:number){
   if(moveDiagonal(w,p,q,dt))continue;
   if(input.block&&grounded(p)){p.vx=0;p.action='block';continue;}
   if(input.up&&grounded(p)&&!p.jumpHeld){
-   p.vy=w.arena&&!p.base?Math.sqrt(3000*(decks[w.arena].height+44)):590;p.y+=1;
+   p.vy=w.arena&&!p.base?Math.sqrt(3000*(decks[w.arena].height+44)):590;p.vy*=1+.05*(p.build?.r[18]??0);p.y+=1;
    p.jumpHeld=true;
   }
   if(input.down&&grounded(p)&&!input.left&&!input.right){p.vx=0;p.action='crouch';continue;}
   const dir=Number(input.right)-Number(input.left);
-  const maxSpeed=((p.slowUntil??0)>w.time?.3:1)*(!grounded(p)&&p.action==='jump'?380:235)*f.speedFactor*((p.hasteUntil??0)>w.time?1.8:1)*(p.haze>0?.5:1);
+  const pace=p.build?1+p.build.gear[3]*.08+.04*p.build.r[15]+(!grounded(p)?.06*p.build.r[16]:0)+(p.hp<(p.maxHp??100)*.4?.08*p.build.r[17]:0):1;
+  const maxSpeed=pace*((p.slowUntil??0)>w.time?.3:1)*(!grounded(p)&&p.action==='jump'?380:235)*f.speedFactor*((p.hasteUntil??0)>w.time?1.8:1)*(p.haze>0?.5:1);
   // Release stops at the next step. Reverse instantly but build up the new step,
   // rather than using facing to decide a screen-left or screen-right input.
   if(!dir||(Math.sign(p.vx)!==dir))p.vx=0;

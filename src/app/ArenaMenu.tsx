@@ -1,24 +1,29 @@
 'use client';
-import {useEffect,useRef,type CSSProperties} from 'react';
+import {useState,useEffect,useRef,type CSSProperties} from 'react';
 import {Coins,Medal,ArrowRight,Check,GameController,Headphones,Lightning,MapTrifold,Users} from '@phosphor-icons/react';
 import {FIGHTERS} from '@/lib/fighters';
 import {fighterGuide} from '@/lib/fighter-guide';
 import {SKILL_COST} from '@/lib/engine';
 import './arena-menu.css';
 
-export function ArenaMenu({story,team,online,training,campaign,xp,coins,shop,account}:{story:()=>void;xp:number;coins:number;shop:()=>void;account:()=>void;team:()=>void;online:()=>void;training:()=>void;campaign:()=>void}){
+export function ArenaMenu({story,team,online,training,campaign,xp,coins,shop,account}:{story:()=>void;xp:number;coins:number;shop:()=>void;account:()=>void;team:(kind:"both"|"relay")=>void;online:()=>void;training:()=>void;campaign:()=>void}){
+ const [pvp,choose]=useState(false);
  return <section className="command-menu" aria-labelledby="command-title">
   <div className="command-hero">
    <div><p className="menu-kicker"><i/> TEKME ARCADE <b>01 / 02</b></p><h1 id="command-title">BEREIT FÜRS<br/><em>DUELL?</em></h1><div className="home-balance">
     <button onClick={account}><Medal weight="fill"/><span>Level {1+Math.floor(xp/250)}<small>{xp%250} / 250 XP</small></span><i style={{width:(xp%250)/2.5+'%'}}/></button>
     <button onClick={shop}><Coins weight="duotone"/><span>{coins.toLocaleString('de-DE')}<small>Münzen · Shop</small></span></button>
    </div></div>
-   <div className="command-play">
-    <button className="command-train command-squad" onClick={story}><MapTrifold weight="fill"/><span><strong>Team Story</strong><small>Sprendlingen · 1–4 Spieler</small></span><ArrowRight/></button>
-    <button className="command-cta" onClick={campaign}><MapTrifold weight="duotone"/><span><strong>Kampagne</strong><small>45 Kapitel · 5 Akte · XP und Münzen</small></span><ArrowRight/></button>
-    <button className="command-train" onClick={online}><Users weight="bold"/><span><strong>1 gegen 1</strong><small>Freund einladen</small></span><ArrowRight/></button>
-    <button className="command-train command-squad" onClick={team}><Users weight="fill"/><span><strong>Teamgame</strong><small>Teamduell oder 2 gegen 2</small></span><ArrowRight/></button>
-    <button className="command-train" onClick={training}><GameController weight="duotone"/><span><strong>Trainieren</strong><small>Allein gegen die KI</small></span><ArrowRight/></button>
+   <div className="command-play">{pvp?<>
+    <button className="command-cta" onClick={()=>{choose(false);online()}}><Users/><span><strong>1 vs 1</strong><small>Freund einladen</small></span><ArrowRight/></button>
+    <button className="command-train" onClick={()=>team("relay")}><Users/><span><strong>2 vs 2 (einzeln)</strong><small>Abwechselnd kämpfen</small></span><ArrowRight/></button>
+    <button className="command-train" onClick={()=>team("both")}><Users/><span><strong>2 vs 2 (Team)</strong><small>Alle vier gleichzeitig</small></span><ArrowRight/></button>
+    <button className="command-train" onClick={()=>choose(false)}>‹ Zurück</button>
+    </>:<>
+    <button className="command-train command-squad" onClick={story}><MapTrifold weight="fill"/><span><strong>Online World</strong><small>Sprendlingen · 1–4 Spieler</small></span><ArrowRight/></button>
+    <button className="command-cta" onClick={campaign}><MapTrifold weight="duotone"/><span><strong>Offline Kampagne</strong><small>45 Kapitel · 5 Akte · XP und Münzen</small></span><ArrowRight/></button>
+    <button className="command-train" onClick={()=>choose(true)}><Users weight="bold"/><span><strong>Online PVP</strong><small>1 vs 1 · 2 vs 2</small></span><ArrowRight/></button>
+    <button className="command-train" onClick={training}><GameController weight="duotone"/><span><strong>Trainieren</strong><small>Allein gegen die KI</small></span><ArrowRight/></button></>}
    </div>
   </div>
  </section>;

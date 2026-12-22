@@ -1,0 +1,30 @@
+export const branches=['Leben','Rüstung','Stärke','Tempo','Zauber'];
+export const nodes=[
+ ['Vitalität','+6 maximale LP'],['Lebenskraft','+3 % maximale LP'],['Notheilung','Unter 30 % LP einmal +5 % LP'],['Erholung','Alle 5 Sekunden +1 LP'],['Zweiter Atem','Einmal tödlichen Treffer mit 5 % LP überleben'],
+ ['Panzer','−3 % Schaden'],['Bollwerk','Beim Blocken −10 % Schaden'],['Barriere','+6 Schild beim Start'],['Eisenhaut','Unter 40 % LP −5 % Schaden'],['Vergeltung','Nach einem Treffer +2 PP'],
+ ['Kraft','+5 % Nahkampfschaden'],['Faust','+7 % Faustschaden'],['Beinarbeit','+7 % Trittschaden'],['Raserei','Unter 40 % LP +10 % Nahkampfschaden'],['Entschlossenheit','+2 PP pro Nahkampftreffer'],
+ ['Sprint','+4 % Lauftempo'],['Luftlauf','+6 % Bewegung in der Luft'],['Flucht','Unter 40 % LP +8 % Tempo'],['Antritt','+5 % Sprungkraft'],['Wirbel','+5 % Angriffstempo im Nahkampf'],
+ ['Magie','+6 % Zauberschaden'],['Reserve','+5 PP beim Start'],['Feuerlanze','Zauber freischalten · +5 Schaden je Rang'],['Quelllicht','Heilung freischalten · +5 LP je Rang'],['Frostnova','Eiszauber freischalten · +0,5 s Verlangsamung je Rang']
+];
+export type Build={r:number[];spells:number[];gear:number[]};
+export const points=(level:number)=>Math.min(100,level+2);
+export const parent=[-1,0,0,1,2];
+export const required=(index:number)=>index>=20?index===20?-1:index-1:parent[index%5]<0?-1:index-index%5+parent[index%5];
+export const equipment=[
+ ['Stahlhelm','+10 LP'],['Kettenhemd','−5 % Schaden'],['Kampfhandschuhe','+10 % Nahkampf'],['Laufstiefel','+8 % Tempo'],['Magierstab','+12 % Zauberschaden'],['Sonnenring','+10 PP beim Start']
+];
+export function normalize(raw:Partial<Build>|undefined,level:number):Build{
+ const r:number[]=[],gear:number[]=[],spells:number[]=[];
+ let left=points(level);
+ nodes.forEach((_,i)=>{
+  const prev=required(i);
+  const rank=Math.min(left,4,Math.max(0,Number(raw?.r?.[i])|0));
+  r[i]=prev<0||r[prev]>0?rank:0;left-=r[i];
+ });
+ equipment.forEach((_,i)=>gear.push(raw?.gear?.[i]===1?1:0));
+ for(let i=0;i<3;i++){
+  const id=raw?.spells?.[i]??0;
+  spells.push([1,2,3].includes(id)&&r[21+id]&&!spells.includes(id)?id:0);
+ }
+ return {r,spells,gear};
+}

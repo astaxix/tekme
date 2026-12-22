@@ -12,15 +12,15 @@ export const STORY:Chapter[]=[
  [5,'Die ganze Crew','Karin blockiert den Ausgang. Ihre Leute wetten auf deine Niederlage. Nur sie hat ihr Geld auf dich gesetzt.','igs'],
  [6,'Nach der Sprechstunde','Bettina schließt die Praxis. Im Spiegel hinter ihr siehst du kurz einen Mann mit Sonnenbrille.','bathroom'],
  [7,'Unter Beobachtung','Haraldo steigt durchs Fenster. In seiner Hand blinkt ein Sender im Takt deines Herzschlags.','bathroom'],
- [8,'Klein heißt nicht harmlos','Mila fängt den Sender auf. „Wenn du mich erwischst, zeige ich dir, woher die Bilder kommen.“'],
+ [8,'Klein heißt nicht harmlos','Mila fängt den Sender auf. „Wenn du mich erwischst, zeige ich dir, woher die Bilder kommen.“','hood'],
 
  [9,'Bestellung für morgen','Mila schickt dich zu Chengiz. Auf der Rückseite seiner letzten Bestellung steht dein Name. Lieferzeit morgen, 03 Uhr.','express'],
  [10,'Nachtwache','Thorsten bewacht das Fenster, aus dem das Kabel hängt. Er gibt seinen Platz erst nach drei verlorenen Runden frei.','bathroom'],
  [11,'Der falsche Stecker','Mike zieht den Stecker. Der Bildschirm bleibt an. Er dreht sich zu dir um und ballt die Fäuste.','asia'],
  [12,'Einsatz verdoppelt','Epstein zählt die Wettscheine. Für jeden vorhergesagten Treffer landet eine Münze in seinem Koffer.','casino'],
  [13,'Bitte dranbleiben','Christoph reicht dir den Hörer. Am anderen Ende spricht deine eigene Stimme und bittet dich aufzugeben.','bingen'],
- [14,'Zugabe','Yo Oli singt die Tonfolge aus dem Hörer. Ein Fach unter der Bühne springt auf, doch er steht davor.'],
- [15,'Der Taktgeber','König Thomas kennt den Rhythmus der Vorhersagen. Wer aus seinem Takt kommt, fällt aus dem Bild.'],
+ [14,'Zugabe','Yo Oli singt die Tonfolge aus dem Hörer. Ein Fach unter der Bühne springt auf, doch er steht davor.','halle'],
+ [15,'Der Taktgeber','König Thomas kennt den Rhythmus der Vorhersagen. Wer aus seinem Takt kommt, fällt aus dem Bild.','morchel'],
  [16,'Das Erbstück','Lisbeth trägt einen alten Schlüssel an der Halskette. „Den kriegt nur, wer mich hier rausholt.“','bathroom'],
  [17,'Feuer hinter Glas','Der Schlüssel dreht sich. Hinter dem Spiegel entfaltet Drachenlord seine Flügel. Die Hitze lässt das Glas springen.','bathroom'],
 

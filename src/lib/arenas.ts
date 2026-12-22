@@ -8,6 +8,9 @@ export const ARENAS = {
  villa:{name:'Villa Sprendlingen',detail:'Haltestelle',asset:'/arena-villa.webp'},
  igs:{name:'IGS Sprendlingen',detail:'Schulhof',asset:'/arena-igs.webp'},
 
+ halle:{name:'Wißberghalle',detail:'Vorplatz',asset:'/arena-halle.webp'},
+ hood:{name:'Alte Hood',detail:'Innenhof',asset:'/arena-hood.webp'},
+ morchel:{name:'Autohaus Morchel',detail:'Ausstellung',asset:'/arena-morchel.webp'},
  mcdonalds:{name:"McDonald’s Sponsheim",detail:'Parkplatz',asset:'/arena-mcdonalds.webp'},
  salon:{name:'Wohnzimmer',detail:'Lampenlicht · Holz & Leder',asset:'/arena-wohnzimmer.webp'},
  bathroom:{name:'Badezimmer',detail:'Mondlicht · Holz & Porzellan',asset:'/arena-badezimmer.webp'},

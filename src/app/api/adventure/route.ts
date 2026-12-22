@@ -1,6 +1,7 @@
 import {currentUser,sql} from '@/lib/db';
 import {FIGHTERS} from '@/lib/fighters';
-import type {Save} from '@/lib/expedition';
+import {normalize,equipment} from '@/lib/world-build';
+import {level,sites,type Save} from '@/lib/expedition';
 
 export async function GET(){
  const user=await currentUser();
@@ -12,8 +13,15 @@ const bounded=(v:number,max:number)=>Number.isInteger(v)&&v>=0&&v<=max;
 function valid(s:Save){
  return s&&bounded(s.fighter,FIGHTERS.length-1)&&s.xp&&bounded(s.xp[s.fighter],14850)&&
  Object.entries(s.xp).every(([i,v])=>bounded(+i,FIGHTERS.length-1)&&bounded(v,14850))&&
- Array.isArray(s.done)&&s.done.every(i=>bounded(i,7))&&new Set(s.done).size===s.done.length&&
+ Array.isArray(s.done)&&s.done.every(i=>bounded(i,sites.length-1))&&new Set(s.done).size===s.done.length&&
  Array.isArray(s.keys)&&s.keys.every(i=>bounded(i,2))&&new Set(s.keys).size===s.keys.length&&
+ (s.bought===undefined||Array.isArray(s.bought)&&s.bought.every(i=>bounded(i,equipment.length-1)))&&
+ (s.loadouts===undefined||Object.entries(s.loadouts).every(([id,b])=>{
+  if(!Object.hasOwn(s.xp,id)||!b)return false;
+  const normalized=normalize(b,level(s.xp[Number(id)]));
+  return (['r','spells','gear'] as const).every(k=>JSON.stringify(b[k])===JSON.stringify(normalized[k]))&&
+   normalized.gear.every((v,i)=>!v||!i||s.done.includes(i-1)||s.bought?.includes(i));
+ }))&&
  (s.best===undefined||bounded(s.best,100000))&&(s.worldDay===undefined||bounded(s.worldDay,100000))&&
  (s.relics===undefined||Array.isArray(s.relics)&&s.relics.every(i=>bounded(i,5)))&&
  bounded(s.job,6)&&bounded(s.boost,s.done.length)&&bounded(s.coins,1e9)&&bounded(s.wins,1e9)&&

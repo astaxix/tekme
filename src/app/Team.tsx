@@ -76,8 +76,8 @@ function Duel({s,send,muted}:{s:Session;send:(cmd:Cmd)=>Promise<void>;muted:bool
  </section>
 }
 
-export default function Team({fighter,name,exit,muted,initial,popup,friends,onFight}:{onFight:(active:boolean)=>void;initial:Session|null;popup:React.ReactNode;friends:Buddy[];fighter:number;name:string;exit:()=>void;muted:boolean}){
- const [mode,setMode]=useState<'relay'|'both'|null>(null);
+export default function Team({preset,fighter,name,exit,muted,initial,popup,friends,onFight}:{preset?:'relay'|'both';onFight:(active:boolean)=>void;initial:Session|null;popup:React.ReactNode;friends:Buddy[];fighter:number;name:string;exit:()=>void;muted:boolean}){
+ const [mode,setMode]=useState<'relay'|'both'|null>(preset??null);
  const both=mode==='both';
  const [goal,setGoal]=useState(10),[interval,setIntervalRounds]=useState(5);
  const [s,set]=useState<Session|null>(initial),[code,change]=useState(''),[nick,rename]=useState(name),[error,warn]=useState(''),[copied,copy]=useState(false);
@@ -128,15 +128,15 @@ export default function Team({fighter,name,exit,muted,initial,popup,friends,onFi
  const invitedNames=available.filter(f=>pending.includes(f.id)).map(f=>f.username);
  const openPicker=()=>{warn('');pick(pending)};
  return <main className={'teams '+(s?.phase==='lobby'?'draft-open':'')}><section>
- <header><h1>TEAM<span>{(!s||s.simultaneous)?'GAME':'-SOLO'}</span></h1>
+ <header><h1>ONLINE <span>PVP</span></h1>
  {s&&<button onClick={async()=>{try{await navigator.clipboard.writeText(location.origin+'/?team='+s.code);copy(true)}catch{warn('Teile den Code '+s.code)}}}>{s.code} · {copied?'Kopiert':'Link kopieren'}</button>}
  <button onClick={quit}>{s?'Verlassen':'Zurück'}</button></header>
  {!s&&popup}
  {error&&<p role="alert">{error}</p>}
  {!s?<div className="team-entry"><div><h2>Lobby erstellen</h2>
  <div className="rules">
- <button aria-pressed={mode==='relay'} onClick={()=>setMode('relay')}>1 gegen 1<br/><small>Abwechselnd</small></button>
- <button aria-pressed={both} onClick={()=>setMode('both')}>2 gegen 2<br/><small>Gleichzeitig</small></button>
+ <button aria-pressed={mode==='relay'} onClick={()=>setMode('relay')}>2 vs 2 (einzeln)<br/><small>Abwechselnd</small></button>
+ <button aria-pressed={both} onClick={()=>setMode('both')}>2 vs 2 (Team)<br/><small>Gleichzeitig</small></button>
  </div>
  <input aria-label="Spielername" placeholder="Dein Name" value={nick} maxLength={16} onChange={e=>rename(e.target.value)}/>
  <div className="rules">

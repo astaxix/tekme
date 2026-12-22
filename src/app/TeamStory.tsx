@@ -1,20 +1,23 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import {daylight} from '@/lib/daylight';
+import {WorldKit} from './WorldKit';
+import {equipment,normalize,points} from '@/lib/world-build';
 import {THIRD} from '@/lib/special-three';
 import {FIGHTERS} from '@/lib/fighters';
 import {ARENAS} from '@/lib/arenas';
 import {blankInput} from '@/lib/engine';
 import {sites,keys,starter,level,earn,locked,price,encounter,reward,waves,type Save,type Member,type Party,type Encounter} from '@/lib/expedition';
 import {Portrait} from './ArenaMenu';
-import {BookOpen,CastleTurret,Crown,Infinity as Loop,Target,ShieldStar,Storefront} from '@phosphor-icons/react';
-import {week,grades,relics,today,talents,foes,difficulties,type Mode} from '@/lib/expedition';
-const activities=[['story','Story',BookOpen],['dungeons','Dungeons',CastleTurret],['raid','Raid',Crown],['daily','Kopfgeld',Target],['endless','Endlos',Loop],['gear','Ausrüstung',ShieldStar],['hero','Händler',Storefront]] as const;
+import {BookOpen,CastleTurret,TreeStructure,Infinity as Loop,ShieldStar,Storefront} from '@phosphor-icons/react';
+import {talents,foes,difficulties,type Mode} from '@/lib/expedition';
+const activities=[['story','Story',BookOpen],['dungeons','Dungeons',CastleTurret],['endless','Endlos',Loop],['gear','Ausrüstung',ShieldStar],['skills','Fähigkeiten',TreeStructure],['hero','Händler',Storefront]] as const;
 import StoryFight from './StoryFight';
 import './team-story.css';
+import './world-kit.css';
 
 type Connection={code:string;token:string;id:string};
-type Panel='world'|typeof activities[number][0]|'lobby'|'group'|'journal'|'hero'|number;
+type Panel=typeof activities[number][0]|'lobby'|'group'|'journal'|'hero'|number;
 type Command={deadline?:number;public?:boolean;code?:string;mode?:Mode;difficulty?:number;op:string;site?:number;battle?:string};
 const jobs=[
  [0,'Nimm am Bahnhof das verschlossene Paket entgegen.'],
@@ -36,14 +39,6 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
  const storage='tekme-town-v1-'+(account||'guest');
  const [save,setSave]=useState<Save|null>(()=>read(storage)),record=useRef(save);
  const [panel,setPanel]=useState<Panel>('lobby');
- const [season,setSeason]=useState<{leaders:{username:string;score:number}[];count:number}>();
- useEffect(()=>{
-  if(panel!=='world')return;
-  const abort=new AbortController();
-  const refresh=()=>fetch('/api/adventure/season',{signal:abort.signal}).then(r=>r.ok?r.json():undefined).then(setSeason).catch(()=>{});
-  void refresh();const timer=setInterval(refresh,20000);
-  return ()=>{clearInterval(timer);abort.abort()};
- },[panel,save?.ranked]);
  const [mode,setMode]=useState<Mode>('normal'),[difficulty,setDifficulty]=useState(0);
  const [error,warn]=useState(''),[info,tell]=useState('');
  const [solo,setSolo]=useState<Encounter>(),[party,setParty]=useState<Party>();
@@ -106,7 +101,7 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
  }
  function member():Member{
   const s=record.current!;
-  return {id:conn?.id||'solo',name:name||FIGHTERS[s.fighter].name,level:level(s.xp[s.fighter])+s.boost,color:s.colors?.[s.fighter],skill:s.skills?.[s.fighter],path:s.paths?.[s.fighter],relic:(s.equipped?.[s.fighter]??-1)+1,talent:s.talents?.[s.fighter]??0,fighter:s.fighter,x:s.x,y:s.y,last:Date.now(),ready:ready.current};
+  return {build:normalize(s.loadouts?.[s.fighter],level(s.xp[s.fighter])),id:conn?.id||'solo',name:name||FIGHTERS[s.fighter].name,level:level(s.xp[s.fighter])+s.boost,color:s.colors?.[s.fighter],skill:s.skills?.[s.fighter],path:s.paths?.[s.fighter],relic:(s.equipped?.[s.fighter]??-1)+1,talent:s.talents?.[s.fighter]??0,fighter:s.fighter,x:s.x,y:s.y,last:Date.now(),ready:ready.current};
  }
  function message(text:string){tell(text);setTimeout(()=>tell(v=>v===text?'':v),3500)}
  useEffect(()=>{
@@ -192,27 +187,27 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
   }}/>;
  const site=typeof panel==='number'?sites[panel]:undefined;
  const job=jobs[save?.job??0];
- const goal=save?[0,1,2,7].find(id=>!save.done.includes(id))??-1:0;
+ const goal=save?[0,1,2,7,8,9,10].find(id=>!save.done.includes(id))??-1:0;
  const owned=save?.fighter??0,xp=save?.xp[owned]??0;
  function back(){if(panel==='lobby'||!save){disconnect();exit()}else setPanel('lobby')}
  return <main className="story-town" style={{"--sky":"linear-gradient("+sky.join(",")+")"} as React.CSSProperties}>
  <header className="town-head">
   <button onClick={back}>{panel==='lobby'||!save?'‹ Home':'‹ Lobby'}</button>
   {save?<><button onClick={()=>setPanel('hero')}>{FIGHTERS[owned].name} · Lv. {level(xp)} <i>{save.coins} Münzen</i></button>
-   <button onClick={()=>setPanel('world')}>Weltboss</button>
-   <button onClick={()=>setPanel('journal')}>Aufträge</button>
-   <button onClick={()=>setPanel('group')}>{party?'Team '+party.members.length+'/4':'Gruppe'}</button></>:<b>TEAM STORY / SPRENDLINGEN</b>}
+
+   <button onClick={()=>setPanel('group')}>{party?'Team '+party.members.length+'/4':'Gruppe'}</button></>:<b>ONLINE WORLD / SPRENDLINGEN</b>}
  </header>
  {save&&panel==='lobby'&&<>
   <nav className="adventure">
    <small>SPRENDLINGEN · 01</small>
-   <h1>Adventure</h1>
-   {activities.map(([id,label,Icon])=><button key={id} onClick={()=>setPanel(id)}><Icon weight="fill"/>{label}</button>)}
+   <h1>Online World</h1>
+   {activities.map(([id,label,Icon])=><button key={id} onClick={()=>setPanel(id)}><Icon weight="fill"/>{label}{id==='skills'&&<b>{points(level(xp))-normalize(save.loadouts?.[owned],level(xp)).r.reduce((a,b)=>a+b,0)}</b>}</button>)}
   </nav>
   <div className="adventure-team">{[member(),...party?.members.filter(m=>m.id!==conn?.id)??[]].map(m=>
    <div data-color={m.color} key={m.id}><Portrait id={m.fighter}/><b>{m.name} · {m.level}</b></div>)}</div>
   <aside className="next-up">
-   <small>{goal<0?'KAPITEL ABGESCHLOSSEN':'HAUPTQUEST'} · {save.done.length}/8</small>
+   <div className="mission-art" style={{backgroundImage:'url('+ARENAS[sites[Math.max(goal,0)].id].asset+')'}}/>
+   <small>{goal<0?'KAPITEL ABGESCHLOSSEN':'HAUPTQUEST'} · {save.done.length}/{sites.length}</small>
    <h2>{goal<0?'Freies Spiel':sites[goal].title}</h2>
    <progress value={level(xp)===100?150:xp%150} max={150}/>
    <span>{level(xp)===100?'Max. Stufe':(xp%150)+' / 150 EP'}</span>
@@ -220,45 +215,21 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
    <button onClick={()=>goal<0?setPanel('dungeons'):navigate(goal)}>{goal<0?'Dungeons':sites[goal].name+' →'}</button>
   </aside>
  </>}
- {(panel!=='lobby'||!save)&&<div className="town-overlay"><article className="quest-box">
- {save&&['story','dungeons','raid','endless','daily'].includes(String(panel))&&<>
+ {save&&(panel==='gear'||panel==='skills')&&<WorldKit key={owned} skills={panel==='skills'} save={save} commit={commit} change={skills=>setPanel(skills?'skills':'gear')}/>}
+ {panel!=='gear'&&panel!=='skills'&&(panel!=='lobby'||!save)&&<div className="town-overlay"><article className="quest-box">
+ {save&&['story','dungeons','endless'].includes(String(panel))&&<>
   <small>SPRENDLINGEN · {party?.members.length??1} / 4 SPIELER</small>
   <h2>{activities.find(a=>a[0]===panel)?.[1]}</h2>
-  <p>{panel==='raid'?'Wöchentlicher Raid · Fünf Kämpfe. Der erste Abschluss pro Woche bringt 500 Münzen extra.':panel==='daily'?'Jeden Tag ein neuer Gegner. Der erste Sieg bringt 200 Münzen extra.':panel==='endless'?'Jede Runde wird härter. Dein Rekord liegt bei '+(save.best||0)+' Siegen.':panel==='story'?'Der verschwundene Zug · Finde die drei Fahrplanstücke.':'Drei Räume pro Dungeon. Besiege den Boss und sichere dir die Beute.'}</p>
-  <div className="town-list">{(panel==='story'?[0,1,2,7]:panel==='dungeons'?[3,4,5,6,7]:panel==='daily'?[today()%8]:panel==='raid'?[week()%8]:[5]).map(i=>
-   <button key={i} onClick={()=>{setMode(panel==='raid'||panel==='daily'||panel==='endless'?panel:'normal');setPanel(i)}}>
+  {panel==='story'&&<button onClick={()=>setPanel('journal')}>Aufträge & Schlüssel</button>}
+  <p>{panel==='endless'?'Dein Rekord · '+(save.best||0)+' Siege':panel==='story'?'Der verschwundene Zug · Finde die drei Fahrplanstücke.':'Drei Räume pro Dungeon. Besiege den Boss und sichere dir die Beute.'}</p>
+  <div className="town-list">{(panel==='story'?[0,1,2,7,8,9,10]:panel==='dungeons'?[3,4,5,6,7,8,9,10]:[5,8,9,10]).map(i=>
+   <button key={i} onClick={()=>{setMode(panel==='endless'?panel:'normal');setPanel(i)}}>
     <img alt="" src={ARENAS[sites[i].id].asset}/><span>{sites[i].name}<i>{save.done.includes(i)?'✓ ':''}{sites[i].title}</i></span>
    </button>)}</div>
  </>}
- {save&&panel==='world'&&<>
-  <small>WELTBOSS · TAGESZIEL</small><h2>{foes[(today()+3)%8]}</h2>
-  <p>Gemeinsam 25 Siege mit unterschiedlichen Konten erzielen. Jeder erste Tagessieg bringt 350 Bonusmünzen.</p>
-  <progress max={25} value={season?.count??0}/> {season?.count??'…'} / 25
-  <button onClick={()=>{setMode('world');setPanel((today()+3)%8)}}>Weltboss herausfordern</button>
-  <h2>Endlos · Top 10</h2>
-  {account&&<button onClick={()=>commit({...save,ranked:!save.ranked})}>{save.ranked?'Aus Rangliste austragen':'Name und Rekord veröffentlichen'}</button>}
-  {season?.leaders.map((r,i)=><div className="town-row" key={r.username}>{i+1}. {r.username}<b>{r.score} Siege</b></div>)}
-  {!season?.leaders.length&&<p>Noch keine veröffentlichten Rekorde.</p>}
- </>}
- {save&&panel==='gear'&&<>
-  <small>{FIGHTERS[owned].name} · LEVEL {level(xp)} / 100</small><h2>Ausrüstung</h2>
-  <p>{save.boost} Fundstücke angelegt · +{save.boost*5} LP</p>
-  {save.done.map(i=><div key={i} className="town-row">{sites[i].item}<b>{sites[i].name}</b></div>)}
-  {save.done.length===0?<p>Gewinne deine erste Mission für ein Fundstück.</p>:<button disabled={save.boost===save.done.length} onClick={()=>commit({...save,boost:save.done.length})}>Alle anlegen</button>}
-  <h2>Relikte</h2><p>Ein Relikt pro Kämpfer. Doppelte Funde werden zu Münzen.</p>
-  {save.relics?.map(i=><button key={i} aria-pressed={save.equipped?.[owned]===i} onClick={()=>commit({...save,equipped:{...save.equipped,[owned]:i}})}>{relics[i]} · {grades[i]} · +{(i+1)*4} LP</button>)}
-  <h2>Fähigkeiten</h2>
-  <p>Wähle eine Fähigkeit und ihren Ausbau. Rang {Math.min(5,1+Math.floor(level(xp)/10))} · steigt alle zehn Level bis Rang 5.</p>
-  {[FIGHTERS[owned].special,FIGHTERS[owned].special2,THIRD[owned].name].map((t,i)=><button key={i} aria-pressed={(save.skills?.[owned]??0)===i} onClick={()=>commit({...save,skills:{...save.skills,[owned]:i}})}>{t}</button>)}
-  <div className="difficulty">{['Basis','Lv. 2 · +3 PP','Lv. 5 · +2 LP','Lv. 10 · +3 Schaden'].map((t,i)=><button key={i} disabled={level(xp)<[1,2,5,10][i]} aria-pressed={(save.paths?.[owned]??0)===i} onClick={()=>commit({...save,paths:{...save.paths,[owned]:i}})}>{t}</button>)}</div>
-  <p>Der Bonus gilt pro Rang beim Auslösen. Jeder fünfte schwere Treffer des Teams verursacht 50 % kritischen Zusatzschaden.</p>
-  <h2>Farbvarianten</h2>
-  {['Original','Lv. 3 · Polar','Lv. 8 · Neon','Lv. 20 · Gold'].map((t,i)=><button disabled={level(xp)<[1,3,8,20][i]} key={i} aria-pressed={(save.colors?.[owned]??0)===i} onClick={()=>commit({...save,colors:{...save.colors,[owned]:i}})}>{t}</button>)}
-  <h2>Talent</h2><p>Wähle für diesen Kämpfer einen Bonus. Er wächst mit jedem zehnten Level.</p>
-  {talents.map((t,i)=><button key={t} aria-pressed={(save.talents?.[owned]??0)===i} onClick={()=>commit({...save,talents:{...save.talents,[owned]:i}})}>{t}</button>)}
- </>}
  {(!save||panel==='hero')&&<>
   <small>{save?'MEINE CREW · '+xp+' EP · '+save.coins+' MÜNZEN':'KAPITEL 01 · SPRENDLINGEN'}</small>
+  {save&&<><h2>Händler</h2><div className="difficulty">{equipment.map(([name,bonus],i)=>i>0&&<button key={i} disabled={save.coins<100*i||save.done.includes(i-1)||save.bought?.includes(i)} onClick={()=>commit({...save,bought:[...save.bought??[],i],coins:save.coins-100*i})}>{name} · {bonus}<i>{save.done.includes(i-1)||save.bought?.includes(i)?'Im Inventar':100*i+' Münzen'}</i></button>)}</div></>}
   <h2>{save?'Kämpfer wechseln':'Wähle deinen Startcharakter'}</h2>
   <p>{save?'Jede Stufe bringt 5 Leben bis zum Bonuslimit. Antippen zum Auswählen oder Kaufen.':'Die erste Wahl ist gratis. Verdiene Story-Münzen für weitere Kämpfer. '}</p>
   <div className="town-grid">{FIGHTERS.map(f=>{
@@ -268,6 +239,17 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
    </button>
   })}</div>
  </>}
+ {save&&panel==='hero'&&<details><summary>Farben & Spezialisierung</summary>
+
+  <p>Wähle eine Fähigkeit und ihren Ausbau. Rang {Math.min(5,1+Math.floor(level(xp)/10))} · steigt alle zehn Level bis Rang 5.</p>
+  {[FIGHTERS[owned].special,FIGHTERS[owned].special2,THIRD[owned].name].map((t,i)=><button key={i} aria-pressed={(save.skills?.[owned]??0)===i} onClick={()=>commit({...save,skills:{...save.skills,[owned]:i}})}>{t}</button>)}
+  <div className="difficulty">{['Basis','Lv. 2 · +3 PP','Lv. 5 · +2 LP','Lv. 10 · +3 Schaden'].map((t,i)=><button key={i} disabled={level(xp)<[1,2,5,10][i]} aria-pressed={(save.paths?.[owned]??0)===i} onClick={()=>commit({...save,paths:{...save.paths,[owned]:i}})}>{t}</button>)}</div>
+  <p>Der Bonus gilt pro Rang beim Auslösen. Jeder fünfte schwere Treffer des Teams verursacht 50 % kritischen Zusatzschaden.</p>
+  <h2>Farbvarianten</h2>
+  {['Original','Lv. 3 · Polar','Lv. 8 · Neon','Lv. 20 · Gold'].map((t,i)=><button disabled={level(xp)<[1,3,8,20][i]} key={i} aria-pressed={(save.colors?.[owned]??0)===i} onClick={()=>commit({...save,colors:{...save.colors,[owned]:i}})}>{t}</button>)}
+  <h2>Talent</h2><p>Wähle für diesen Kämpfer einen Bonus. Er wächst mit jedem zehnten Level.</p>
+  {talents.map((t,i)=><button key={t} aria-pressed={(save.talents?.[owned]??0)===i} onClick={()=>commit({...save,talents:{...save.talents,[owned]:i}})}>{t}</button>)}
+ </details>}
  {save&&panel==='group'&&<>
   <small>KOOP · 1 BIS 4 SPIELER</small><h2>{conn?'Raum '+conn.code:'Zusammen spielen'}</h2>
   {!conn?<><p>Erstelle eine Gruppe oder gib den Raumcode deiner Freunde ein. Solo kannst du direkt in der Lobby starten.</p>
@@ -290,12 +272,12 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
    <div className="town-list">{sites.map((s,i)=><button onClick={()=>navigate(i)} key={s.id}>
     <img alt="" src={ARENAS[s.id].asset}/><span>{s.name}<i>{save.done.includes(i)?'✓ '+s.item:s.title}</i></span>
    </button>)}</div>
-   {keys.map((k,i)=>!save.keys.includes(i)&&<button key={k.name} onClick={()=>navigate(8+i)}>◆ {k.name}</button>)}
+   {keys.map((k,i)=>!save.keys.includes(i)&&<button key={k.name} onClick={()=>navigate(sites.length+i)}>◆ {k.name}</button>)}
    <p>{cloud} · {save.boost} Bonusstufen durch Ausrüstung</p>
  </>}
  {save&&typeof panel==='number'&&(site?<>
    <div className="quest-cover" style={{backgroundImage:'linear-gradient(transparent,#140e1d),url('+ARENAS[site.id].asset+')'}}><small>{site.name} · {mode==="endless"?"∞":waves(panel,mode)} {waves(panel,mode)>1?'Räume':'Duell'}</small><h2>{site.title}</h2></div>
-   <div className="dialogue"><Portrait id={site.boss}/><p><strong>{foes[panel]}</strong><br/>„{['Für den letzten Zug brauchst du mehr als ein Ticket.','Erst wenn die Glocke fällt, gebe ich das Fragment frei.','Dein Paket? Das hab ich längst weitergeschickt.','Die Uhr ist eingefroren. Genau wie du gleich.','Nach Mitternacht gehört die Villa uns.','Den Pokal musst du dir verdienen.','Drei Schlüssel machen dich noch lange nicht reich.','Du willst die Zeit zurückdrehen? Dann versuch es!'][panel]}“</p></div>
+   <div className="dialogue"><Portrait id={site.boss}/><p><strong>{foes[panel]}</strong><br/>„{['Für den letzten Zug brauchst du mehr als ein Ticket.','Erst wenn die Glocke fällt, gebe ich das Fragment frei.','Dein Paket? Das hab ich längst weitergeschickt.','Die Uhr ist eingefroren. Genau wie du gleich.','Nach Mitternacht gehört die Villa uns.','Den Pokal musst du dir verdienen.','Drei Schlüssel machen dich noch lange nicht reich.','Du willst die Zeit zurückdrehen? Dann versuch es!','Die letzte Runde gehört mir.','Du kennst die Straßen. Aber kennst du noch die Regeln?','Hörst du den Motor? Jetzt geht es los.'][panel]}“</p></div>
    <p>{mode==='normal'?site.story:mode==='world'?'Weltboss · '+foes[panel]:mode==='daily'?'Kopfgeld · '+foes[panel]:mode==='raid'?'Raid · Fünf Räume':'Endlos · Schulhof-Liga'}</p>
    {job&&job[0]===panel&&<button onClick={()=>{commit({...earn(record.current!,65,55),job:save.job+1});message('+65 EP · +55 Münzen');setPanel('lobby')}}>{job[1]}</button>}
    <div className="difficulty">{difficulties.map((d,i)=><button key={d} aria-pressed={difficulty===i} onClick={()=>setDifficulty(i)}>{d}</button>)}</div>
@@ -304,8 +286,8 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
    <p>Boss · {foes[panel]}　/　{mode==='normal'?save.done.includes(panel)?'✓ '+site.item:'Beute · '+site.item:'Relikttruhe'}</p>
    {save.done.includes(panel)&&save.boost<save.done.length&&<button onClick={()=>commit({...record.current!,boost:save.done.length})}>Alle Fundstücke anlegen (+5 LP pro Stück)</button>}
   </>:<>
-   <small>GEHEIMNIS · {keys[panel-8].name}</small><h2>Goldener Schlüssel</h2>
-   {save.keys.includes(panel-8)?<p>Schon gefunden. Du hast {save.keys.length} von 3 Schlüsseln.</p>:<button onClick={()=>{commit({...earn(record.current!,40,30),keys:[...save.keys,panel-8]});setPanel('lobby');message('Schlüssel gefunden · +40 EP')}}>Schlüssel nehmen</button>}
+   <small>GEHEIMNIS · {keys[panel-sites.length].name}</small><h2>Goldener Schlüssel</h2>
+   {save.keys.includes(panel-sites.length)?<p>Schon gefunden. Du hast {save.keys.length} von 3 Schlüsseln.</p>:<button onClick={()=>{commit({...earn(record.current!,40,30),keys:[...save.keys,panel-sites.length]});setPanel('lobby');message('Schlüssel gefunden · +40 EP')}}>Schlüssel nehmen</button>}
   </>)}
  </article></div>}
  {(error||info)&&<div className="quest-warning">{error||info}</div>}

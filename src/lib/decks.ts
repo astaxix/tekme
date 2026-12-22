@@ -17,6 +17,9 @@ export const decks={
  villa:surface('Steg · Haltestelle',0.32,0.89,0.53),
  igs:surface('Steg · Schulhof',0.22,0.74,0.5),
 
+ halle:surface('Hallenvordach',.274,.742,.459),
+ hood:surface('Steg · Innenhof',.29,.666,.523),
+ morchel:surface('Schaufensterkante',.18,.944,.46),
  mcdonalds:surface('Restaurantdach',.385,.84,.496),
  mainz:surface('Bahnhofsvordach',.065,.935,.467),
  elisabeth:surface('Flachdach',.31,.825,.488),

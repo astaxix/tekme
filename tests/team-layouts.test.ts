@@ -5,7 +5,7 @@ import {ARENAS,winnerOf} from '../src/lib/arenas';
 import {arenaPool,decks,teamScene} from '../src/lib/decks';
 import {teamWorld,createWorld,step} from '../src/lib/engine';
 
-test('Teamgame only offers the sixteen playable two-level layouts',()=>{
+test('Teamgame only offers the nineteen playable two-level layouts',()=>{
  assert.deepEqual([...arenaPool(true)].sort(),Object.keys(ARENAS).sort());
  for(const id of arenaPool(true)){
   assert.ok(existsSync('public'+teamScene(id)));
@@ -22,7 +22,7 @@ test('Teamgame only offers the sixteen playable two-level layouts',()=>{
  }
 });
 test('Team-Solo retains basic arenas including the flat McDonald’s stage',()=>{
- assert.equal(arenaPool(false).length,16);
+ assert.equal(arenaPool(false).length,19);
  assert.ok(arenaPool(false).includes('mcdonalds'));
  assert.notEqual(ARENAS.mcdonalds.asset,teamScene('mcdonalds'));
  assert.ok(existsSync('public'+ARENAS.mcdonalds.asset));

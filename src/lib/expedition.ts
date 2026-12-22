@@ -1,4 +1,5 @@
-import {blankInput,createWorld,enemy,sanitizeInput,step,type World} from './engine';
+import {normalize,type Build} from './world-build';
+import {hurt,blankInput,createWorld,enemy,sanitizeInput,step,type World} from './engine';
 import {FIGHTERS} from './fighters';
 import type {ArenaId} from './arenas';
 
@@ -6,7 +7,7 @@ export type Mode='world'|'normal'|'raid'|'daily'|'endless';
 export const today=()=>Math.floor(Date.now()/86400000);
 export const talents=['Vitalität · mehr LP','Fokus · mehr Startenergie','Regeneration · Heilung'];
 export const difficulties=['Normal','Schwer','Episch','Albtraum'];
-export const foes=['Der Schaffner','Glockenwächter','Express-Kurier','Frostkönigin','Der Nachtwächter','Hofmeister','Chipbaron','Goldener Drache'];
+export const foes=['Der Schaffner','Glockenwächter','Express-Kurier','Frostkönigin','Der Nachtwächter','Hofmeister','Chipbaron','Goldener Drache','Hallenmeister','Die Nachtschicht','Der Mechaniker'];
 export const sites=[
  {id:'bahnhof',name:'Bahnhof',x:315,y:798,boss:10,item:'Schaffnermütze',title:'Der letzte Zug',story:'Der Fahrplan zeigt nur noch 03:17. Besiege die Wache und sichere die erste Spur des verschwundenen Zugs.'},
  {id:'schule',name:'Grundschule',x:374,y:445,boss:7,item:'Kreidestaub',title:'Die stumme Glocke',story:'Die Uhr steht still. Hinter dem Schultor verteidigt ein Wächter den zweiten Teil des Fahrplans.'},
@@ -15,10 +16,13 @@ export const sites=[
  {id:'villa',name:'Villa',x:741,y:327,boss:3,item:'Wappenring',title:'Die Nachtwache',story:'Aus den Rundfenstern blinkt ein Notsignal. Überwinde die drei Wächter der Villa.'},
  {id:'igs',name:'IGS',x:1195,y:797,boss:2,item:'Teamabzeichen',title:'Die Schulhof-Liga',story:'Drei Gegner, ein Pokal. Gewinne das Turnier am Klettergerüst und hol dir das Teamabzeichen.'},
  {id:'casino',name:'Casino Fun',x:1240,y:370,boss:11,item:'Goldener Chip',title:'Tresor 777',story:'Drei goldene Schlüssel öffnen den Tresor. Im Inneren lauert die Jackpot-Crew.'},
- {id:'asia',name:'Asia Bistro',x:1310,y:557,boss:17,item:'Drachenschuppe',title:'Der goldene Drache',story:'Die drei Fragmente zeigen auf das Bistro. Der letzte Wächter hält die Zeit an. Bring die Bahnhofsuhr wieder zum Laufen!'}
+ {id:'asia',name:'Asia Bistro',x:1310,y:557,boss:17,item:'Drachenschuppe',title:'Der goldene Drache',story:'Die drei Fragmente zeigen auf das Bistro. Der letzte Wächter hält die Zeit an. Bring die Bahnhofsuhr wieder zum Laufen!'},
+ {id:'halle',name:'Wißberghalle',x:0,y:0,boss:2,item:'Siegerband',title:'Letzte Runde',story:'Der Hallenmeister hält den Seiteneingang verschlossen. Gewinne das Turnier auf dem Vorplatz.'},
+ {id:'hood',name:'Alte Hood',x:0,y:0,boss:5,item:'Hausschlüssel',title:'Zurück im Hof',story:'Die Nachtschicht hat den Schlüssel zum alten Viertel. Stelle dich der Crew im Innenhof.'},
+ {id:'morchel',name:'Autohaus Morchel',x:0,y:0,boss:9,item:'Zündkerze',title:'Volle Drehzahl',story:'Ein Motor heult auf. Kämpfe dich am Showroom vorbei und fordere den Mechaniker heraus.'}
 ] as const;
 export const keys=[{x:520,y:226,name:'Weinberg'},{x:985,y:210,name:'Kirche'},{x:831,y:924,name:'Freibad'}];
-export type Save={colors?:Record<number,number>;paths?:Record<number,number>;skills?:Record<number,number>;worldDay?:number;ranked?:boolean;relics?:number[];equipped?:Record<number,number>;raidWeek?:number;talents?:Record<number,number>;daily?:number;best?:number;fighter:number;xp:Record<number,number>;coins:number;x:number;y:number;done:number[];keys:number[];job:number;wins:number;claims:string[];boost:number};
+export type Save={bought?:number[];loadouts?:Record<number,Build>;colors?:Record<number,number>;paths?:Record<number,number>;skills?:Record<number,number>;worldDay?:number;ranked?:boolean;relics?:number[];equipped?:Record<number,number>;raidWeek?:number;talents?:Record<number,number>;daily?:number;best?:number;fighter:number;xp:Record<number,number>;coins:number;x:number;y:number;done:number[];keys:number[];job:number;wins:number;claims:string[];boost:number};
 export function starter(fighter:number):Save{return {fighter,xp:{[fighter]:0},coins:0,x:352,y:856,done:[],keys:[],job:0,wins:0,claims:[],boost:0}}
 export const level=(xp:number)=>Math.min(100,1+Math.floor(xp/150));
 export const price=(id:number)=>300+100*(id%4);
@@ -55,7 +59,7 @@ export function reward(s:Save,id:string,site:number,wave:number,mode:Mode="norma
  return {...next,claims:[...s.claims.slice(-49),id],wins:s.wins+1,done:first?[...s.done,site]:s.done};
 }
 export const waves=(site:number,mode:Mode="normal")=>mode==="daily"||mode==="world"?1:mode==="raid"?5:mode==="endless"?Infinity:site<3?1:3;
-export type Member={color?:number;path?:number;skill?:number;relic?:number;talent?:number;id:string;name:string;fighter:number;level:number;x:number;y:number;last:number;ready:boolean};
+export type Member={build?:Build;color?:number;path?:number;skill?:number;relic?:number;talent?:number;id:string;name:string;fighter:number;level:number;x:number;y:number;last:number;ready:boolean};
 export type Encounter={strikes:number;hits:{x:number;y:number;at:number;amount:number;crit:boolean}[];builds:{rank:number;skill:number;path:number;color:number}[];attack?:{lanes:number[];radius:number;at:number;hit?:boolean};next?:number;left?:number[];revived?:number[];rescue?:number;combo?:number;mode:Mode;difficulty:number;id:string;site:number;wave:number;ids:string[];world:World;max:number;at:number};
 export type Party={public?:boolean;loot?:{mode:Mode;difficulty:number;id:string;site:number;wave:number;ids:string[]}[];members:Member[];battle?:Encounter};
 export function encounter(members:Member[],site:number,wave:number,id:string,now:number,mode:Mode="normal",difficulty=0):Encounter{
@@ -69,7 +73,12 @@ export function encounter(members:Member[],site:number,wave:number,id:string,now
   p.x=740+i*155;p.hp=p.maxHp=100+Math.min(120,(m.level-1)*5);const rank=1+Math.floor(m.level/10);
   if(!m.talent)p.hp=p.maxHp+=rank*5;
   p.energy=m.talent===1?Math.min(100,65+rank*4):50;
-  if(m.talent===2)Object.assign(p,{regen:rank+1});
+  p.build=normalize(m.build,m.level);
+  const {gear,r}=p.build;
+  p.hp=p.maxHp=Math.round((p.hp+gear[0]*10+(m.relic??0)*4+r[0]*6)*(1+.03*r[1]));
+  p.tempHp=r[7]*6;
+  p.energy=Math.min(100,p.energy+r[21]*5+gear[5]*10);
+  Object.assign(p,{regen:(m.talent===2?rank+1:0)+r[3]});
   return p;
  }));
  foe.x=1680;foe.hp=foe.maxHp=Math.round((75+site*7+(final?30:0))*(1+(members.length-1)*.68)*(1+difficulty*.4)*(mode==="world"?2.2:mode==="raid"?1.65:mode==="endless"?1+wave*.15:1));
@@ -101,7 +110,7 @@ export function simulate(b:Encounter,dt:number){
   if(attack&&w.time>=attack.at&&!attack.hit){
    attack.hit=true;
    for(const p of allies)if(p.hp>0&&attack.lanes.some(x=>Math.abs(p.x-x)<attack.radius)){
-    p.hp=Math.max(0,p.hp-(p.input.block?3:8+phase*2+b.difficulty));
+    hurt(p,p.input.block?3:8+phase*2+b.difficulty);
    }
   }
   if(attack&&w.time>attack.at+.38)delete b.attack;
@@ -199,5 +208,5 @@ export function update(room:Party,id:string,cmd:Record<string,unknown>,now:numbe
 function readMember(cmd:Record<string,unknown>,id:string,last:number):Member{
  const number=(v:unknown,max:number)=>Math.max(0,Math.min(max,Math.floor(Number(v)||0)));
  const fighter=number(cmd.fighter,FIGHTERS.length-1);
- return {path:number(cmd.path,3),skill:number(cmd.skill,2),color:number(cmd.color,3),relic:number(cmd.relic,6),talent:number(cmd.talent,2),id,last,fighter,name:String(cmd.name||FIGHTERS[fighter].name).slice(0,16),level:Math.max(1,number(cmd.level,100)),x:number(cmd.x,1650),y:number(cmd.y,1100),ready:false};
+ return {build:normalize(cmd.build as Build,Math.max(1,number(cmd.level,100))),path:number(cmd.path,3),skill:number(cmd.skill,2),color:number(cmd.color,3),relic:number(cmd.relic,6),talent:number(cmd.talent,2),id,last,fighter,name:String(cmd.name||FIGHTERS[fighter].name).slice(0,16),level:Math.max(1,number(cmd.level,100)),x:number(cmd.x,1650),y:number(cmd.y,1100),ready:false};
 }

@@ -1,0 +1,56 @@
+.story-town .adventure{grid-template-rows:auto auto repeat(6,1fr);width:25%;gap:1.15dvh}
+.story-town .adventure h1{font-size:min(4vw,8dvh);letter-spacing:.015em}
+.adventure button b{margin-left:auto;background:#ffbc74;color:#271a14;border-radius:20px;padding:1px 7px;font-size:.82em}
+.story-town .adventure button{border-left:3px solid #ffbd7d;box-shadow:0 6px 15px #110c1e44}
+.story-town .adventure button:nth-of-type(n+4){border-left-color:#89dbea}
+.story-town .adventure button:nth-of-type(n+4) svg{color:#89dbea}
+.adventure-team>div:after{content:'';position:absolute;bottom:2.5em;width:min(18vw,30vh);height:4vh;background:radial-gradient(ellipse,#ffb45655,transparent 68%);z-index:-1}
+.story-town .next-up{overflow:hidden;padding:1.25vw;background:linear-gradient(145deg,#32202cf7,#100f20f7);box-shadow:0 14px 40px #0e081e66}
+.mission-art{margin:-1.25vw -1.25vw 0;height:15dvh;background-size:cover;background-position:center;mask-image:linear-gradient(black 55%,transparent)}
+.kit{--gem:#ffcb83;position:absolute;inset:max(62px,15dvh) 5vw 4dvh 7vw;display:grid;grid-template-rows:auto 1fr;border:1px solid #baa07788;border-radius:14px;box-shadow:0 0 0 100vmax #070716a1,0 20px 60px #060611;background:radial-gradient(ellipse at 42% 100%,#322338,#0e1221 76%);font-size:clamp(11px,min(1.6vw,3.2vh),18px);overflow:auto;touch-action:pan-y}
+.kit header,.kit nav,.slots{display:flex;align-items:center;gap:.45em}
+.kit header{padding:.52em 1em;border-bottom:1px solid #ffcf832e;background:linear-gradient(90deg,#ffb16818,transparent)}
+.kit header strong{font:italic 900 1.65em TekmeDisplay;text-transform:uppercase;margin:auto}
+.kit small{font-weight:bold;font-size:.87em;text-transform:uppercase;color:var(--gem);letter-spacing:.08em}
+.kit button{padding:.6em;border-radius:6px;font-size:1em;background:linear-gradient(#33314677,#121120);transition:border-color .15s,background .15s}
+.kit button[aria-pressed=true]{border-color:var(--gem);background:#ffbf6a18;color:var(--gem)}
+.kit .gold{color:#251a1b;background:linear-gradient(#ffdaa0,#eeaa69);border-color:#ffcf83}
+.kit h3{margin:.35em 0;font-size:1.35em}
+.kit p{line-height:1.3;color:#ccc4d2;margin:.5em 0;font-size:.93em}
+.tree-area,.kit-grid{display:grid;min-height:0;grid-template-columns:24% 1fr 27%;gap:1vw;padding:1vw}
+.tree-area nav{flex-direction:column;align-items:stretch}
+.tree-area nav button,.kit .spell-row{display:flex;align-items:center;gap:.48em;flex:1;padding:.42em}
+.tree-area nav svg,.kit .spell-row svg{font-size:1.3em;color:var(--gem)}
+.tree-area nav b{margin-left:auto}
+.kit aside,.kit-grid>section{min-width:0;background:#05091466;padding:.9em;border-radius:10px;border:1px solid #ffcf842e;overflow:auto}
+.kit aside{display:flex;flex-direction:column;gap:.35em}
+.kit aside>svg{color:var(--gem);font-size:3.5em;filter:drop-shadow(0 1px 9px var(--gem));flex-shrink:0}
+.skill-web{position:relative;background:radial-gradient(ellipse,#73546e38,transparent 72%)}
+.skill-web>svg{position:absolute;width:100%;height:100%;stroke:var(--gem);stroke-width:.7;opacity:.5;fill:none}
+.kit .node{position:absolute;transform:translate(-50%,-50%);border-radius:50%;width:min(5.5vw,10vh);aspect-ratio:1;padding:0;display:grid;place-items:center;background:radial-gradient(#393343,#161420);border:1px solid #746c80}
+.kit .node svg{font-size:1.6em}
+.kit .node span{position:absolute;top:102%;white-space:nowrap;letter-spacing:.01em;font-size:.86em;padding:.1em .3em;background:#1a1524;border-radius:5px}
+.kit .node[data-lit=true]{color:var(--gem);border-color:var(--gem)}
+.kit .node[aria-pressed=true]{outline:2px solid var(--gem);outline-offset:3px;box-shadow:0 0 24px color-mix(in srgb,var(--gem) 38%,transparent)}
+.n0{top:17%;left:50%}.n1,.n2{top:50%}.n3,.n4{top:83%}.n1,.n3,.magic .n4{left:24%}.n2,.n4,.magic .n3{left:76%}
+.kit-grid{grid-template-columns:32% 1fr 27%}
+.paperdoll{display:grid;grid-template-columns:1fr 1fr;gap:.5em;align-items:center;position:relative;background:radial-gradient(ellipse at 50% 70%,#ffe8a529,transparent 70%)}
+.paperdoll .dossier-sprite{position:absolute;bottom:8%;width:61%;max-width:31vh;left:50%;transform:translateX(-50%);filter:drop-shadow(0 7px 10px #000)}
+.kit .paperdoll button,.kit .pack button{position:relative;display:grid;place-items:center;aspect-ratio:1;padding:0;font-size:min(3.2vw,6.6vh);color:var(--gem);background:radial-gradient(ellipse at bottom,color-mix(in srgb,var(--gem) 29%,#100c1e),#0f1019);border-color:color-mix(in srgb,var(--gem) 55%,transparent)}
+.paperdoll button{width:min(5.2vw,11vh)}
+.paperdoll button:nth-of-type(even){justify-self:end}
+.paperdoll button[aria-pressed=false],.pack button[data-empty=true]{filter:grayscale(1);opacity:.5}
+.pack{display:grid;grid-template-columns:repeat(4,1fr);gap:.38em;margin:.55em auto;width:min(100%,51vh)}
+.pack button svg+svg{position:absolute;bottom:5%;right:5%;font-size:.46em;color:white}
+.kit .pack button[aria-pressed=true]{outline:2px solid var(--gem);outline-offset:1px}
+.kit-grid nav button,.slots button{flex:1;font-size:.9em}
+.kit .spell-row{width:100%;margin-top:.3em}
+@media(max-height:400px){.kit{inset:54px 2vw 2vh 6.7vw}.kit header{padding:.3em .8em}.kit .pack{width:min(100%,45vh)}.kit-grid>section,.kit aside{padding:.52em}.kit .tree-area{grid-template-columns:26% auto 28%}}
+@media(orientation:portrait){.mission-art{display:none}.story-town .adventure{width:41%}.kit{inset:54px 3vw 2vh}.tree-area,.kit-grid{grid-template-columns:1fr 1fr;grid-template-rows:55% auto}.kit aside{grid-column:span 2}.kit .node{width:10vw}.tree-area{grid-template-columns:40% auto}.kit .pack button,.kit .paperdoll button{font-size:5vw}.paperdoll button{width:9vw}.kit-grid nav{flex-wrap:wrap}}
+.paperdoll[data-color="1"] .dossier-sprite{filter:hue-rotate(190deg)}
+.paperdoll[data-color="2"] .dossier-sprite{filter:hue-rotate(285deg) saturate(1.6)}
+.paperdoll[data-color="3"] .dossier-sprite{filter:sepia(.8) saturate(1.7)}
+.kit .paperdoll{border:1px solid #ffca7e28;border-radius:8px;background:radial-gradient(ellipse at 50% 62%,#ffe39c23,transparent 58%),repeating-radial-gradient(ellipse at 50% 83%,#efc8921f 0 1px,transparent 1px 14px) center bottom / 80% 16% no-repeat}
+.kit .paperdoll button[aria-pressed=true]{box-shadow:inset 0 0 12px #fff3,0 0 12px #ffc27726}
+.kit .node span{z-index:2}
+.story-town .kit .pack button[data-empty=true] svg+svg{color:#ffcd83}

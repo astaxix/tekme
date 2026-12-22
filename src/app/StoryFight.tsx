@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState,type RefObject} from 'react';
 import {grades,relics,treasure,foes,simulate,sites,waves,type Encounter} from '@/lib/expedition';
 import {blankInput,type Input} from '@/lib/engine';
+import {nodes} from '@/lib/world-build';
 import {FIGHTERS} from '@/lib/fighters';
 import {adventureArt} from '@/lib/adventure-art';
 import {daylight} from '@/lib/daylight';
@@ -69,7 +70,7 @@ export default function StoryFight({battle,online,slot,input,muted,host,leave,ad
     <progress max={p.maxHp??100} value={bar.hp}/>{i===slot&&<PowerBar energy={bar.energy}/>}</div>
   })}</div>
   <button className="quest-exit" onClick={leave}>Verlassen</button>
-  {!status&&<BattleControls input={input} character={self.character} energy={bars[slot].energy} scale={1} opacity={.83} disabled={false}/>}
+  {!status&&<BattleControls spellNames={self.build?.spells.map(i=>i?nodes[21+i][0]:'')} input={input} character={self.character} energy={bars[slot].energy} scale={1} opacity={.83} disabled={false}/>}
   {status==='end'?<div className="quest-shade"><article className="quest-box">
     <small>{site.name} · {battle.wave} / {battle.mode==='endless'?'∞':waves(battle.site,battle.mode)}</small><h2>{won?more?'Raum geschafft':'Sieg!':'Niederlage'}</h2>
     {won&&<div className="reward-chest"><i/><b>{relics[loot]} · {grades[loot]}</b></div>}

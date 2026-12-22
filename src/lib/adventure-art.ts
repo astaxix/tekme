@@ -1,12 +1,36 @@
 import type {Encounter} from './expedition';
 export const signatures=[
  ['Gleisblitz','#ffb748'],['Pausengong','#54d9ff'],['Chilifeuer','#ff5e39'],['Eissplitter','#90f6ff'],
- ['Blutmond','#fe5988'],['Kettenstoß','#a0dd54'],['Jackpot','#ffce46'],['Drachenfeuer','#ff6834']
+ ['Blutmond','#fe5988'],['Kettenstoß','#a0dd54'],['Jackpot','#ffce46'],['Drachenfeuer','#ff6834'],['Schallwelle','#eeac58'],['Hofgewitter','#b68dff'],['Zündfunke','#ff4e46']
 ] as const;
 export function adventureArt(c:CanvasRenderingContext2D,b:Encounter){
  const {attack,world:w}=b;
  if(w.phase!=='fight')return;
  const [name,color]=signatures[b.site];
+ for(const p of w.players){
+  const cast=p.cast;
+  if(!cast||cast.until<=w.time)continue;
+  const t=1-(cast.until-w.time)/.6,healing=cast.spell===2;
+  const x=(healing?p.x:cast.x)+30,y=1030-(healing?p.y:cast.y);
+  c.save();c.translate(x,y);
+  c.globalAlpha=Math.max(0,1-t*t);c.lineCap='round';
+  c.strokeStyle=['','#ff8734','#69f6b6','#93dbff'][cast.spell];
+  if(cast.spell===1){
+   const dx=p.x-cast.x,dy=cast.y-p.y;
+   for(let j=0;j<3;j++){
+    c.beginPath();c.moveTo(dx,dy);c.quadraticCurveTo(dx*.4,dy*.4-(j-1)*240*t,0,0);
+    c.lineWidth=[36,14,5][j];c.strokeStyle=['#ff552780','#ffae3d','#fff4ba'][j];c.stroke();
+   }
+  }
+  for(let i=0;i<14;i++){
+   c.rotate(Math.PI/7);c.save();c.translate((40+230*t)*(i%2?.75:1),0);
+   c.beginPath();c.moveTo(-14,0);c.lineTo(30,0);
+   if(healing){c.moveTo(8,-22);c.lineTo(8,22)}
+   if(cast.spell===3){c.moveTo(0,-16);c.lineTo(15,0);c.lineTo(0,16)}
+   c.lineWidth=9;c.stroke();c.restore();
+  }
+  c.restore();
+ }
  c.save();c.scale(c.canvas.width/2600,c.canvas.height/1300);
  c.textAlign='center';c.font='bold 41px sans-serif';c.lineWidth=8;c.strokeStyle='#130e20';
  function label(text:string,y:number){
@@ -62,5 +86,5 @@ export function insignia(c:CanvasRenderingContext2D,site:number,time:number){
  c.closePath();c.stroke();c.fill();
  c.beginPath();c.arc(0,0,31,0,Math.PI*2);c.fillStyle='#181326';c.fill();c.strokeStyle=color;c.stroke();
  c.fillStyle=color;c.textAlign='center';c.textBaseline='middle';c.font='bold 40px sans-serif';
- c.fillText(['ϟ','♟','✦','❄','☾','★','7','♛'][site],0,2);c.restore();
+ c.fillText(['ϟ','♟','✦','❄','☾','★','7','♛','♦','⚡','⚙'][site],0,2);c.restore();
 }

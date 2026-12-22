@@ -7,7 +7,7 @@ import {SKILL_COST,type Input} from '@/lib/engine';
 import {symbols} from '@/lib/signatures';
 import {THIRD} from '@/lib/special-three';
 
-type Props={input:RefObject<Input>;character:number;energy:number;scale:number;opacity:number;disabled:boolean;handWeapon?:boolean};
+type Props={spellNames?:string[];input:RefObject<Input>;character:number;energy:number;scale:number;opacity:number;disabled:boolean;handWeapon?:boolean};
 const directions=['left','right','up','down'] as const;
 
 type AxialDirection=-1|0|1;
@@ -184,7 +184,7 @@ function ActionButton({input,control,label,className,ready=true,children,style}:
  }} onPointerUp={release} onPointerCancel={cancel} onLostPointerCapture={release} onKeyDown={e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();e.stopPropagation();if(ready){key.current=true;rememberTap();sync();}}}} onKeyUp={e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();e.stopPropagation();key.current=false;sync();}}} onBlur={()=>{if(key.current){key.current=false;sync();}}}>{children}</button>;
 }
 
-export default function BattleControls({input,character,energy,scale,opacity,disabled,handWeapon=false}:Props){
+export default function BattleControls({spellNames,input,character,energy,scale,opacity,disabled,handWeapon=false}:Props){
  useEffect(()=>{
   const suppress=(e:Event)=>{
    const target=e.target;
@@ -195,7 +195,7 @@ export default function BattleControls({input,character,energy,scale,opacity,dis
   return ()=>events.forEach(name=>document.removeEventListener(name,suppress,true));
  },[]);
  const fighter=FIGHTERS[character];
- const specials=[{control:'special',name:fighter.special,key:'I',roman:'I'},{control:'special2',name:fighter.special2,key:'O',roman:'II'},{control:'special3',name:THIRD[character].name,key:'P',roman:'III'}] as const;
+ const specials=[{control:'special',name:spellNames?.[0]||fighter.special,key:'I',roman:'I'},{control:'special2',name:spellNames?.[1]||fighter.special2,key:'O',roman:'II'},{control:'special3',name:spellNames?.[2]||THIRD[character].name,key:'P',roman:'III'}] as const;
  const style={'--controls-scale':scale,'--controls-opacity':opacity} as CSSProperties;
  return <div className="battle-controls" style={style}>
   <Joystick input={input} disabled={disabled}/>
