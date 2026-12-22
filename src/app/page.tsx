@@ -148,7 +148,8 @@ export default function Home(){
  };
  useEffect(()=>{if(view==='training')preloadBattle([selected,opponent],arena);},[view,selected,opponent,arena]);
  useEffect(()=>{if(roomOpen){const fighters=players.flatMap(p=>p?[p.character]:[]);if(fighters.length)preloadBattle(fighters,arena);}},[roomOpen,players,arena]);
- const startTraining=()=>{setOpponent((selected+1)%FIGHTERS.length);transition('training');};
+ const [fromFighters,setFromFighters]=useState(false);
+ const startTraining=()=>{setFromFighters(view==='fighters');setOpponent((selected+1)%FIGHTERS.length);transition('training');};
  const startCampaign=async()=>{
   if(progressLock.current)return;
   setProgressError(null);
@@ -292,7 +293,7 @@ export default function Home(){
      openBox={price=>void shopAction(price)}
      equipClassic={(item,flag)=>void shopAction('equip',item,selected,flag)}
      goShop={()=>showProgress('shop')} bag={progress?.bag} trade={(action,item)=>void shopAction(action,item)} coins={profile?.coins??null} onLogin={()=>showAccount('login',view)} owned={progress?.airpodsOwned} busy={progressBusy} feedback={progressError} onBuy={()=>void shopAction('buy')} bottleOwned={progress?.bottleOwned} onBuyBottle={()=>void shopAction('buy','broken-bottle')} onFighters={()=>{setInspected(selected);transition('fighters');setProgressError(null);}}/>:
-    view==='training'?<TrainingPanel opponent={opponent} choose={setOpponent} fighter={selected} start={()=>beginSolo(opponent)}><ArenaPicker value={arena} onChange={setArena}/></TrainingPanel>:<><CampaignPanel nextStage={profile?progress?.stage??0:guestStage} signedIn={Boolean(profile)} onStart={()=>void startCampaign()} onSignIn={()=>showAccount('login','campaign')} busy={progressBusy}/>{progressError&&<p className="error-message" role="alert">{progressError}</p>}</>}
+    view==='training'?<TrainingPanel alreadyChosen={fromFighters} pick={id=>{choose(id);setOpponent((id+1)%FIGHTERS.length);}} opponent={opponent} choose={setOpponent} fighter={selected} start={()=>beginSolo(opponent)}><ArenaPicker value={arena} onChange={setArena}/></TrainingPanel>:<><CampaignPanel nextStage={profile?progress?.stage??0:guestStage} signedIn={Boolean(profile)} onStart={()=>void startCampaign()} onSignIn={()=>showAccount('login','campaign')} busy={progressBusy}/>{progressError&&<p className="error-message" role="alert">{progressError}</p>}</>}
 
   </>}
   {match&&<section className="match-screen">

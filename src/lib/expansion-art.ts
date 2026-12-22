@@ -2,7 +2,7 @@ import {positionGrip} from './bottle-art';
 import {FLOOR,type Player,type SkillEffect,type World} from './engine';
 type C=CanvasRenderingContext2D;
 type Draw=(id:number,index:number,h:number)=>void;
-export function gear(c:C,p:Player){
+export function gear(c:C,p:Player,index:number){
  if(p.action==='ko'||p.action==='knockdown')return;
  c.save();
  if(p.input.halo){
@@ -10,9 +10,8 @@ export function gear(c:C,p:Player){
   c.beginPath();c.ellipse(0,-348+6*Math.sin(p.actionTime*4),50,11,-.1,0,Math.PI*2);c.stroke();
   c.strokeStyle='#fffbd6';c.lineWidth=3;c.stroke();
  }
- if(p.input.sword&&!p.action.startsWith('special')){
-  positionGrip(c,p);
-  c.fillStyle='#242438';c.fillRect(-8,-11,16,42);c.fillStyle='#ceb9a6';c.fillRect(-11,-15,22,10);
+ if(p.input.sword&&positionGrip(c,p,index)){
+  c.fillStyle='#242438';c.fillRect(-7,10,14,18);c.fillStyle='#ceb9a6';c.fillRect(-12,-19,24,9);
   c.shadowBlur=15;c.shadowColor='#26dfff';c.lineCap='round';c.strokeStyle='#28deff';c.lineWidth=13;
   c.beginPath();c.moveTo(0,-18);c.lineTo(0,-155);c.stroke();c.lineWidth=6;c.strokeStyle='white';c.stroke();
  }

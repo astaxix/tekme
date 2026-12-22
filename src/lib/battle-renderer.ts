@@ -398,8 +398,8 @@ export class BattleRenderer{
    }
    c.restore();
   }
-  if(!mouse)gear(c,pose);
-  if(!mouse&&!p.input.sword&&this.hands[slot]&&!(p.character===4&&p.action==='special2'))drawHeldBottle(c,pose,this.reduced);
+  if(!mouse)gear(c,pose,frame.index);
+  if(!mouse&&!p.input.sword&&this.hands[slot]&&!(p.character===4&&p.action==='special2'))drawHeldBottle(c,pose,this.reduced,frame.index);
   if(p.character<9&&p.action==='special3'&&p.actionTime<THIRD[p.character].active){const third=THIRD[p.character];windup(c,third.kind,p.actionTime/third.active,this.reduced);}
   if(technique){
    c.restore();
