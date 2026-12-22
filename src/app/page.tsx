@@ -19,7 +19,6 @@ import type {Session} from '@/lib/team';
 import Team from './Team';
 import GameEntry from './GameEntry';
 import {items} from '@/lib/items';
-import TestTraining from './TestTraining';
 import ShopPanel from './ShopPanel';
 import CampaignPanel from './CampaignPanel';
 import TrainingPanel from './TrainingPanel';
@@ -53,7 +52,6 @@ export default function Home(){
  const [arena,setArena]=useState<ArenaId>(DEFAULT_ARENA);
  const [poll,setPoll]=useState<Ballot|null>(null);
  const [showResult,result]=useState(false);
- const [testMode,setTestMode]=useState(false);
  const [entered,setEntered]=useState(false),[controlScale,setControlScale]=useState(1),[controlOpacity,setControlOpacity]=useState(.68),[fluid,setFluid]=useState(false),[earned,setEarned]=useState<{xp:number;coins:number;level:number}|null>(null);
  const [joined,setJoined]=useState<Session|null>(null);
  const [both,setBoth]=useState(false);
@@ -267,7 +265,6 @@ export default function Home(){
   <div role="status"><span>TEAM-EINLADUNG</span><strong>{invitation.username} lädt dich zum Teamkampf ein</strong></div>
   <div className="duel-toast-actions"><button className="secondary" disabled={busy||duelBusy} onClick={()=>respondTeam(false)}>Ablehnen</button><button className="primary" disabled={busy||duelBusy} onClick={()=>respondTeam(true)}>Beitreten</button></div>
  </aside>;
- if(testMode&&view==='menu'&&!match)return <TestTraining exit={()=>setTestMode(false)}/>;
  if(team&&(entered||profile))return <Team both={both} onFight={setTeamFight} key={joined?.code} initial={joined} popup={teamPopup} friends={social?.friends??[]} fighter={selected} name={profile?.username||''} muted={muted} exit={()=>{history.replaceState(null,'','/');setTeam(false);setJoined(null);if(profile)void progressApi<{progress:CampaignProgress}>().then(r=>applyProgress(r.progress)).catch(()=>{});void refreshSocial()}}/>;
  return <main data-ui="mobile-2" className={match?'app in-match':`app tekme-view-${view}`}>
   {!match&&<>
@@ -289,7 +286,7 @@ export default function Home(){
      {view==='menu'?<button className="menu-next" onClick={showFighters}>Weiter <ArrowRight/></button>:<button className="menu-next menu-back" onClick={showMenu}><ArrowLeft/> Zurück</button>}
     </div>
    </header>
-   {view==='menu'?<><ArenaMenu inventory={()=>showProgress('inventory')} xp={profile?.xp??0} coins={profile?.coins??0} shop={()=>showProgress('shop')} account={()=>showAccount(profile?'login':'register')} team={v=>{setBoth(v);setTeam(true)}} online={()=>{setModal('online');setNetworkError('');}} training={startTraining} campaign={()=>showProgress('campaign')}/><div className="arcade-music-dock"><button className="test-toggle" aria-pressed={false} onClick={()=>setTestMode(true)}>3D</button><MusicSwitch enabled={music.enabled} onToggle={music.toggle}/></div></>:
+   {view==='menu'?<><ArenaMenu inventory={()=>showProgress('inventory')} xp={profile?.xp??0} coins={profile?.coins??0} shop={()=>showProgress('shop')} account={()=>showAccount(profile?'login':'register')} team={v=>{setBoth(v);setTeam(true)}} online={()=>{setModal('online');setNetworkError('');}} training={startTraining} campaign={()=>showProgress('campaign')}/><div className="arcade-music-dock"><MusicSwitch enabled={music.enabled} onToggle={music.toggle}/></div></>:
     view==='fighters'?<FighterSelection inspected={inspected} selected={selected} choose={id=>{choose(id);setInspected(id);setProgressError(null);}} training={startTraining} online={()=>{setModal('online');setNetworkError('');}} airpodsOwned={progress?.airpodsOwned} airpodsFighters={progress?.airpodsFighters} gearBusy={progressBusy} gearMessage={progressError} onEquip={(id,flag)=>void shopAction('equip','airpods-pro',id,flag)} bottleOwned={progress?.bottleOwned} bottleFighters={progress?.bottleFighters} onBottleEquip={(id,flag)=>void shopAction('equip','broken-bottle',id,flag)} onShop={()=>showProgress('shop')}/>:
     view==='inventory'||view==='shop'?<ShopPanel key={view} inventory={view==='inventory'} progress={progress} fighter={selected}
      openBox={price=>void shopAction(price)}
