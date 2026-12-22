@@ -26,7 +26,13 @@ export const sites=[
  {id:'kupfer',name:'Kupferbergterrasse',x:0,y:0,boss:3,item:'Kupferschlüssel',title:'Das dreizehnte Tor',story:'Die Bronzemaske passt in die Tür unter den Arkaden. Der Kellermeister bewacht das letzte Zahnrad. Hol es zurück und bring die Mainzer Uhren wieder in Gang.'}
 ] as const;
 export const keys=[{x:520,y:226,name:'Weinberg'},{x:985,y:210,name:'Kirche'},{x:831,y:924,name:'Freibad'}];
-export type Save={mainz?:boolean;bought?:number[];loadouts?:Record<number,Build>;colors?:Record<number,number>;paths?:Record<number,number>;skills?:Record<number,number>;worldDay?:number;ranked?:boolean;relics?:number[];equipped?:Record<number,number>;raidWeek?:number;talents?:Record<number,number>;daily?:number;best?:number;fighter:number;xp:Record<number,number>;coins:number;x:number;y:number;done:number[];keys:number[];job:number;wins:number;claims:string[];boost:number};
+export type Save={step?:number;mainz?:boolean;bought?:number[];loadouts?:Record<number,Build>;colors?:Record<number,number>;paths?:Record<number,number>;skills?:Record<number,number>;worldDay?:number;ranked?:boolean;relics?:number[];equipped?:Record<number,number>;raidWeek?:number;talents?:Record<number,number>;daily?:number;best?:number;fighter:number;xp:Record<number,number>;coins:number;x:number;y:number;done:number[];keys:number[];job:number;wins:number;claims:string[];boost:number};
+export const journey=[0,1,2,7,8,9,10,-2,11,12,13,14];
+export function journeyStep(s:Save){
+ if(s.step!==undefined)return s.step;
+ // Older saves have only a list of first clears. Keep the train interlude.
+ return journey.findIndex(i=>!s.done.includes(i));
+}
 export function starter(fighter:number):Save{return {fighter,xp:{[fighter]:0},coins:0,x:352,y:856,done:[],keys:[],job:0,wins:0,claims:[],boost:0}}
 export const level=(xp:number)=>Math.min(100,1+Math.floor(xp/150));
 export const price=(id:number)=>300+100*(id%4);
@@ -60,7 +66,8 @@ export function reward(s:Save,id:string,site:number,wave:number,mode:Mode="norma
  if(s.relics?.includes(grade))next.coins+=10*(grade+1);
  if(mode==='daily')next.daily=today();
  if(mode==='endless')next.best=Math.max(s.best||0,wave);
- return {...next,claims:[...s.claims.slice(-49),id],wins:s.wins+1,done:first?[...s.done,site]:s.done};
+ const step=journeyStep(s);
+ return {...next,step:final&&journey[step]===site?step+1:step,claims:[...s.claims.slice(-49),id],wins:s.wins+1,done:first?[...s.done,site]:s.done};
 }
 export const waves=(site:number,mode:Mode="normal")=>mode==="daily"||mode==="world"?1:mode==="raid"?5:mode==="endless"?Infinity:site<3?1:3;
 export type Member={build?:Build;color?:number;path?:number;skill?:number;relic?:number;talent?:number;id:string;name:string;fighter:number;level:number;x:number;y:number;last:number;ready:boolean};
@@ -212,5 +219,5 @@ export function update(room:Party,id:string,cmd:Record<string,unknown>,now:numbe
 function readMember(cmd:Record<string,unknown>,id:string,last:number):Member{
  const number=(v:unknown,max:number)=>Math.max(0,Math.min(max,Math.floor(Number(v)||0)));
  const fighter=number(cmd.fighter,FIGHTERS.length-1);
- return {build:normalize(cmd.build as Build,Math.max(1,number(cmd.level,100))),path:number(cmd.path,3),skill:number(cmd.skill,2),color:number(cmd.color,3),relic:number(cmd.relic,6),talent:number(cmd.talent,2),id,last,fighter,name:String(cmd.name||FIGHTERS[fighter].name).slice(0,16),level:Math.max(1,number(cmd.level,100)),x:number(cmd.x,1650),y:number(cmd.y,1100),ready:false};
+ return {build:normalize(cmd.build as Build,Math.max(1,number(cmd.level,100))),path:number(cmd.path,3),skill:number(cmd.skill,2),color:number(cmd.color,4),relic:number(cmd.relic,6),talent:number(cmd.talent,2),id,last,fighter,name:String(cmd.name||FIGHTERS[fighter].name).slice(0,16),level:Math.max(1,number(cmd.level,100)),x:number(cmd.x,1650),y:number(cmd.y,1100),ready:false};
 }

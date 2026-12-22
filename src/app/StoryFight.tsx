@@ -1,4 +1,5 @@
 'use client';
+import {Chest} from './Loot';
 import {useEffect,useRef,useState,type RefObject} from 'react';
 import {grades,relics,treasure,foes,simulate,sites,waves,type Encounter} from '@/lib/expedition';
 import {blankInput,type Input} from '@/lib/engine';
@@ -9,7 +10,7 @@ import {daylight} from '@/lib/daylight';
 import {BattleRenderer} from '@/lib/battle-renderer';
 import {battleSound} from '@/lib/arena-audio';
 import BattleControls from './BattleControls';
-import {PowerBar} from './PowerBar';
+import {SquadHUD} from './PowerBar';
 
 const keys:Record<string,keyof Input>={arrowleft:'left',arrowright:'right',arrowup:'up',arrowdown:'down',a:'left',d:'right',w:'up',s:'down',j:'punch',k:'kick',l:'block',i:'special',o:'special2',p:'special3'};
 export default function StoryFight({battle,online,slot,input,muted,host,leave,advance,win,error}:{
@@ -64,16 +65,15 @@ export default function StoryFight({battle,online,slot,input,muted,host,leave,ad
  const won=battle.world.winner===0,more=won&&battle.wave<waves(battle.site,battle.mode);
  return <main className="app in-match team-match"><section className="match-screen">
   <canvas ref={ref} className="game-canvas" aria-label="Storykampf"/>
-  <div className="quest-hud">{bars.map((bar,i)=>{
+  <SquadHUD slot={slot} allies={bars.length-1} bars={bars.map((bar,i)=>{
    const p=battle.world.players[i];
-   return <div key={i}><b>{i===slot?'DU':i===bars.length-1?(battle.wave===waves(battle.site,battle.mode)?foes[battle.site]:'Wache '+battle.wave):FIGHTERS[p.character].name} · {bar.hp}</b>
-    <progress max={p.maxHp??100} value={bar.hp}/>{i===slot&&<PowerBar energy={bar.energy}/>}</div>
-  })}</div>
+   return {...bar,max:p.maxHp??100,name:i===bars.length-1?(battle.wave===waves(battle.site,battle.mode)?foes[battle.site]:'Wache '+battle.wave):FIGHTERS[p.character].name};
+  })}/>
   <button className="quest-exit" onClick={leave}>Verlassen</button>
   {!status&&<BattleControls spellNames={self.build?.spells.map(i=>i?nodes[21+i][0]:'')} input={input} character={self.character} energy={bars[slot].energy} scale={1} opacity={.83} disabled={false}/>}
   {status==='end'?<div className="quest-shade"><article className="quest-box">
     <small>{site.name} · {battle.wave} / {battle.mode==='endless'?'∞':waves(battle.site,battle.mode)}</small><h2>{won?more?'Raum geschafft':'Sieg!':'Niederlage'}</h2>
-    {won&&<div className="reward-chest"><i/><b>{relics[loot]} · {grades[loot]}</b></div>}
+    {won&&<Chest loot={loot} label={relics[loot]+" · "+grades[loot]}/>}
     <div className={won?'loot-pop':''}>{won&&'◆ '} {won?'Münzen und EP gespeichert.':'Dein bisheriger Fortschritt bleibt erhalten.'}</div>
     {host&&more&&<button onClick={()=>advance(false)}>Zur Lobby</button>}
     {host?<button onClick={()=>advance(more)}>{more?'Nächster Raum':'Zur Lobby'}</button>:<p>Die Gruppenleitung entscheidet …</p>}

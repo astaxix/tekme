@@ -1,5 +1,5 @@
 'use client';
-import {PowerBar} from "./PowerBar";
+import {SquadHUD} from "./PowerBar";
 import {useEffect,useRef,useState} from 'react';
 import {teamWorld,blankInput,step,type World,type Input} from '@/lib/engine';
 import {BattleRenderer} from '@/lib/battle-renderer';
@@ -82,10 +82,7 @@ export default function Teamgame({s,token,muted,send}:Props){
  },[s.room]);
  return <section className="match-screen">
   <canvas ref={canvas} className="game-canvas" aria-label="Teamgame Arena"/>
-  <div className="quad-hud">{bars.map(({hp,energy},i)=><div key={i}>
-    <b>{'ABCD'[i]} · {i===s.slot?'DU':s.players[i]!.name}</b><strong>{hp>0?hp:'K.O.'}</strong>
-    <i style={{width:Math.max(0,Math.min(hp,100))+'%'}}/><PowerBar energy={energy}/>
-  </div>)}</div>
+  <SquadHUD slot={s.slot} bars={bars.map((bar,i)=>({...bar,name:s.players[i]!.name}))}/>
   {local.hp>0?<BattleControls input={input} character={ids[s.slot]} energy={local.energy} scale={1} opacity={.75} disabled={!!status}/>:!status&&<div className="quad-out">K.O. · Du schaust zu</div>}
   {status&&<div className="round-call"><small>TEAMGAME · 2 VS 2</small><strong>{status}</strong></div>}
  </section>

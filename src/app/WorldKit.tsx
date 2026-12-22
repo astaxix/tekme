@@ -1,10 +1,11 @@
 import {useState,type CSSProperties} from 'react';
-import {Boot,Hoodie,HandFist,MagicWand,Sun,Crown,Heart,Shield,Sword,Lightning,StarFour,LockKey,Diamond as Gem,Fire,Snowflake,Check} from '@phosphor-icons/react';
+import {Boot,Hoodie,HandFist,MagicWand,Sun,Crown,Heart,Shield,Sword,Lightning,StarFour,LockKey,Fire,Snowflake,Check} from '@phosphor-icons/react';
 import {FIGHTERS} from '@/lib/fighters';
 import {THIRD} from '@/lib/special-three';
 import {branches,nodes,points,normalize,required,equipment,type Build} from '@/lib/world-build';
 import {grades,relics,level,sites,type Save} from '@/lib/expedition';
-import {Portrait} from './ArenaMenu';
+import {Outfit} from './Outfit';
+import {ItemArt} from './Loot';
 
 const icons=[Heart,Shield,Sword,Lightning,StarFour];
 const items=[Crown,Hoodie,HandFist,Boot,MagicWand,Sun];
@@ -30,7 +31,7 @@ export function WorldKit({save,commit,skills,change}:{save:Save;commit:(s:Save)=
   if(i<6)store({gear:gear.map((v,k)=>k===i?1-v:v)});
   else{const eq={...save.equipped};if(active(i))delete eq[id];else eq[id]=i-6;commit({...save,equipped:eq})}
  }
- const Box=relic?Gem:items[item];
+
  const colorslot=colors[item%6];
  return <section className="kit">
   <header><small>{f.name} · LV. {lv}</small><strong>{skills?'Fähigkeiten':'Ausrüstung'}</strong>
@@ -52,24 +53,26 @@ export function WorldKit({save,commit,skills,change}:{save:Save;commit:(s:Save)=
     <button disabled={!cost} onClick={()=>reset?store({r:[],spells:[]}):confirmReset(true)}>{reset?'Alle Punkte erstatten?':'Baum zurücksetzen'}</button>
    </aside>
   </div>:<div className="kit-grid">
-   <div className="paperdoll" data-color={save.colors?.[id]}><Portrait id={id}/>
-    {items.map((Icon,i)=><button key={i} title={equipment[i][0]} style={tint(colors[i])} aria-label={equipment[i][0]} aria-pressed={active(i)} onClick={()=>{inspect(i);open(0)}}><Icon weight="duotone"/></button>)}
+   <div className="paperdoll" data-color={save.colors?.[id]}><Outfit id={id} gear={gear} night={save.colors?.[id]===4}/>
+    {items.map((Icon,i)=><button key={i} title={equipment[i][0]} style={tint(colors[i])} aria-label={equipment[i][0]} aria-pressed={active(i)} onClick={()=>{inspect(i);open(0)}}><ItemArt index={i}/></button>)}
    </div>
-   <section><nav>{['Tasche','Zauber','Funde'].map((name,i)=><button key={i} aria-pressed={tab===i} onClick={()=>open(i)}>{name}</button>)}</nav>
+   <section><nav>{['Tasche','Zauber','Funde','Skin'].map((name,i)=><button key={i} aria-pressed={tab===i} onClick={()=>open(i)}>{name}</button>)}</nav>
    {tab===0?<><div className="pack">{Array.from({length:12},(_,i)=>{
-    const Icon=i<6?items[i]:Gem;
-    return <button key={i} style={tint(colors[i%6])} aria-label={i<6?equipment[i][0]:relics[i-6]} aria-pressed={item===i} data-empty={!has(i)} onClick={()=>inspect(i)}><Icon weight="duotone"/>{active(i)?<Check/>:!has(i)?<LockKey/>:null}</button>
+
+    return <button key={i} style={tint(colors[i%6])} aria-label={i<6?equipment[i][0]:relics[i-6]} aria-pressed={item===i} data-empty={!has(i)} onClick={()=>inspect(i)}><ItemArt index={i}/>{active(i)?<Check/>:!has(i)?<LockKey/>:null}</button>
    })}</div><p>{gear.reduce((a,b)=>a+b,0)}/6 angelegt · {save.equipped?.[id]!==undefined?relics[save.equipped[id]]:'Kein Relikt'}</p></>:tab===1?<><p>Platz wählen, dann Zauber einsetzen.</p>
     <div className="slots">{build.spells.map((v,i)=><button key={i} aria-pressed={slot===i} onClick={()=>setSlot(i)}>{['I','II','III'][i]}<br/>{v?nodes[21+v][0]:names[i]}</button>)}</div>
-    {spells.map((Icon,i)=><button className="spell-row" key={i} disabled={i>0&&!r[21+i]} aria-pressed={build.spells[slot]===i} onClick={()=>store({spells:build.spells.map((v,k)=>k===slot?i:v===i?0:v)})}><Icon/>{i?nodes[21+i][0]:names[slot]} {i>0&&!r[21+i]?'· Gesperrt':''}</button>)}</>:<>
+    {spells.map((Icon,i)=><button className="spell-row" key={i} disabled={i>0&&!r[21+i]} aria-pressed={build.spells[slot]===i} onClick={()=>store({spells:build.spells.map((v,k)=>k===slot?i:v===i?0:v)})}><Icon/>{i?nodes[21+i][0]:names[slot]} {i>0&&!r[21+i]?'· Gesperrt':''}</button>)}</>:tab===3?<div className="skin-set">
+    {[0,4,1,2,3].map(i=><button key={i} disabled={lv<[1,3,8,20,1][i]} aria-pressed={(save.colors?.[id]??0)===i} onClick={()=>commit({...save,colors:{...save.colors,[id]:i}})}><ItemArt index={i===4?1:10}/> {['Original','Polar · Lv. 3','Neon · Lv. 8','Gold · Lv. 20','Nachtzug'][i]}</button>)}
+   </div>:<>
     <p>{save.boost} Funde aktiv · +{save.boost*5} LP</p>
-    {save.done.map(i=><div key={i}>{sites[i].item}</div>)}
+    {save.done.map(i=><div key={i}><ItemArt index={12+i}/> {sites[i].item}</div>)}
     <button disabled={save.boost===save.done.length} onClick={()=>commit({...save,boost:save.done.length})}>Alle anlegen</button></>}
    </section>
-   {tab===0?<aside style={tint(colorslot)}><Box weight="duotone"/><small>{relic?grades[ri]:'Ausrüstung'}</small><h3>{relic?relics[ri]:equipment[item][0]}</h3>
+   {tab===0?<aside style={tint(colorslot)}><ItemArt index={item}/><small>{relic?grades[ri]:'Ausrüstung'}</small><h3>{relic?relics[ri]:equipment[item][0]}</h3>
     <p>{relic?'+'+(ri+1)*4+' LP':equipment[item][1]}</p>
     {has(item)?<button className="gold" onClick={()=>equip(item)}>{active(item)?'Ablegen':'Anlegen'}</button>:<p>{relic?'Aus Beutetruhen':sites[item-1].name+' abschließen oder beim Händler kaufen'}</p>}
-   </aside>:<aside><small>{tab===1?'Zauberkunst':'Sammlung'}</small><h3>{tab===1?'50 PP':save.done.length+' / 8'}</h3>
+   </aside>:tab===3?<aside><small>Charakter-Skin</small><h3>{['Original','Polar','Neon','Gold','Nachtzug'][save.colors?.[id]??0]}</h3><p>Dein Look bleibt beim Wechsel der Ausrüstung erhalten. Nachtzug färbt Jacke und Schuhe karminrot.</p></aside>:<aside><small>{tab===1?'Zauberkunst':'Sammlung'}</small><h3>{tab===1?'50 PP':save.done.length+' / '+sites.length}</h3>
    <p>{tab===1?'Neue Zauber im Magiezweig lernen. Feuerlanze trifft direkt, Quelllicht heilt und Frostnova bremst.':'Jeder erste Missionssieg bringt ein Fundstück für alle Charaktere.'}</p>
    <button onClick={()=>change(true)}>Skillbaum →</button></aside>}
   </div>}

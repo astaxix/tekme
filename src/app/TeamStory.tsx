@@ -13,7 +13,12 @@ import {BookOpen,CastleTurret,TreeStructure,Infinity as Loop,ShieldStar,Storefro
 import {talents,foes,difficulties,type Mode} from '@/lib/expedition';
 const activities=[['story','Story',BookOpen],['dungeons','Dungeons',CastleTurret],['endless','Endlos',Loop],['gear','Ausrüstung',ShieldStar],['skills','Fähigkeiten',TreeStructure],['hero','Händler',Storefront]] as const;
 import StoryFight from './StoryFight';
+import './team.css';
 import './team-story.css';
+import {Outfit} from './Outfit';
+import {ItemArt} from './Loot';
+import {Journey} from './Journey';
+import {journey,journeyStep} from '@/lib/expedition';
 import './world-kit.css';
 
 type Connection={code:string;token:string;id:string};
@@ -38,8 +43,11 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
  },[]);
  const storage='tekme-town-v1-'+(account||'guest');
  const [save,setSave]=useState<Save|null>(()=>read(storage)),record=useRef(save);
- const mainz=save?.mainz??false;
- function city(active:boolean){if(save&&active!==mainz)commit({...save,mainz:active})}
+ const step=save?journeyStep(save):0;
+ const goal=journey[step]??-1;
+ const [browseMainz,city]=useState(false);
+ const mainz=step>=8;
+
  const [panel,setPanel]=useState<Panel>('lobby');
  const [mode,setMode]=useState<Mode>('normal'),[difficulty,setDifficulty]=useState(0);
  const [error,warn]=useState(''),[info,tell]=useState('');
@@ -189,8 +197,6 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
   }}/>;
  const site=typeof panel==='number'?sites[panel]:undefined;
  const job=jobs[save?.job??0];
- const route=mainz?[11,12,13,14]:[0,1,2,7,8,9,10];
- const goal=save?route.find(id=>!save.done.includes(id))??-1:0;
  const owned=save?.fighter??0,xp=save?.xp[owned]??0;
  function back(){if(panel==='lobby'||!save){disconnect();exit()}else setPanel('lobby')}
  return <main className="story-town" data-mainz={mainz} style={{"--sky":"linear-gradient("+sky.join(",")+")"} as React.CSSProperties}>
@@ -207,33 +213,38 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
    {activities.map(([id,label,Icon])=><button key={id} onClick={()=>setPanel(id)}><Icon weight="fill"/>{label}{id==='skills'&&<b>{points(level(xp))-normalize(save.loadouts?.[owned],level(xp)).r.reduce((a,b)=>a+b,0)}</b>}</button>)}
   </nav>
   <div className="adventure-team">{[member(),...party?.members.filter(m=>m.id!==conn?.id)??[]].map(m=>
-   <div data-color={m.color} key={m.id}><Portrait id={m.fighter}/><b>{m.name} · {m.level}</b></div>)}</div>
+   <div data-color={m.color} key={m.id}><Outfit id={m.fighter} gear={m.build?.gear} night={m.color===4}/><b>{m.name} · {m.level}</b></div>)}</div>
   <aside className="next-up">
-   <div className="mission-art" style={{backgroundImage:'url('+ARENAS[sites[goal<0?route[0]:goal].id].asset+')'}}/>
-   <small>{goal<0?'KAPITEL ABGESCHLOSSEN':'HAUPTQUEST'} · {route.filter(i=>save.done.includes(i)).length}/{route.length}</small>
-   <h2>{goal<0?'Freies Spiel':sites[goal].title}</h2>
+   <div className="mission-art" style={{backgroundImage:'url('+ARENAS[sites[goal===-2?0:goal<0?14:goal].id].asset+')'}}/>
+   <small>{goal===-1?'ABGESCHLOSSEN':'HAUPTQUEST'} · {step}/{journey.length}</small>
+   <h2>{goal===-2?'Abfahrt nach Mainz':goal<0?'Wieder vereint':sites[goal].title}</h2>
    <progress value={level(xp)===100?150:xp%150} max={150}/>
    <span>{level(xp)===100?'Max. Stufe':(xp%150)+' / 150 EP'}</span>
    <span className="save-label">{cloud}</span>
-   <button onClick={()=>goal<0?setPanel('dungeons'):navigate(goal)}>{goal<0?'Dungeons':sites[goal].name+' →'}</button>
+   <button onClick={()=>setPanel('story')}>{goal===-2?'Zum Gleis →':goal<0?'Epilog':'Weiter →'}</button>
   </aside>
  </>}
  {save&&(panel==='gear'||panel==='skills')&&<WorldKit key={owned} skills={panel==='skills'} save={save} commit={commit} change={skills=>setPanel(skills?'skills':'gear')}/>}
  {panel!=='gear'&&panel!=='skills'&&(panel!=='lobby'||!save)&&<div className="town-overlay"><article className="quest-box">
- {save&&['story','dungeons','endless'].includes(String(panel))&&<>
-  <small>{mainz?'MAINZ':'SPRENDLINGEN'} · {party?.members.length??1} / 4 SPIELER</small>
+ {save&&panel==='story'&&<Journey key={step} step={step} next={()=>{
+  if(goal===-2)commit({...save,step:step+1});
+  else if(goal<0)setPanel('lobby');
+  else navigate(goal);
+ }}/>}
+ {save&&(panel==='dungeons'||panel==='endless')&&<>
+  <small>{party?.members.length??1} / 4 SPIELER</small>
   <h2>{activities.find(a=>a[0]===panel)?.[1]}</h2>
-  <div className="difficulty cities"><button aria-pressed={!mainz} onClick={()=>city(false)}>01 · Sprendlingen</button><button aria-pressed={mainz} onClick={()=>city(true)}>02 · Mainz</button></div>
-  {panel==='story'&&!mainz&&<button onClick={()=>setPanel('journal')}>Aufträge & Schlüssel</button>}
-  <p>{panel==='endless'?'Dein Rekord · '+(save.best||0)+' Siege':panel==='story'?mainz?'Die gestohlene Stunde · Folge der Spur von Gleis null bis zum dreizehnten Tor.':'Der verschwundene Zug · Finde die drei Fahrplanstücke.':'Drei Räume pro Dungeon. Besiege den Boss und sichere dir die Beute.'}</p>
-  <div className="town-list">{(mainz||panel==='story'?route:panel==='dungeons'?[3,4,5,6,7,8,9,10]:[5,8,9,10]).map(i=>
+  <div className="difficulty cities"><button aria-pressed={!browseMainz} onClick={()=>city(false)}>01 · Sprendlingen</button><button aria-pressed={browseMainz} onClick={()=>city(true)}>02 · Mainz</button></div>
+  <button onClick={()=>setPanel('journal')}>Aufträge & Schlüssel</button>
+  <p>{panel==='endless'?'Dein Rekord · '+(save.best||0)+' Siege':'Drei Räume pro Dungeon. Besiege den Boss und sichere dir die Beute.'}</p>
+  <div className="town-list">{(browseMainz?[11,12,13,14]:panel==='dungeons'?[3,4,5,6,7,8,9,10]:[5,8,9,10]).map(i=>
    <button key={i} onClick={()=>{setMode(panel==='endless'?panel:'normal');setPanel(i)}}>
     <img alt="" src={ARENAS[sites[i].id].asset}/><span>{sites[i].name}<i>{save.done.includes(i)?'✓ ':''}{sites[i].title}</i></span>
    </button>)}</div>
  </>}
  {(!save||panel==='hero')&&<>
   <small>{save?'MEINE CREW · '+xp+' EP · '+save.coins+' MÜNZEN':'KAPITEL 01 · SPRENDLINGEN'}</small>
-  {save&&<><h2>Händler</h2><div className="difficulty">{equipment.map(([name,bonus],i)=>i>0&&<button key={i} disabled={save.coins<100*i||save.done.includes(i-1)||save.bought?.includes(i)} onClick={()=>commit({...save,bought:[...save.bought??[],i],coins:save.coins-100*i})}>{name} · {bonus}<i>{save.done.includes(i-1)||save.bought?.includes(i)?'Im Inventar':100*i+' Münzen'}</i></button>)}</div></>}
+  {save&&<><h2>Händler</h2><div className="difficulty">{equipment.map(([name,bonus],i)=>i>0&&<button key={i} disabled={save.coins<100*i||save.done.includes(i-1)||save.bought?.includes(i)} onClick={()=>commit({...save,bought:[...save.bought??[],i],coins:save.coins-100*i})}><ItemArt index={i}/> {name} · {bonus}<i>{save.done.includes(i-1)||save.bought?.includes(i)?'Im Inventar':100*i+' Münzen'}</i></button>)}</div></>}
   <h2>{save?'Kämpfer wechseln':'Wähle deinen Startcharakter'}</h2>
   <p>{save?'Jede Stufe bringt 5 Leben bis zum Bonuslimit. Antippen zum Auswählen oder Kaufen.':'Die erste Wahl ist gratis. Verdiene Story-Münzen für weitere Kämpfer. '}</p>
   <div className="town-grid">{FIGHTERS.map(f=>{
@@ -270,12 +281,9 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
  </>}
  {save&&panel==='journal'&&<>
    <small>ONLINE WORLD / {save.wins} SIEGE · {save.keys.length}/3 SCHLÜSSEL</small>
-   <h2>{goal<0?'Der Zug fährt wieder':'Der verschwundene Zug'}</h2>
-   <p>{goal<0?'Die Bahnhofsuhr springt auf 03:18. Entdecke die restlichen Orte und level deine Crew.':'Drei Fahrplanstücke führen zum Drachen im Bistro. Tippe auf einen Ort, um die Mission zu öffnen.'}</p>
+   <h2>Aufträge & Schlüssel</h2>
    {job&&<button onClick={()=>navigate(job[0])}>Kurier · {job[1]}</button>}
-   <div className="town-list">{sites.map((s,i)=><button onClick={()=>navigate(i)} key={s.id}>
-    <img alt="" src={ARENAS[s.id].asset}/><span>{s.name}<i>{save.done.includes(i)?'✓ '+s.item:s.title}</i></span>
-   </button>)}</div>
+   <div className="town-list">{[0,1,2].filter(i=>save.done.includes(i)).map(i=><button key={i} onClick={()=>navigate(i)}>{sites[i].name} erneut spielen</button>)}</div>
    {keys.map((k,i)=>!save.keys.includes(i)&&<button key={k.name} onClick={()=>navigate(sites.length+i)}>◆ {k.name}</button>)}
    <p>{cloud} · {save.boost} Bonusstufen durch Ausrüstung</p>
  </>}

@@ -27,6 +27,7 @@ import milaKickAtlas from './mila-kick-atlas.json';
 import {drawHeldBottle} from './bottle-art';
 import {fakeNailsPose,kickFrame,kickWeight} from './strike-visual';
 import {lightFighterFrame} from './sprite-light';
+import {dress} from './outfit';
 import {spriteRegion} from './sprite-region';
 import {drawMilaMouse,milaAura,milaGaze,milaIce} from './mila-art';
 import {FIGHTERS} from './fighters';
@@ -89,6 +90,9 @@ const SIGMA_SPRITE='/animation/deno-sigma-baked.webp';
 
 export class BattleRenderer{
  colors:number[]=[];
+ night=false;
+ outfit?:number[];
+ costumes=new Map<string,HTMLCanvasElement>();
  bossSite?:number;
  sky?:string[];
  private fallback?:HTMLImageElement;
@@ -234,7 +238,22 @@ export class BattleRenderer{
   const harald=sheetName.startsWith('harald'),sx=s*(harald?1.10:1),sy=s*(harald?.976:1);
   const top=-(harald?f.h:f.baseline)*sy;
   const depth=this.directSprites||sheetName==='cameos'||this.quality<.8?undefined:this.litSprite(sheetName,index,image,f);
-  if(depth)this.ctx.drawImage(depth,-f.anchor*sx,top,f.w*sx,f.h*sy);
+  const g=this.outfit;
+  if(g&&(this.night||g[0]||g[1]||g[3])){
+   const key=sheetName+':'+index+':'+this.night+g.join('');
+   let frame=this.costumes.get(key);
+   if(!frame){
+    const r=spriteRegion(sheetName,index,f);
+    frame=document.createElement('canvas');frame.width=f.w;frame.height=f.h+Math.ceil(f.h*.1);
+    const c=frame.getContext('2d')!;
+    c.drawImage(image,r.x,r.y,r.w,r.h,r.left,r.top+frame.height-f.h,r.w,r.h);
+    dress(c,g,sheetName===names[character]||sheetName.endsWith('poses'),this.night);
+    if(this.costumes.size>=96)this.costumes.delete(this.costumes.keys().next().value!);
+    this.costumes.set(key,frame);
+   }
+   this.ctx.drawImage(frame,-f.anchor*sx,top-(frame.height-f.h)*sy,f.w*sx,frame.height*sy);
+  }
+  else if(depth)this.ctx.drawImage(depth,-f.anchor*sx,top,f.w*sx,f.h*sy);
   else {const r=spriteRegion(sheetName,index,f);this.ctx.drawImage(image,r.x,r.y,r.w,r.h,(-f.anchor+r.left)*sx,top+r.top*sy,r.w*sx,r.h*sy);}
   if(sheetName==='crew11'){
    const hair=load('/animation/mike-hair.svg');
@@ -722,9 +741,13 @@ export class BattleRenderer{
   c.globalAlpha=1;
   world.players.forEach((p,i)=>{
    const tint=this.colors[i];
-   if(tint){c.save();c.filter=['none','hue-rotate(190deg)','hue-rotate(285deg) saturate(1.6)','sepia(.8) saturate(1.7)'][tint]}
+   this.night=tint===4;
+   if(tint&&tint!==4){c.save();c.filter=['none','hue-rotate(190deg)','hue-rotate(285deg) saturate(1.6)','sepia(.8) saturate(1.7)'][tint]}
+   this.outfit=p.build?.gear;
    this.actor(p,i,drawDt,world.time);
-   if(tint)c.restore();
+   this.outfit=undefined;
+   if(tint&&tint!==4)c.restore();
+   this.night=false;
   });
   world.players.forEach((p,i)=>{
    if(p.character>=29){

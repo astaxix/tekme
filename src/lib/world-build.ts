@@ -11,7 +11,7 @@ export const points=(level:number)=>Math.min(100,level+2);
 export const parent=[-1,0,0,1,2];
 export const required=(index:number)=>index>=20?index===20?-1:index-1:parent[index%5]<0?-1:index-index%5+parent[index%5];
 export const equipment=[
- ['Stahlhelm','+10 LP'],['Kettenhemd','−5 % Schaden'],['Kampfhandschuhe','+10 % Nahkampf'],['Laufstiefel','+8 % Tempo'],['Magierstab','+12 % Zauberschaden'],['Sonnenring','+10 PP beim Start']
+ ['Stahlhelm','+10 LP'],['Nachtmantel','−5 % Schaden'],['Kampfhandschuhe','+10 % Nahkampf'],['Laufstiefel','+8 % Tempo'],['Magierstab','+12 % Zauberschaden'],['Sonnenring','+10 PP beim Start']
 ];
 export function normalize(raw:Partial<Build>|undefined,level:number):Build{
  const r:number[]=[],gear:number[]=[],spells:number[]=[];
