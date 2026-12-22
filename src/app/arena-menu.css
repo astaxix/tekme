@@ -342,3 +342,5 @@
  .command-play{gap:4px}
  .command-play button{min-height:40px;padding-block:5px}
 }
+.home-balance{flex-wrap:wrap}
+@media(max-width:950px){.home-balance button{padding:6px;gap:4px;font-size:13px}.home-balance{gap:4px}}

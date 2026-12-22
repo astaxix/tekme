@@ -1,3 +1,4 @@
+import {positionGrip} from './bottle-art';
 import {FLOOR,type Player,type SkillEffect,type World} from './engine';
 type C=CanvasRenderingContext2D;
 type Draw=(id:number,index:number,h:number)=>void;
@@ -10,8 +11,7 @@ export function gear(c:C,p:Player){
   c.strokeStyle='#fffbd6';c.lineWidth=3;c.stroke();
  }
  if(p.input.sword&&!p.action.startsWith('special')){
-  const swing=p.action==='punch'?Math.sin(Math.min(1,p.actionTime/.32)*Math.PI):0;
-  c.translate(74+swing*58,p.action==='crouch'?-128:-182);c.rotate(.35+swing*1.48);
+  positionGrip(c,p);
   c.fillStyle='#242438';c.fillRect(-8,-11,16,42);c.fillStyle='#ceb9a6';c.fillRect(-11,-15,22,10);
   c.shadowBlur=15;c.shadowColor='#26dfff';c.lineCap='round';c.strokeStyle='#28deff';c.lineWidth=13;
   c.beginPath();c.moveTo(0,-18);c.lineTo(0,-155);c.stroke();c.lineWidth=6;c.strokeStyle='white';c.stroke();

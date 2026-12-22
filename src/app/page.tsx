@@ -19,6 +19,7 @@ import type {Session} from '@/lib/team';
 import Team from './Team';
 import GameEntry from './GameEntry';
 import {items} from '@/lib/items';
+import TestTraining from './TestTraining';
 import ShopPanel from './ShopPanel';
 import CampaignPanel from './CampaignPanel';
 import TrainingPanel from './TrainingPanel';
@@ -28,9 +29,9 @@ import {ArenaMenu,FighterSelection} from './ArenaMenu';
 import {DuelInvitePopup,GuestSocialHint,ProgressPanel,SocialPanel,socialAction,useSocial} from './SocialControls';
 type Profile={id:string;username:string;fighter:number;xp:number;coins:number};
 type Modal='online'|'help'|'account'|'friends'|null;
-type View='menu'|'fighters'|'shop'|'campaign'|'training';
-const VIEW_HASH:Record<View,string>={menu:'',fighters:'#kaempfer',shop:'#shop',campaign:'#kampagne',training:'#training'};
-const viewFromHash=():View=>location.hash==='#shop'?'shop':location.hash==='#kampagne'?'campaign':location.hash==='#kaempfer'?'fighters':location.hash==='#training'?'training':'menu';
+type View='menu'|'fighters'|'inventory'|'shop'|'campaign'|'training';
+const VIEW_HASH:Record<View,string>={inventory:'#inventar',menu:'',fighters:'#kaempfer',shop:'#shop',campaign:'#kampagne',training:'#training'};
+const viewFromHash=():View=>location.hash==='#inventar'?'inventory':location.hash==='#shop'?'shop':location.hash==='#kampagne'?'campaign':location.hash==='#kaempfer'?'fighters':location.hash==='#training'?'training':'menu';
 type Match={id:number;startKey?:string;mode:'training'|'online';characters:[number,number];host:boolean;names:[string,string];arena:ArenaId;hats:[boolean,boolean];hands?:[boolean,boolean];campaign?:{stage:number;seed:number;attempt?:string}};
 async function progressApi<T>(body?:Record<string,unknown>,signal?:AbortSignal):Promise<T>{
  const response=await fetch('/api/progression',body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal}:{cache:'no-store',signal});
@@ -52,6 +53,7 @@ export default function Home(){
  const [arena,setArena]=useState<ArenaId>(DEFAULT_ARENA);
  const [poll,setPoll]=useState<Ballot|null>(null);
  const [showResult,result]=useState(false);
+ const [testMode,setTestMode]=useState(false);
  const [entered,setEntered]=useState(false),[controlScale,setControlScale]=useState(1),[controlOpacity,setControlOpacity]=useState(.68),[fluid,setFluid]=useState(false),[earned,setEarned]=useState<{xp:number;coins:number;level:number}|null>(null);
  const [joined,setJoined]=useState<Session|null>(null);
  const [both,setBoth]=useState(false);
@@ -59,7 +61,7 @@ export default function Home(){
  useEffect(()=>{if(new URLSearchParams(location.search).has('team'))setTeam(true)},[]);
  const [selected,setSelected]=useState(0),[modal,setModal]=useState<Modal>(null),[muted,setMuted]=useState(false),[profile,setProfile]=useState<Profile|null>(null),[dbReady,setDbReady]=useState(false);
  const [authMode,setAuthMode]=useState<'login'|'register'>('register'),[error,setError]=useState(''),[busy,setBusy]=useState(false),[copied,setCopied]=useState(false);
- const authReturn=useRef<Modal|'shop'|'campaign'>(null);
+ const authReturn=useRef<Modal|'inventory'|'shop'|'campaign'>(null);
  const [opponent,setOpponent]=useState(1),[progress,setProgress]=useState<CampaignProgress|null>(null),[guestStage,setGuestStage]=useState(0);
  const [progressBusy,setProgressBusy]=useState(false),[progressError,setProgressError]=useState<string|null>(null),[campaignSaved,setCampaignSaved]=useState(false);
  const progressRef=useRef(progress),progressLock=useRef(false),guestStageRef=useRef(0),lastCampaignRuns=useRef<CampaignRun[]|null>(null);
@@ -72,13 +74,14 @@ export default function Home(){
   progressApi<{progress:CampaignProgress}>(undefined,ac.signal).then(result=>{if(!ac.signal.aborted)applyProgress(result.progress);}).catch(()=>{});
   return()=>ac.abort();
  },[signedId,applyProgress]);
- const showProgress=(destination:'shop'|'campaign')=>{setProgressError(null);transition(destination);};
- const shopAction=async(action:'buy'|'equip',item:CampaignShopItem='airpods-pro',fighter?:number,equipped?:boolean)=>{
+ const showProgress=(destination:'inventory'|'shop'|'campaign')=>{setProgressError(null);transition(destination);};
+ const shopAction=async(action:number|'buy'|'equip',item:CampaignShopItem='airpods-pro',fighter?:number,equipped?:boolean)=>{
   if(!profileRef.current||progressLock.current)return;
   progressLock.current=true;setProgressBusy(true);setProgressError(null);
   try{
-   const result=await progressApi<{progress:CampaignProgress}>({action,item,fighter,equipped});
+   const result=await progressApi<{progress:CampaignProgress;message?:string}>(typeof action==='number'?{action:'box',price:action}:{action,item,fighter,equipped});
    applyProgress(result.progress);
+   if(typeof action==='number'){setProgressError(result.message??null);return;}
    if(item!=='broken-bottle'&&item!=='airpods-pro'){
     setProgressError(items[item][0]+(action==='buy'?' gekauft.':result.progress.bag?.[item]===1?' angelegt.':' abgelegt.'));return;
    }
@@ -87,7 +90,7 @@ export default function Home(){
   }catch(e){setProgressError(e instanceof Error?e.message:'Das hat nicht geklappt.');}
   finally{progressLock.current=false;setProgressBusy(false);}
  };
- const showAccount=(mode:'login'|'register',destination:Modal|'shop'|'campaign'=null)=>{authReturn.current=destination;setAuthMode(mode);setError('');setModal('account');};
+ const showAccount=(mode:'login'|'register',destination:Modal|'inventory'|'shop'|'campaign'=null)=>{authReturn.current=destination;setAuthMode(mode);setError('');setModal('account');};
  const {snapshot:social,refresh:refreshSocial,issue:socialIssue}=useSocial(profile?.id);
  const [invitedFriend,setInvitedFriend]=useState<string|null>(null),[duelBusy,setDuelBusy]=useState(false);
  const [roomCode,setRoomCode]=useState(''),[joinCode,setJoinCode]=useState(''),[roomStatus,setRoomStatus]=useState(''),[networkError,setNetworkError]=useState(''),[isHost,setIsHost]=useState(true),[roomOpen,setRoomOpen]=useState(false);
@@ -232,7 +235,7 @@ export default function Home(){
  const rematch=()=>{if(match?.mode==='training'){beginSolo(match.characters[1]);return;}network.current?.send({type:'rematch'});setMatch(null);matchRef.current=null;setModal('online');const next=playersRef.current.map(p=>p?{...p,ready:false}:null) as typeof players;playersRef.current=next;setPlayers(next);};
  const returnCampaign=()=>{leave();setProgressError(null);transition('campaign',true);};
  const copyInvite=async()=>{try{await navigator.clipboard.writeText(`${location.origin}/?room=${roomCode}`);setCopied(true);setTimeout(()=>setCopied(false),2000);}catch{setRoomStatus(`Dein Raumcode: ${roomCode}. Teile ihn mit deinem Freund.`);}};
- const authenticate=async(e:React.FormEvent<HTMLFormElement>)=>{e.preventDefault();setError('');setBusy(true);const form=new FormData(e.currentTarget);try{const res=await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:authMode,username:form.get('username'),password:form.get('password')})});const data=await res.json();if(!res.ok)throw new Error(data.error);setProfile(data.user);if(validChar(data.user.fighter))setSelected(data.user.fighter);setDbReady(true);setEntered(true);sessionStorage.setItem('tekme-entered','true');const destination=authReturn.current;if(joinCode)setModal('online');else if(destination==='shop'||destination==='campaign')transition(destination,true);else setModal(destination);authReturn.current=null;}catch(e){setError(e instanceof Error?e.message:'Anmeldung fehlgeschlagen.');}finally{setBusy(false);}};
+ const authenticate=async(e:React.FormEvent<HTMLFormElement>)=>{e.preventDefault();setError('');setBusy(true);const form=new FormData(e.currentTarget);try{const res=await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:authMode,username:form.get('username'),password:form.get('password')})});const data=await res.json();if(!res.ok)throw new Error(data.error);setProfile(data.user);if(validChar(data.user.fighter))setSelected(data.user.fighter);setDbReady(true);setEntered(true);sessionStorage.setItem('tekme-entered','true');const destination=authReturn.current;if(joinCode)setModal('online');else if(destination==='inventory'||destination==='shop'||destination==='campaign')transition(destination,true);else setModal(destination);authReturn.current=null;}catch(e){setError(e instanceof Error?e.message:'Anmeldung fehlgeschlagen.');}finally{setBusy(false);}};
  const logout=async()=>{try{const r=await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'logout'})});if(!r.ok)throw Error();setProfile(null);transition('menu',true);setEntered(false);sessionStorage.removeItem('tekme-entered');setModal(null);}catch{setError('Abmelden fehlgeschlagen. Bitte erneut versuchen.');}};
  const localSlot=match?.mode==='online'&&!match.host?1:0;
  const winner=hud?.winner??-1;
@@ -264,6 +267,7 @@ export default function Home(){
   <div role="status"><span>TEAM-EINLADUNG</span><strong>{invitation.username} lädt dich zum Teamkampf ein</strong></div>
   <div className="duel-toast-actions"><button className="secondary" disabled={busy||duelBusy} onClick={()=>respondTeam(false)}>Ablehnen</button><button className="primary" disabled={busy||duelBusy} onClick={()=>respondTeam(true)}>Beitreten</button></div>
  </aside>;
+ if(testMode&&view==='menu'&&!match)return <TestTraining exit={()=>setTestMode(false)}/>;
  if(team&&(entered||profile))return <Team both={both} onFight={setTeamFight} key={joined?.code} initial={joined} popup={teamPopup} friends={social?.friends??[]} fighter={selected} name={profile?.username||''} muted={muted} exit={()=>{history.replaceState(null,'','/');setTeam(false);setJoined(null);if(profile)void progressApi<{progress:CampaignProgress}>().then(r=>applyProgress(r.progress)).catch(()=>{});void refreshSocial()}}/>;
  return <main data-ui="mobile-2" className={match?'app in-match':`app tekme-view-${view}`}>
   {!match&&<>
@@ -285,9 +289,12 @@ export default function Home(){
      {view==='menu'?<button className="menu-next" onClick={showFighters}>Weiter <ArrowRight/></button>:<button className="menu-next menu-back" onClick={showMenu}><ArrowLeft/> Zurück</button>}
     </div>
    </header>
-   {view==='menu'?<><ArenaMenu xp={profile?.xp??0} coins={profile?.coins??0} shop={()=>showProgress('shop')} account={()=>showAccount(profile?'login':'register')} team={v=>{setBoth(v);setTeam(true)}} online={()=>{setModal('online');setNetworkError('');}} training={startTraining} campaign={()=>showProgress('campaign')}/><div className="arcade-music-dock"><MusicSwitch enabled={music.enabled} onToggle={music.toggle}/></div></>:
+   {view==='menu'?<><ArenaMenu inventory={()=>showProgress('inventory')} xp={profile?.xp??0} coins={profile?.coins??0} shop={()=>showProgress('shop')} account={()=>showAccount(profile?'login':'register')} team={v=>{setBoth(v);setTeam(true)}} online={()=>{setModal('online');setNetworkError('');}} training={startTraining} campaign={()=>showProgress('campaign')}/><div className="arcade-music-dock"><button className="test-toggle" aria-pressed={false} onClick={()=>setTestMode(true)}>3D</button><MusicSwitch enabled={music.enabled} onToggle={music.toggle}/></div></>:
     view==='fighters'?<FighterSelection inspected={inspected} selected={selected} choose={id=>{choose(id);setInspected(id);setProgressError(null);}} training={startTraining} online={()=>{setModal('online');setNetworkError('');}} airpodsOwned={progress?.airpodsOwned} airpodsFighters={progress?.airpodsFighters} gearBusy={progressBusy} gearMessage={progressError} onEquip={(id,flag)=>void shopAction('equip','airpods-pro',id,flag)} bottleOwned={progress?.bottleOwned} bottleFighters={progress?.bottleFighters} onBottleEquip={(id,flag)=>void shopAction('equip','broken-bottle',id,flag)} onShop={()=>showProgress('shop')}/>:
-    view==='shop'?<ShopPanel bag={progress?.bag} trade={(action,item)=>void shopAction(action,item)} coins={profile?.coins??null} onLogin={()=>showAccount('login','shop')} owned={progress?.airpodsOwned} busy={progressBusy} feedback={progressError} onBuy={()=>void shopAction('buy')} bottleOwned={progress?.bottleOwned} onBuyBottle={()=>void shopAction('buy','broken-bottle')} onFighters={()=>{setInspected(selected);transition('fighters');setProgressError(null);}}/>:
+    view==='inventory'||view==='shop'?<ShopPanel key={view} inventory={view==='inventory'} progress={progress} fighter={selected}
+     openBox={price=>void shopAction(price)}
+     equipClassic={(item,flag)=>void shopAction('equip',item,selected,flag)}
+     goShop={()=>showProgress('shop')} bag={progress?.bag} trade={(action,item)=>void shopAction(action,item)} coins={profile?.coins??null} onLogin={()=>showAccount('login',view)} owned={progress?.airpodsOwned} busy={progressBusy} feedback={progressError} onBuy={()=>void shopAction('buy')} bottleOwned={progress?.bottleOwned} onBuyBottle={()=>void shopAction('buy','broken-bottle')} onFighters={()=>{setInspected(selected);transition('fighters');setProgressError(null);}}/>:
     view==='training'?<TrainingPanel opponent={opponent} choose={setOpponent} fighter={selected} start={()=>beginSolo(opponent)}><ArenaPicker value={arena} onChange={setArena}/></TrainingPanel>:<><CampaignPanel nextStage={profile?progress?.stage??0:guestStage} signedIn={Boolean(profile)} onStart={()=>void startCampaign()} onSignIn={()=>showAccount('login','campaign')} busy={progressBusy}/>{progressError&&<p className="error-message" role="alert">{progressError}</p>}</>}
 
   </>}

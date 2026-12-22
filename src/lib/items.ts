@@ -19,9 +19,35 @@ export function trade(old:Bag,item:Item,action:unknown){
   if(item==='launcher')bag.ammo=10;
   return {bag,cost:items[item][1]};
  }
- if(!qty)return;
+ if(!qty||action==='use'&&item==='ammo'&&bag.launcher!==1)return;
  if(action==='use'&&uses.includes(item as Use))bag[item]=qty-1;
- else if(action==='equip'&&(item==='sword'||item==='halo'))bag[item]=qty===1?2:1;
+ else if(action==='equip'&&(item==='sword'||item==='halo'||item==='launcher'))bag[item]=qty===1?2:1;
  else return;
  return {bag,cost:0};
+}
+
+export const boxes=[
+ {name:'Bronze',price:100,itemChance:25,miss:35},
+ {name:'Silber',price:300,itemChance:40,miss:20},
+ {name:'Gold',price:500,itemChance:50,miss:10}
+];
+
+export function drawBox(bag:Bag,tier:typeof boxes[number],random=Math.random){
+ const roll=random()*100;
+ if(roll<tier.miss)return {bag,coins:0,message:'Niete · diesmal kein Gewinn'};
+ if(roll>=tier.miss+tier.itemChance){
+  const coins=tier.price*(random()<0.25?2:1.2);
+  return {bag,coins,message:'Gewonnen · '+coins+' Coins'};
+ }
+ const pool:Item[]=['heal','power'];
+ if(bag.launcher)pool.push('ammo');
+ if(!bag.sword)pool.push('sword');
+ if(tier.price>=300&&!bag.halo)pool.push('halo');
+ if(tier.price===500&&!bag.launcher)pool.push('launcher');
+ const item=pool[Math.floor(random()*pool.length)];
+ const next=trade(bag,item,'buy')!.bag;
+ const count=item==='heal'||item==='power'?tier.price/50:1;
+ if(count>1)next[item]=(bag[item]??0)+count;
+ else if(item!=='ammo')next[item]=2;
+ return {bag:next,coins:0,message:'Gewonnen · '+(count>1?count+' × ':'')+items[item][0]};
 }

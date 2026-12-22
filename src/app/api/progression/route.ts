@@ -1,4 +1,4 @@
-import {items,trade,type Bag,type Item} from '@/lib/items';
+import {boxes,drawBox,items,trade,type Bag,type Item} from '@/lib/items';
 import {FIGHTERS} from '@/lib/fighters';
 import {randomBytes,randomUUID} from 'node:crypto';
 import {NextResponse} from 'next/server';
@@ -105,6 +105,19 @@ export async function POST(req:Request){
    if(duplicate?.awarded)return json({progress:await read(id),reward});
    return fail('Kampf nicht mehr aktiv. Bitte Fortschritt neu laden.',409);
   }
+  if(action==='box'){
+   const tier=boxes.find(box=>box.price===body.price);
+   if(!tier)return fail('Ungültige Box.',400);
+   const current=await read(id);
+   if(current.coins<tier.price)return fail('Zu wenig Coins.',409);
+   const old=current.bag??{};
+   const prize=drawBox(old,tier);
+   const [row]=await db`UPDATE tekme_users SET bag=${JSON.stringify(prize.bag)}::jsonb,
+    coins=coins-${tier.price}+${prize.coins}
+    WHERE id=${id} AND coins=${current.coins} AND bag=${JSON.stringify(old)}::jsonb
+    RETURNING campaign_stage,xp,coins,airpods_owned,airpods_fighters,bottle_owned,bottle_fighters,bag`;
+   return row?json({progress:view(row),message:prize.message}):fail('Bestand geändert. Bitte neu laden.',409);
+  }
   const item=body.item;
   if(typeof item==='string'&&Object.hasOwn(items,item)){
    const old=(await read(id)).bag??{},next=trade(old,item as Item,action);
@@ -137,7 +150,9 @@ export async function POST(req:Request){
     if(typeof fighter!=='number'||!Number.isInteger(fighter)||fighter<0||fighter>=FIGHTERS.length)return fail('Ungültiger Kämpfer.',400);
     const bit=1<<fighter;
     const [row]=await db`UPDATE tekme_users
-      SET airpods_fighters=CASE WHEN NOT ${airpods}::boolean THEN airpods_fighters WHEN ${body.equipped}::boolean THEN airpods_fighters | ${bit}::int ELSE airpods_fighters & ~${bit}::int END,
+      SET bag=CASE WHEN ${!airpods&&body.equipped}::boolean AND bag->>'sword'='1'
+            THEN jsonb_set(bag,'{sword}','2') ELSE bag END,
+          airpods_fighters=CASE WHEN NOT ${airpods}::boolean THEN airpods_fighters WHEN ${body.equipped}::boolean THEN airpods_fighters | ${bit}::int ELSE airpods_fighters & ~${bit}::int END,
           bottle_fighters=CASE WHEN ${airpods}::boolean THEN bottle_fighters WHEN ${body.equipped}::boolean THEN bottle_fighters | ${bit}::int ELSE bottle_fighters & ~${bit}::int END
       WHERE id=${id} AND (CASE WHEN ${airpods}::boolean THEN airpods_owned ELSE bottle_owned END)
       RETURNING campaign_stage,xp,coins,airpods_owned,airpods_fighters,bottle_owned,bottle_fighters,bag`;

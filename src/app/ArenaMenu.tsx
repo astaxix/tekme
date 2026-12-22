@@ -1,16 +1,17 @@
 'use client';
 import {useEffect,useRef,type CSSProperties} from 'react';
-import {Coins,Medal,ArrowRight,Check,GameController,Headphones,Lightning,MapTrifold,Users} from '@phosphor-icons/react';
+import {Backpack,Coins,Medal,ArrowRight,Check,GameController,Headphones,Lightning,MapTrifold,Users} from '@phosphor-icons/react';
 import {FIGHTERS} from '@/lib/fighters';
 import {fighterGuide} from '@/lib/fighter-guide';
 import {SKILL_COST} from '@/lib/engine';
 import './arena-menu.css';
 
-export function ArenaMenu({team,online,training,campaign,xp,coins,shop,account}:{xp:number;coins:number;shop:()=>void;account:()=>void;team:(both:boolean)=>void;online:()=>void;training:()=>void;campaign:()=>void}){
+export function ArenaMenu({team,online,training,campaign,xp,coins,shop,inventory,account}:{xp:number;coins:number;shop:()=>void;inventory:()=>void;account:()=>void;team:(both:boolean)=>void;online:()=>void;training:()=>void;campaign:()=>void}){
  return <section className="command-menu" aria-labelledby="command-title">
   <div className="command-hero">
    <div><p className="menu-kicker"><i/> TEKME ARCADE <b>01 / 02</b></p><h1 id="command-title">BEREIT FÜRS<br/><em>DUELL?</em></h1><div className="home-balance">
     <button onClick={account}><Medal weight="fill"/><span>Level {1+Math.floor(xp/250)}<small>{xp%250} / 250 XP</small></span><i style={{width:(xp%250)/2.5+'%'}}/></button>
+    <button onClick={inventory}><Backpack weight="duotone"/>Inventar</button>
     <button onClick={shop}><Coins weight="duotone"/><span>{coins.toLocaleString('de-DE')}<small>Münzen · Shop</small></span></button>
    </div></div>
    <div className="command-play">

@@ -1,0 +1,20 @@
+
+.arcade-music-dock .test-toggle,.test-screen button{background:#211929df;color:white;border:1px solid #fff6;border-radius:12px;padding:10px 18px;font-weight:800}
+.arcade-music-dock .test-toggle{margin-right:auto;min-height:36px;color:#ffbd83}
+.test-screen{position:fixed;inset:0;display:grid;place-items:center;touch-action:none;user-select:none;background:linear-gradient(#110b1ae0,#241928aa),url(/arena-rewe.webp) center/cover;color:white}
+.test-screen section{text-align:center}
+.test-screen h1{font-size:clamp(20px,6dvh,54px);margin:0 0 3dvh}
+.test-screen .pick{display:inline-grid;margin:0 1vw;font-size:clamp(16px,3.8dvh,30px);gap:8px}
+.pick span{width:min(50dvh,35vw);aspect-ratio:1;background-size:300%;background-repeat:no-repeat}
+.test-screen button:hover{border-color:#ffbf7f;color:#ffbf7f}
+.test-screen .leave-test{position:absolute;top:2%;left:2%;color:#ffbf7f}
+.test-screen.playing{background:#0d0b12}
+.test-ring{
+width:min(100vw,177.78dvh);aspect-ratio:16/9;position:relative;container-type:inline-size;
+canvas{width:100%;display:block;background:center/cover url(/arena-rewe.webp)}
+nav,aside{display:flex;position:absolute;bottom:3%;gap:1cqw}nav{left:3%}aside{right:3%}
+button{padding:0;color:white;background:#141322c9;border:1px solid #ffffff70;border-radius:50%;width:7.6cqw;height:7.6cqw;font:bold 1.24cqw Arial;box-shadow:inset 0 -5px #0004}
+button.on,button:active{background:#ff602c}nav button{padding:0;font-size:3cqw}small{display:block;color:#ffbb83;margin-top:.4em}
+[data-pause]{position:absolute;top:2%;left:47.8%;width:4.4cqw;height:4.4cqw;font-size:2cqw}
+}
+.test-ring .return-test{position:absolute;bottom:2%;left:44%;width:12%;height:4cqw;border-radius:1cqw}

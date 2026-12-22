@@ -100,3 +100,15 @@
 .gear-tabs button{min-height:36px;flex:1;background:#251c28;color:#fff4ea;border:1px solid #ffffff24;border-radius:8px;font-size:clamp(11px,1.5vw,16px);font-weight:bold}
 .gear-tabs [aria-pressed=true]{background:#ffbb89;color:#241524}
 .tek-shop .tek-shop-stage img[src^="/gear/"]{filter:drop-shadow(0 5px 12px #fa956b44);max-height:160px;margin:auto}
+.tek-shop .gear-tabs{flex-wrap:wrap}
+.gear-tabs button{white-space:nowrap;padding-inline:8px}
+.stash{grid-column:1/-1;display:grid;gap:8px;max-height:48dvh;overflow:auto;touch-action:pan-y}
+.stash-row{display:flex;align-items:center;gap:12px;padding:10px 14px;border:1px solid #ffffff25;background:#211925ed;border-radius:12px;font-weight:700}
+.stash-row small{display:block;color:#ffcb98;margin-top:3px}
+.stash-row svg{color:#ffb472}
+.stash-row:nth-child(2) svg{color:#d5eaff}
+.stash-row:nth-child(3) svg{color:#ffc344}
+.stash-row button,.stash-row b{margin-left:auto}
+.stash-row button{background:#ffbb89;color:#241524;border-radius:8px;font-weight:800;padding:10px 14px;min-height:40px}
+.stash-row button[aria-pressed=true]{background:#aeefdb}
+.stash-row button:disabled{opacity:.55}
