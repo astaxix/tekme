@@ -36,11 +36,11 @@ export const STORY:Chapter[]=[
 
  [1,'Sendepause','Robin setzt die Marken ins Schaltpult. Der Bildschirm zeigt deine erste Niederlage. Dabei hast du diesen Kampf gewonnen.'],
  [22,'Vollgas','MontanaBlack rast mit der letzten Aufnahme über den Bahnhofsvorplatz.','mainz'],
- [26,'Letzter Anschluss','Jason hebt den Sixer. „Wo ist das Band?“ Ein Zug donnert vorbei. Als du wieder hinsiehst, steht Jason hinter dir.','mainz'],
+ [26,'Letzter Anschluss','Jason hebt den Sixer. „Wo ist das Band?“ Ein Zug donnert vorbei. Als du wieder hinsiehst, steht Jason hinter dir.','hbf2'],
  [10,'Spätschicht','Thorsten schiebt den Schrank zur Seite. Ein schmaler Gang führt direkt unter die erste Arena.','bathroom'],
- [16,'Kleingedrucktes','Lisbeth klappt den Vertrag auf. Wer den Titel gewinnt, muss jeden Kampf für die Kameras wiederholen.'],
+ [16,'Kleingedrucktes','Lisbeth klappt den Vertrag auf. Wer den Titel gewinnt, muss jeden Kampf für die Kameras wiederholen.','schiller'],
  [25,'Fundgeld','Ein Hunderter rutscht unter den Schreibtisch. Die Gierige greift zu. Auf der Rückseite steht die Nummer der Regie.','bingen'],
- [14,'Rückkopplung','Yo Oli richtet das Mikrofon auf den Lautsprecher. Im Pfeifen hörst du zum ersten Mal die Stimme der Regie.'],
+ [14,'Rückkopplung','Yo Oli richtet das Mikrofon auf den Lautsprecher. Im Pfeifen hörst du zum ersten Mal die Stimme der Regie.','kupfer'],
  [20,'Geschlossene Gesellschaft','Trump schiebt den Koffer zu dir. „Nimm das Geld und lass die Sendung laufen.“ Du schiebst ihn zurück.'],
  [21,'Ein Licht im Dunkeln','Jesus hebt den Kelch. Im letzten Licht siehst du, wie die Tür zum Sendesaal aufgeht.'],
 

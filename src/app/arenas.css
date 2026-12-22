@@ -99,3 +99,5 @@
 @media(orientation:portrait){.map-vote .vote-options button{height:9dvh}}
 @media(orientation:landscape){.map-vote .vote-options{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(orientation:portrait){.map-vote .vote-options{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(orientation:landscape){.map-vote .vote-options{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.arena-tabs button:first-child{flex:1.55}

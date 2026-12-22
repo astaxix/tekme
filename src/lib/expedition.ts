@@ -7,7 +7,7 @@ export type Mode='world'|'normal'|'raid'|'daily'|'endless';
 export const today=()=>Math.floor(Date.now()/86400000);
 export const talents=['Vitalität · mehr LP','Fokus · mehr Startenergie','Regeneration · Heilung'];
 export const difficulties=['Normal','Schwer','Episch','Albtraum'];
-export const foes=['Der Schaffner','Glockenwächter','Express-Kurier','Frostkönigin','Der Nachtwächter','Hofmeister','Chipbaron','Goldener Drache','Hallenmeister','Die Nachtschicht','Der Mechaniker'];
+export const foes=['Der Schaffner','Glockenwächter','Express-Kurier','Frostkönigin','Der Nachtwächter','Hofmeister','Chipbaron','Goldener Drache','Hallenmeister','Die Nachtschicht','Der Mechaniker','Gleiswache','Der Zeitdieb','Maskenkönigin','Der Kellermeister'];
 export const sites=[
  {id:'bahnhof',name:'Bahnhof',x:315,y:798,boss:10,item:'Schaffnermütze',title:'Der letzte Zug',story:'Der Fahrplan zeigt nur noch 03:17. Besiege die Wache und sichere die erste Spur des verschwundenen Zugs.'},
  {id:'schule',name:'Grundschule',x:374,y:445,boss:7,item:'Kreidestaub',title:'Die stumme Glocke',story:'Die Uhr steht still. Hinter dem Schultor verteidigt ein Wächter den zweiten Teil des Fahrplans.'},
@@ -19,10 +19,14 @@ export const sites=[
  {id:'asia',name:'Asia Bistro',x:1310,y:557,boss:17,item:'Drachenschuppe',title:'Der goldene Drache',story:'Die drei Fragmente zeigen auf das Bistro. Der letzte Wächter hält die Zeit an. Bring die Bahnhofsuhr wieder zum Laufen!'},
  {id:'halle',name:'Wißberghalle',x:0,y:0,boss:2,item:'Siegerband',title:'Letzte Runde',story:'Der Hallenmeister hält den Seiteneingang verschlossen. Gewinne das Turnier auf dem Vorplatz.'},
  {id:'hood',name:'Alte Hood',x:0,y:0,boss:5,item:'Hausschlüssel',title:'Zurück im Hof',story:'Die Nachtschicht hat den Schlüssel zum alten Viertel. Stelle dich der Crew im Innenhof.'},
- {id:'morchel',name:'Autohaus Morchel',x:0,y:0,boss:9,item:'Zündkerze',title:'Volle Drehzahl',story:'Ein Motor heult auf. Kämpfe dich am Showroom vorbei und fordere den Mechaniker heraus.'}
+ {id:'morchel',name:'Autohaus Morchel',x:0,y:0,boss:9,item:'Zündkerze',title:'Volle Drehzahl',story:'Ein Motor heult auf. Kämpfe dich am Showroom vorbei und fordere den Mechaniker heraus.'},
+ {id:'mainz',name:'Mainz Hauptbahnhof',x:0,y:0,boss:10,item:'Messingfahrkarte',title:'Gleis null',story:'Der Zug aus Sprendlingen rollt in Mainz ein. Die Bahnhofsuhr zeigt wieder 03:17. Hinter der Gleiswache liegt eine Fahrkarte ohne Ziel.'},
+ {id:'hbf2',name:'Mainz Hbf 2.0',x:0,y:0,boss:1,item:'Streckenplan',title:'Die letzte Linie',story:'Du hältst die Fahrkarte unter das Glasdach an der Alicenstraße. Im Licht erscheint eine Linie zum Schillerplatz. Der Zeitdieb will den Plan zurück.'},
+ {id:'schiller',name:'Schillerplatz',x:0,y:0,boss:4,item:'Bronzemaske',title:'Das Gesicht im Brunnen',story:'Eine Maske am Fastnachtsbrunnen bewegt sich gegen den Takt der Uhr. Besiege ihre Wächterin und folge dem Klang unter die Kupferbergterrasse.'},
+ {id:'kupfer',name:'Kupferbergterrasse',x:0,y:0,boss:3,item:'Kupferschlüssel',title:'Das dreizehnte Tor',story:'Die Bronzemaske passt in die Tür unter den Arkaden. Der Kellermeister bewacht das letzte Zahnrad. Hol es zurück und bring die Mainzer Uhren wieder in Gang.'}
 ] as const;
 export const keys=[{x:520,y:226,name:'Weinberg'},{x:985,y:210,name:'Kirche'},{x:831,y:924,name:'Freibad'}];
-export type Save={bought?:number[];loadouts?:Record<number,Build>;colors?:Record<number,number>;paths?:Record<number,number>;skills?:Record<number,number>;worldDay?:number;ranked?:boolean;relics?:number[];equipped?:Record<number,number>;raidWeek?:number;talents?:Record<number,number>;daily?:number;best?:number;fighter:number;xp:Record<number,number>;coins:number;x:number;y:number;done:number[];keys:number[];job:number;wins:number;claims:string[];boost:number};
+export type Save={mainz?:boolean;bought?:number[];loadouts?:Record<number,Build>;colors?:Record<number,number>;paths?:Record<number,number>;skills?:Record<number,number>;worldDay?:number;ranked?:boolean;relics?:number[];equipped?:Record<number,number>;raidWeek?:number;talents?:Record<number,number>;daily?:number;best?:number;fighter:number;xp:Record<number,number>;coins:number;x:number;y:number;done:number[];keys:number[];job:number;wins:number;claims:string[];boost:number};
 export function starter(fighter:number):Save{return {fighter,xp:{[fighter]:0},coins:0,x:352,y:856,done:[],keys:[],job:0,wins:0,claims:[],boost:0}}
 export const level=(xp:number)=>Math.min(100,1+Math.floor(xp/150));
 export const price=(id:number)=>300+100*(id%4);

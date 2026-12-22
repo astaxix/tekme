@@ -30,7 +30,7 @@ for(const spell of [1,2,3])test('World spell '+spell+' replaces special I and co
  if(spell===3)assert.ok(boss.slowUntil!>2);
 });
 test('New arenas have duel art, campaign stages and playable World encounters',()=>{
- for(const site of [8,9,10]){
+ for(const site of [8,9,10,11,12,13,14]){
   const id=sites[site].id;
   assert.ok(existsSync('public'+ARENAS[id].asset));
   assert.ok(STORY.some((_,i)=>storyArena(i)===id));

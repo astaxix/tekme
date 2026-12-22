@@ -41,11 +41,11 @@ export function WorldKit({save,commit,skills,change}:{save:Save;commit:(s:Save)=
     <svg viewBox="0 0 100 100" preserveAspectRatio="none">{branch===4?<path d="M50 17 L24 50 H76 L76 83 H24"/>:<path d="M50 17 L24 50 V83 M50 17 L76 50 V83"/>}</svg>
     {nodes.slice(branch*5,branch*5+5).map(([name],j)=>{
      const i=branch*5+j,Icon=i>=22?spells[i-21]:[icons[branch],Lightning,Heart,Shield,StarFour][j];
-     return <button key={i} className={'node n'+j} data-lit={!!r[i]} aria-pressed={i===selected} onClick={()=>{pick(i);confirmReset(false)}}><Icon weight="fill"/><span>{name} · {r[i]}/4</span></button>
+     return <button key={i} className={'node n'+j} data-lit={!!r[i]} aria-pressed={i===selected} onPointerUp={e=>{if(e.pointerType==="touch"){pick(i);confirmReset(false)}}} onClick={()=>{pick(i);confirmReset(false)}}><Icon weight="fill"/><span>{name} · {r[i]}/4</span></button>
     })}
    </div>
-   <aside><small>{free} Punkte frei</small><h3>{nodes[selected][0]}</h3>
-    <p>{nodes[selected][1]} pro Rang</p>
+   <aside><small>{free} {free===1?'Punkt':'Punkte'} frei</small><h3>{nodes[selected][0]}</h3>
+    <p>{nodes[selected][1]}{selected<22?' pro Rang':''}</p>
     {selected>=22&&<small>{['Direkttreffer','Selbstheilung','Verlangsamung'][selected-22]} · 50 PP</small>}
     <button className="gold" disabled={locked||!free||r[selected]===4} onClick={()=>store({r:r.map((v,i)=>i===selected?v+1:v)})}>{locked?nodes[prev][0]+' nötig':r[selected]===4?'Maximal':free?'Rang erhöhen · 1 P':'Level aufsteigen'}</button>
     {selected>=22&&r[selected]>0&&<button onClick={()=>{open(1);change(false)}}>Zauber einsetzen</button>}

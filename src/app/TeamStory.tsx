@@ -38,6 +38,8 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
  },[]);
  const storage='tekme-town-v1-'+(account||'guest');
  const [save,setSave]=useState<Save|null>(()=>read(storage)),record=useRef(save);
+ const mainz=save?.mainz??false;
+ function city(active:boolean){if(save&&active!==mainz)commit({...save,mainz:active})}
  const [panel,setPanel]=useState<Panel>('lobby');
  const [mode,setMode]=useState<Mode>('normal'),[difficulty,setDifficulty]=useState(0);
  const [error,warn]=useState(''),[info,tell]=useState('');
@@ -187,10 +189,11 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
   }}/>;
  const site=typeof panel==='number'?sites[panel]:undefined;
  const job=jobs[save?.job??0];
- const goal=save?[0,1,2,7,8,9,10].find(id=>!save.done.includes(id))??-1:0;
+ const route=mainz?[11,12,13,14]:[0,1,2,7,8,9,10];
+ const goal=save?route.find(id=>!save.done.includes(id))??-1:0;
  const owned=save?.fighter??0,xp=save?.xp[owned]??0;
  function back(){if(panel==='lobby'||!save){disconnect();exit()}else setPanel('lobby')}
- return <main className="story-town" style={{"--sky":"linear-gradient("+sky.join(",")+")"} as React.CSSProperties}>
+ return <main className="story-town" data-mainz={mainz} style={{"--sky":"linear-gradient("+sky.join(",")+")"} as React.CSSProperties}>
  <header className="town-head">
   <button onClick={back}>{panel==='lobby'||!save?'‹ Home':'‹ Lobby'}</button>
   {save?<><button onClick={()=>setPanel('hero')}>{FIGHTERS[owned].name} · Lv. {level(xp)} <i>{save.coins} Münzen</i></button>
@@ -199,15 +202,15 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
  </header>
  {save&&panel==='lobby'&&<>
   <nav className="adventure">
-   <small>SPRENDLINGEN · 01</small>
+   <small>{mainz?'MAINZ · 02':'SPRENDLINGEN · 01'}</small>
    <h1>Online World</h1>
    {activities.map(([id,label,Icon])=><button key={id} onClick={()=>setPanel(id)}><Icon weight="fill"/>{label}{id==='skills'&&<b>{points(level(xp))-normalize(save.loadouts?.[owned],level(xp)).r.reduce((a,b)=>a+b,0)}</b>}</button>)}
   </nav>
   <div className="adventure-team">{[member(),...party?.members.filter(m=>m.id!==conn?.id)??[]].map(m=>
    <div data-color={m.color} key={m.id}><Portrait id={m.fighter}/><b>{m.name} · {m.level}</b></div>)}</div>
   <aside className="next-up">
-   <div className="mission-art" style={{backgroundImage:'url('+ARENAS[sites[Math.max(goal,0)].id].asset+')'}}/>
-   <small>{goal<0?'KAPITEL ABGESCHLOSSEN':'HAUPTQUEST'} · {save.done.length}/{sites.length}</small>
+   <div className="mission-art" style={{backgroundImage:'url('+ARENAS[sites[goal<0?route[0]:goal].id].asset+')'}}/>
+   <small>{goal<0?'KAPITEL ABGESCHLOSSEN':'HAUPTQUEST'} · {route.filter(i=>save.done.includes(i)).length}/{route.length}</small>
    <h2>{goal<0?'Freies Spiel':sites[goal].title}</h2>
    <progress value={level(xp)===100?150:xp%150} max={150}/>
    <span>{level(xp)===100?'Max. Stufe':(xp%150)+' / 150 EP'}</span>
@@ -218,11 +221,12 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
  {save&&(panel==='gear'||panel==='skills')&&<WorldKit key={owned} skills={panel==='skills'} save={save} commit={commit} change={skills=>setPanel(skills?'skills':'gear')}/>}
  {panel!=='gear'&&panel!=='skills'&&(panel!=='lobby'||!save)&&<div className="town-overlay"><article className="quest-box">
  {save&&['story','dungeons','endless'].includes(String(panel))&&<>
-  <small>SPRENDLINGEN · {party?.members.length??1} / 4 SPIELER</small>
+  <small>{mainz?'MAINZ':'SPRENDLINGEN'} · {party?.members.length??1} / 4 SPIELER</small>
   <h2>{activities.find(a=>a[0]===panel)?.[1]}</h2>
-  {panel==='story'&&<button onClick={()=>setPanel('journal')}>Aufträge & Schlüssel</button>}
-  <p>{panel==='endless'?'Dein Rekord · '+(save.best||0)+' Siege':panel==='story'?'Der verschwundene Zug · Finde die drei Fahrplanstücke.':'Drei Räume pro Dungeon. Besiege den Boss und sichere dir die Beute.'}</p>
-  <div className="town-list">{(panel==='story'?[0,1,2,7,8,9,10]:panel==='dungeons'?[3,4,5,6,7,8,9,10]:[5,8,9,10]).map(i=>
+  <div className="difficulty cities"><button aria-pressed={!mainz} onClick={()=>city(false)}>01 · Sprendlingen</button><button aria-pressed={mainz} onClick={()=>city(true)}>02 · Mainz</button></div>
+  {panel==='story'&&!mainz&&<button onClick={()=>setPanel('journal')}>Aufträge & Schlüssel</button>}
+  <p>{panel==='endless'?'Dein Rekord · '+(save.best||0)+' Siege':panel==='story'?mainz?'Die gestohlene Stunde · Folge der Spur von Gleis null bis zum dreizehnten Tor.':'Der verschwundene Zug · Finde die drei Fahrplanstücke.':'Drei Räume pro Dungeon. Besiege den Boss und sichere dir die Beute.'}</p>
+  <div className="town-list">{(mainz||panel==='story'?route:panel==='dungeons'?[3,4,5,6,7,8,9,10]:[5,8,9,10]).map(i=>
    <button key={i} onClick={()=>{setMode(panel==='endless'?panel:'normal');setPanel(i)}}>
     <img alt="" src={ARENAS[sites[i].id].asset}/><span>{sites[i].name}<i>{save.done.includes(i)?'✓ ':''}{sites[i].title}</i></span>
    </button>)}</div>
@@ -265,7 +269,7 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
    </>}
  </>}
  {save&&panel==='journal'&&<>
-   <small>SPRENDLINGEN / {save.wins} SIEGE · {save.keys.length}/3 SCHLÜSSEL</small>
+   <small>ONLINE WORLD / {save.wins} SIEGE · {save.keys.length}/3 SCHLÜSSEL</small>
    <h2>{goal<0?'Der Zug fährt wieder':'Der verschwundene Zug'}</h2>
    <p>{goal<0?'Die Bahnhofsuhr springt auf 03:18. Entdecke die restlichen Orte und level deine Crew.':'Drei Fahrplanstücke führen zum Drachen im Bistro. Tippe auf einen Ort, um die Mission zu öffnen.'}</p>
    {job&&<button onClick={()=>navigate(job[0])}>Kurier · {job[1]}</button>}
@@ -277,8 +281,8 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
  </>}
  {save&&typeof panel==='number'&&(site?<>
    <div className="quest-cover" style={{backgroundImage:'linear-gradient(transparent,#140e1d),url('+ARENAS[site.id].asset+')'}}><small>{site.name} · {mode==="endless"?"∞":waves(panel,mode)} {waves(panel,mode)>1?'Räume':'Duell'}</small><h2>{site.title}</h2></div>
-   <div className="dialogue"><Portrait id={site.boss}/><p><strong>{foes[panel]}</strong><br/>„{['Für den letzten Zug brauchst du mehr als ein Ticket.','Erst wenn die Glocke fällt, gebe ich das Fragment frei.','Dein Paket? Das hab ich längst weitergeschickt.','Die Uhr ist eingefroren. Genau wie du gleich.','Nach Mitternacht gehört die Villa uns.','Den Pokal musst du dir verdienen.','Drei Schlüssel machen dich noch lange nicht reich.','Du willst die Zeit zurückdrehen? Dann versuch es!','Die letzte Runde gehört mir.','Du kennst die Straßen. Aber kennst du noch die Regeln?','Hörst du den Motor? Jetzt geht es los.'][panel]}“</p></div>
-   <p>{mode==='normal'?site.story:mode==='world'?'Weltboss · '+foes[panel]:mode==='daily'?'Kopfgeld · '+foes[panel]:mode==='raid'?'Raid · Fünf Räume':'Endlos · Schulhof-Liga'}</p>
+   <div className="dialogue"><Portrait id={site.boss}/><p><strong>{foes[panel]}</strong><br/>„{['Für den letzten Zug brauchst du mehr als ein Ticket.','Erst wenn die Glocke fällt, gebe ich das Fragment frei.','Dein Paket? Das hab ich längst weitergeschickt.','Die Uhr ist eingefroren. Genau wie du gleich.','Nach Mitternacht gehört die Villa uns.','Den Pokal musst du dir verdienen.','Drei Schlüssel machen dich noch lange nicht reich.','Du willst die Zeit zurückdrehen? Dann versuch es!','Die letzte Runde gehört mir.','Du kennst die Straßen. Aber kennst du noch die Regeln?','Hörst du den Motor? Jetzt geht es los.','Ohne Fahrkarte kommst du hier nicht raus.','Du bist eine Minute zu spät. Schon wieder.','Wer die Maske abnimmt, sieht die Wahrheit.','Diese Stunde gehört mir!'][panel]}“</p></div>
+   <p>{mode==='normal'?site.story:mode==='world'?'Weltboss · '+foes[panel]:mode==='daily'?'Kopfgeld · '+foes[panel]:mode==='raid'?'Raid · Fünf Räume':'Endlos · '+site.name}</p>
    {job&&job[0]===panel&&<button onClick={()=>{commit({...earn(record.current!,65,55),job:save.job+1});message('+65 EP · +55 Münzen');setPanel('lobby')}}>{job[1]}</button>}
    <div className="difficulty">{difficulties.map((d,i)=><button key={d} aria-pressed={difficulty===i} onClick={()=>setDifficulty(i)}>{d}</button>)}</div>
    {mode==='normal'&&locked(save,panel)?<p>{locked(save,panel)}</p>:host?<button disabled={!!party?.members.some((m,i)=>i>0&&!m.ready)} onClick={()=>start(panel)}>

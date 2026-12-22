@@ -54,3 +54,7 @@
 .kit .paperdoll button[aria-pressed=true]{box-shadow:inset 0 0 12px #fff3,0 0 12px #ffc27726}
 .kit .node span{z-index:2}
 .story-town .kit .pack button[data-empty=true] svg+svg{color:#ffcd83}
+.skill-web>svg,.kit button svg,.kit button svg *{pointer-events:none}
+.kit .node{touch-action:manipulation}
+.story-town[data-mainz=true]{background:linear-gradient(90deg,#120f21ed,transparent 55%,#130e2099),linear-gradient(0deg,#100c1bdd,transparent 45%),var(--sky),url(/team-schiller.webp) center/cover}
+.cities button{flex:1}
