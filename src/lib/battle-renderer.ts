@@ -87,6 +87,8 @@ export function preloadBattle(characters:readonly number[],arena:ArenaId){
 const SIGMA_SPRITE='/animation/deno-sigma-baked.webp';
 
 export class BattleRenderer{
+ sky?:string[];
+ private fallback?:HTMLImageElement;
  teamStage=false;localSlot=-1;
  onSlam?:(x:number)=>void;
  ctx:CanvasRenderingContext2D;w=1280;h=720;dpr=1;clock=0;cameraX=640;zoom=1;shake=0;freeze=0;
@@ -111,7 +113,11 @@ export class BattleRenderer{
   this.ready=Promise.all(core.slice(1).map(decode)).then(()=>{this.stageDirty=true;});
   // Start loading during selection and never wait for optional effects or
   // alternate costumes before starting the countdown.
-  void decode(core[0]);
+  if(large&&core[0]!==ARENAS[arena].asset){
+   this.fallback=load(ARENAS[arena].asset);
+   void decode(ARENAS[arena].asset).then(()=>{this.stageDirty=true});
+  }
+  void decode(core[0]).then(()=>{this.stageDirty=true});
   const extra=new Set(['poses','specials','vfx',...characters.flatMap(id=>extrasByFighter[id]??[])]);
   for(const name of extra)if(atlas[name])void decode(atlas[name].src);
   preloadArt([...characters]);
@@ -144,10 +150,18 @@ export class BattleRenderer{
   this.stageDirty=false;this.stageHasImage=ready;
   const {w,h}=this, c=this.stage.getContext('2d',{alpha:false})!;
   this.stage.width=Math.ceil(w);this.stage.height=Math.ceil(h);
-  c.fillStyle='#19131c';c.fillRect(0,0,w,h);
+  const base=c.createLinearGradient(0,0,0,h);
+  base.addColorStop(0,'#487295');base.addColorStop(.7,'#efbb86');base.addColorStop(1,'#514754');
+  c.fillStyle=base;c.fillRect(0,0,w,h);
+  if(!ready&&this.fallback?.naturalWidth)c.drawImage(this.fallback,0,0,w,h);
   if(ready&&this.teamStage)c.drawImage(this.bg,0,0,w,h);
   else if(ready){const scale=Math.max(w/this.bg.width,h/this.bg.height)*1.045,bw= this.bg.width*scale,bh= this.bg.height*scale;
    c.drawImage(this.bg,(w-bw)/2,(h-bh)*(this.bg.src.endsWith(ARENAS.bingen.asset)||this.bg.src.endsWith(ARENAS.elisabeth.asset)?1:this.bg.src.endsWith(ARENAS.sprendlingen.asset)?.82:.48),bw,bh);}
+  if(this.sky){
+   const tint=c.createLinearGradient(0,0,0,h);
+   this.sky.forEach((color,i)=>tint.addColorStop(i/2,color));
+   c.fillStyle=tint;c.fillRect(0,0,w,h);
+  }
   const light=c.createRadialGradient(w*.49,h*.51,h*.13,w*.49,h*.51,w*.68);
   light.addColorStop(0,'#ffc58613');light.addColorStop(.46,'#20172000');light.addColorStop(1,'#120b1d87');
   c.fillStyle=light;c.fillRect(0,0,w,h);

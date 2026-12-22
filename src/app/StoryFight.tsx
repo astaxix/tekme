@@ -3,6 +3,7 @@ import {useEffect,useRef,useState,type RefObject} from 'react';
 import {simulate,sites,waves,type Encounter} from '@/lib/expedition';
 import {blankInput,type Input} from '@/lib/engine';
 import {FIGHTERS} from '@/lib/fighters';
+import {daylight} from '@/lib/daylight';
 import {BattleRenderer} from '@/lib/battle-renderer';
 import {battleSound} from '@/lib/arena-audio';
 import BattleControls from './BattleControls';
@@ -30,7 +31,9 @@ export default function StoryFight({battle,online,slot,input,muted,host,leave,ad
   const key=(e:KeyboardEvent)=>{const k=keys[e.key.toLowerCase()];if(k){e.preventDefault();input.current[k]=e.type==='keydown'}};
   const clear=()=>{input.current=blankInput()};
   clear();window.addEventListener('keydown',key);window.addEventListener('keyup',key);window.addEventListener('blur',clear);
+  let nextLight=0;
   function loop(now:number){
+   if(now>=nextLight){renderer.sky=daylight();renderer.stageDirty=true;nextLight=now+30000}
    const dt=Math.max(0,Math.min(.08,(now-last)/1000));last=now;
    if(ready){
     if(online&&latest.current!==source){source=latest.current;view=structuredClone(source);clock=0}

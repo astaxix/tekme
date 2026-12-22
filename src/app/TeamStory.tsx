@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
+import {daylight} from '@/lib/daylight';
 import {FIGHTERS} from '@/lib/fighters';
 import {ARENAS} from '@/lib/arenas';
 import {blankInput} from '@/lib/engine';
@@ -22,6 +23,13 @@ const jobs=[
 ] as const;
 function read(key:string):Save|null{try{return JSON.parse(localStorage.getItem(key)||'null')}catch{return null}}
 export default function TeamStory({account,name,muted,exit,onFight}:{account?:string;name?:string;muted:boolean;exit:()=>void;onFight:(v:boolean)=>void}){
+ const [sky,setSky]=useState(()=>daylight());
+ useEffect(()=>{
+  const refresh=()=>setSky(daylight());
+  const timer=setInterval(refresh,30000);
+  document.addEventListener('visibilitychange',refresh);
+  return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh)};
+ },[]);
  const storage='tekme-town-v1-'+(account||'guest');
  const [save,setSave]=useState<Save|null>(()=>read(storage)),record=useRef(save);
  const [panel,setPanel]=useState<Panel>('map'),[focus,setFocus]=useState<number|null>(null);
@@ -123,7 +131,7 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
  const goal=save?[0,1,2,7].find(id=>!save.done.includes(id))??-1:0;
  const owned=save?.fighter??0,xp=save?.xp[owned]??0;
  function back(){if(panel==='map'||!save){disconnect();exit()}else setPanel('map')}
- return <main className="story-town">
+ return <main className="story-town" style={{"--sky":"linear-gradient("+sky.join(",")+")"} as React.CSSProperties}>
  {save&&panel==='map'&&<StoryTown start={record.current!} players={party?.members.filter(m=>m.id!==conn?.id)??[]} focus={focus} goal={goal}
    visit={visit} move={({x,y})=>{record.current={...record.current!,x,y}}}/>}
  <header className="town-head">
