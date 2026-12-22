@@ -15,7 +15,7 @@ import './team-story.css';
 
 type Connection={code:string;token:string;id:string};
 type Panel='world'|typeof activities[number][0]|'lobby'|'group'|'journal'|'hero'|number;
-type Command={public?:boolean;code?:string;mode?:Mode;difficulty?:number;op:string;site?:number;battle?:string};
+type Command={deadline?:number;public?:boolean;code?:string;mode?:Mode;difficulty?:number;op:string;site?:number;battle?:string};
 const jobs=[
  [0,'Nimm am Bahnhof das verschlossene Paket entgegen.'],
  [2,'Bring das Paket zum Express. Der Kurier wartet vor dem Lokal.'],
@@ -145,13 +145,20 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
    try{
     const {room}=await send(cmd,session);
     if(!alive)return;
-    if(command.current===cmd)command.current=null;
+    // A new member's ready poll can arrive after the host's start request.
+    const waiting=cmd.op==='start'&&!room.battle;
+    const retry=waiting&&Date.now()<(cmd.deadline??0);
+    if(command.current===cmd&&!retry)command.current=null;
+    if(retry)delay=300;
     for(const drop of room.loot||[])if(drop.ids.includes(session.id)){
      const prev=record.current!,next=reward(prev,drop.id,drop.site,drop.wave,drop.mode,drop.difficulty);
      if(prev!==next)commit(next);
     }
     if(room.battle){setPanel('lobby');ready.current=false;delay=room.battle.world.phase==='over'?380:55}
-    else if(cmd.op==='start')message('Alle Mitspieler müssen bereit sein.');
+    else if(waiting&&!retry){
+     setMode(cmd.mode??'normal');setPanel(cmd.site??'group');
+     message('Alle Mitspieler müssen bereit sein. Bitte erneut starten.');
+    }
     setParty(room);warn('');
    }catch(e){
     if(!alive)return;
@@ -172,7 +179,7 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
  }
  function navigate(i:number){setMode('normal');setPanel(i)}
  function start(site:number){
-  if(conn)command.current={op:'start',site,mode,difficulty};
+  if(conn)command.current={op:'start',site,mode,difficulty,deadline:Date.now()+4500};
   else setSolo(encounter([member()],site,1,crypto.randomUUID(),Date.now(),mode,difficulty));
   setPanel('lobby');
  }
