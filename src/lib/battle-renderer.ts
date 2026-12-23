@@ -92,6 +92,7 @@ export class BattleRenderer{
  colors:number[]=[];
  night=false;
  outfit?:number[];
+ costumePixels=0;
  costumes=new Map<string,HTMLCanvasElement>();
  bossSite?:number;
  sky?:string[];
@@ -237,19 +238,33 @@ export class BattleRenderer{
   // a narrow silhouette. Match the rest of the cast without moving his feet.
   const harald=sheetName.startsWith('harald'),sx=s*(harald?1.10:1),sy=s*(harald?.976:1);
   const top=-(harald?f.h:f.baseline)*sy;
-  const depth=this.directSprites||sheetName==='cameos'||this.quality<.8?undefined:this.litSprite(sheetName,index,image,f);
   const g=this.outfit;
-  if(g&&(this.night||g[0]||g[1]||g[3])){
+  const dressed=g&&(this.night||g[0]||g[1]||g[3]);
+  const depth=dressed||this.directSprites||sheetName==='cameos'||this.quality<.8?undefined:this.litSprite(sheetName,index,image,f);
+  if(g&&dressed){
    const key=sheetName+':'+index+':'+this.night+g.join('');
    let frame=this.costumes.get(key);
-   if(!frame){
+   if(frame){
+    this.costumes.delete(key);
+    this.costumes.set(key,frame);
+   }else{
     const r=spriteRegion(sheetName,index,f);
     frame=document.createElement('canvas');frame.width=f.w;frame.height=f.h+Math.ceil(f.h*.1);
     const c=frame.getContext('2d')!;
     c.drawImage(image,r.x,r.y,r.w,r.h,r.left,r.top+frame.height-f.h,r.w,r.h);
     dress(c,g,sheetName===names[character]||sheetName.endsWith('poses'),this.night);
-    if(this.costumes.size>=96)this.costumes.delete(this.costumes.keys().next().value!);
-    this.costumes.set(key,frame);
+    // Limit RGBA backing stores to 24 MiB even with large animation sheets.
+    const pixels=frame.width*frame.height,limit=6*1024*1024;
+    if(pixels<=limit){
+     while(this.costumes.size&&(this.costumes.size>=96||this.costumePixels+pixels>limit)){
+      const [old,canvas]=this.costumes.entries().next().value!;
+      this.costumePixels-=canvas.width*canvas.height;
+      this.costumes.delete(old);
+      canvas.width=0;
+     }
+     this.costumes.set(key,frame);
+     this.costumePixels+=pixels;
+    }
    }
    this.ctx.drawImage(frame,-f.anchor*sx,top-(frame.height-f.h)*sy,f.w*sx,frame.height*sy);
   }
