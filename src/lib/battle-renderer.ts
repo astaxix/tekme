@@ -91,7 +91,7 @@ export function preloadBattle(characters:readonly number[],arena:ArenaId){
 const SIGMA_SPRITE='/animation/deno-sigma-baked.webp';
 
 export class BattleRenderer{
- colors:number[]=[];
+ colors:number[]=[];street:number[]=[];look=0;
  night=false;
  outfit?:number[];
  costumePixels=0;
@@ -121,7 +121,7 @@ export class BattleRenderer{
   const core=battleImages(characters,arena,large);
   if(characters.includes(26))void decode('/animation/train.webp');
   if(story&&arena==='hood')core[0]='/world-hood.webp';
-  if(story)core.push('/world-props.webp','/watch.webp','/world-helm.webp');
+  core.push('/gg.webp');if(story)core.push('/world-props.webp','/watch.webp','/world-helm.webp');
   this.ready=Promise.all(core.slice(1).map(decode)).then(()=>{this.stageDirty=true;});
   // Start loading during selection and never wait for optional effects or
   // alternate costumes before starting the countdown.
@@ -243,10 +243,10 @@ export class BattleRenderer{
   const harald=sheetName.startsWith('harald'),sx=s*(harald?1.10:1),sy=s*(harald?.976:1);
   const top=-(harald?f.h:f.baseline)*sy;
   const g=this.outfit;
-  const dressed=g&&(this.night||g[0]||g[1]||g[3]);
+  const dressed=g&&(this.look||this.night||g.some(Boolean));
   const depth=dressed||this.directSprites||sheetName==='cameos'||this.quality<.8?undefined:this.litSprite(sheetName,index,image,f);
   if(g&&dressed){
-   const key=sheetName+':'+index+':'+this.night+g.join('');
+   const key=sheetName+':'+index+':'+this.night+':'+this.look+':'+g.join('');
    let frame=this.costumes.get(key);
    if(frame){
     this.costumes.delete(key);
@@ -256,7 +256,7 @@ export class BattleRenderer{
     frame=document.createElement('canvas');frame.width=f.w;frame.height=f.h+Math.ceil(f.h*.1);
     const c=frame.getContext('2d')!;
     c.drawImage(image,r.x,r.y,r.w,r.h,r.left,r.top+frame.height-f.h,r.w,r.h);
-    dress(c,g,sheetName===names[character]||sheetName.endsWith('poses'),this.night,character,load('/world-helm.webp'));
+    dress(c,g,sheetName===names[character]||sheetName.endsWith('poses'),this.night,character,load(this.look&1?'/gg.webp':'/world-helm.webp'),this.look);
     // Limit RGBA backing stores to 24 MiB even with large animation sheets.
     const pixels=frame.width*frame.height,limit=6*1024*1024;
     if(pixels<=limit){
@@ -776,9 +776,9 @@ export class BattleRenderer{
    const tint=this.colors[i];
    this.night=tint===4;
    if(tint&&tint!==4){c.save();c.filter=['none','hue-rotate(190deg)','hue-rotate(285deg) saturate(1.6)','sepia(.8) saturate(1.7)'][tint]}
-   this.outfit=p.build?.gear;
+   this.look=p.build?.street??this.street[i]??0;this.outfit=p.build?.gear??(this.look?[]:undefined);
    this.actor(p,i,drawDt,world.time);
-   this.outfit=undefined;
+   this.outfit=undefined;this.look=0;
    if(tint&&tint!==4)c.restore();
    this.night=false;
   });

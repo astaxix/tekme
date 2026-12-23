@@ -4,6 +4,7 @@ import {FIGHTERS} from '@/lib/fighters';
 import {THIRD} from '@/lib/special-three';
 import {talentValue,dependents,branches,nodes,points,normalize,required,equipment,collections,gearIndex,tierOf,ownsGear,toggleGear,type Build} from '@/lib/world-build';
 import {grades,relics,level,sites,type Save} from '@/lib/expedition';
+import {Street} from './Street';
 import {Outfit} from './Outfit';
 import {ItemArt} from './Loot';
 
@@ -74,7 +75,7 @@ export function WorldKit({save,commit,skills,change}:{save:Save;commit:(s:Save)=
     {reset&&<button onClick={()=>confirmReset(false)}>Abbrechen</button>}
    </aside>
   </div>:<div className="kit-grid">
-   <div className="paperdoll" data-color={save.colors?.[id]}><Outfit id={id} gear={gear} night={save.colors?.[id]===4}/>
+   <div className="paperdoll" data-color={save.colors?.[id]}><Outfit id={id} street={build.street} gear={gear} night={save.colors?.[id]===4}/>
     {items.map((_,slot)=>{const i=gearIndex(slot,gear[slot]);return <button key={i} title={equipment[i][0]} style={tint(colors[slot])} aria-label={equipment[i][0]} aria-pressed={active(i)} onClick={()=>{inspect(i);setCollection(tierOf(i)-1);open(0)}}><ItemArt index={i} gear/></button>})}
    </div>
    <section><nav>{['Tasche','Zauber','Funde','Skin'].map((name,i)=><button key={i} aria-pressed={tab===i} onClick={()=>open(i)}>{name}</button>)}</nav>
@@ -84,7 +85,7 @@ export function WorldKit({save,commit,skills,change}:{save:Save;commit:(s:Save)=
     return <button key={i} style={tint(colors[i%6])} aria-label={i<18?equipment[i][0]:relics[i-18]} aria-pressed={item===i} data-empty={!has(i)} onClick={()=>inspect(i)}><ItemArt index={i<18?i:i-12} gear={i<18}/>{active(i)?<Check/>:!has(i)?<LockKey/>:null}</button>
    })}</div><p>{gear.filter(Boolean).length}/6 angelegt · {save.equipped?.[id]!==undefined?relics[save.equipped[id]]:'Kein Relikt'}</p></>:tab===1?<><p>Platz wählen, dann Zauber einsetzen.</p>
     <div className="slots">{build.spells.map((v,i)=><button key={i} aria-pressed={slot===i} onClick={()=>setSlot(i)}>{['I','II','III'][i]}<br/>{v?nodes[21+v][0]:names[i]}</button>)}</div>
-    {spells.map((Icon,i)=><button className="spell-row" key={i} disabled={i>0&&!r[21+i]} aria-pressed={build.spells[slot]===i} onClick={()=>store({spells:build.spells.map((v,k)=>k===slot?i:v===i?0:v)})}><Icon/>{i?nodes[21+i][0]:names[slot]} {i>0&&!r[21+i]?'· Gesperrt':''}</button>)}</>:tab===3?<div className="skin-set">
+    {spells.map((Icon,i)=><button className="spell-row" key={i} disabled={i>0&&!r[21+i]} aria-pressed={build.spells[slot]===i} onClick={()=>store({spells:build.spells.map((v,k)=>k===slot?i:v===i?0:v)})}><Icon/>{i?nodes[21+i][0]:names[slot]} {i>0&&!r[21+i]?'· Gesperrt':''}</button>)}</>:tab===3?<div className="skin-set" style={{overflowY:"auto",maxHeight:"100%"}}><Street value={build.street} change={street=>store({street})}/>
     {[0,4,1,2,3].map(i=><button key={i} disabled={lv<[1,3,8,20,1][i]} aria-pressed={(save.colors?.[id]??0)===i} onClick={()=>commit({...save,colors:{...save.colors,[id]:i}})}><ItemArt index={i===4?1:10}/> {['Original','Polar · Lv. 3','Neon · Lv. 8','Gold · Lv. 20','Nachtzug'][i]}</button>)}
    </div>:<>
     <p>{save.boost} Funde aktiv · +{save.boost*5} LP</p>

@@ -88,6 +88,7 @@ export async function POST(req:Request){
  }
  s.invites=Object.fromEntries(ids.map(i=>[i,Date.now()+300000]));
  }
+ else if(op==='street'&&Number.isInteger(b.street)&&b.street>=0&&b.street<=7)s.players[slot]!.street=b.street;
  else if(op==='ready')s.players[slot]!.ready=b.ready===true;
  else if(op==='pick'&&valid(b.fighter)){s.players[slot]!.fighter=b.fighter;s.players[slot]!.ready=false;}
  else if(!slot&&op==='settings'&&[0,50,100].includes(b.power)){

@@ -213,7 +213,7 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
    {activities.map(([id,label,Icon])=><button key={id} onClick={()=>setPanel(id)}><Icon weight="fill"/>{label}{id==='skills'&&<b>{points(level(xp))-normalize(save.loadouts?.[owned],level(xp)).r.reduce((a,b)=>a+b,0)}</b>}</button>)}
   </nav>
   <div className="adventure-team">{[member(),...party?.members.filter(m=>m.id!==conn?.id)??[]].map(m=>
-   <div data-color={m.color} key={m.id}><Outfit id={m.fighter} gear={m.build?.gear} night={m.color===4}/><b>{m.name} · {m.level}</b></div>)}</div>
+   <div data-color={m.color} key={m.id}><Outfit id={m.fighter} street={m.build?.street} gear={m.build?.gear} night={m.color===4}/><b>{m.name} · {m.level}</b></div>)}</div>
   <aside className="next-up">
    <div className="mission-art" style={{backgroundImage:'url('+ARENAS[sites[goal<0?14:goal].id].asset+')'}}/>
    <small>{goal===-1?'ABGESCHLOSSEN':'HAUPTQUEST'} · {step}/{journey.length}</small>

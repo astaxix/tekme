@@ -6,7 +6,7 @@ export const nodes=[
  ['Sprint','+4 % Lauftempo'],['Luftlauf','+6 % Bewegung in der Luft'],['Flucht','Unter 40 % LP +8 % Tempo'],['Antritt','+5 % Sprungkraft'],['Wirbel','+5 % Angriffstempo im Nahkampf'],
  ['Magie','+6 % Zauberschaden'],['Reserve','+5 PP beim Start'],['Feuerlanze','Zauber freischalten · +5 Schaden je Rang'],['Quelllicht','Heilung freischalten · +5 LP je Rang'],['Frostnova','Eiszauber freischalten · +0,5 s Verlangsamung je Rang']
 ];
-export type Build={r:number[];spells:number[];gear:number[]};
+export type Build={street?:number;r:number[];spells:number[];gear:number[]};
 export const points=(level:number)=>Math.min(100,level+2);
 export const parent=[-1,0,0,1,2];
 export const required=(index:number)=>index>=20?index===20?-1:index-1:parent[index%5]<0?-1:index-index%5+parent[index%5];
@@ -36,7 +36,7 @@ export function normalize(raw:Partial<Build>|undefined,level:number):Build{
   const id=raw?.spells?.[i]??0;
   spells.push([1,2,3].includes(id)&&r[21+id]&&!spells.includes(id)?id:0);
  }
- return {r,spells,gear};
+ return {r,spells,gear,...(raw?.street?{street:raw.street&7}:{})};
 }
 
 export function talentValue(i:number,rank:number){
