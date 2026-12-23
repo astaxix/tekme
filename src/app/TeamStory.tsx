@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {daylight} from '@/lib/daylight';
 import {WorldKit} from './WorldKit';
-import {equipment,normalize,points} from '@/lib/world-build';
+import {normalize,points} from '@/lib/world-build';
 import {THIRD} from '@/lib/special-three';
 import {FIGHTERS} from '@/lib/fighters';
 import {ARENAS} from '@/lib/arenas';
@@ -16,7 +16,7 @@ import StoryFight from './StoryFight';
 import './team.css';
 import './team-story.css';
 import {Outfit} from './Outfit';
-import {ItemArt} from './Loot';
+import {Merchant} from './Merchant';
 import {Journey} from './Journey';
 import {journey,journeyStep,trainSite} from '@/lib/expedition';
 import './world-kit.css';
@@ -183,9 +183,9 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
   setPanel('lobby');
  }
  function navigate(i:number){setMode('normal');setPanel(i)}
- function start(site:number){
-  if(conn)command.current={op:'start',site,mode,difficulty,deadline:Date.now()+4500};
-  else setSolo(encounter([member()],site,1,crypto.randomUUID(),Date.now(),mode,difficulty));
+ function start(site:number,kind:Mode=mode){
+  if(conn)command.current={op:'start',site,mode:kind,difficulty,deadline:Date.now()+4500};
+  else setSolo(encounter([member()],site,1,crypto.randomUUID(),Date.now(),kind,difficulty));
   setPanel('lobby');
  }
  if(loading)return <main className="story-town"><div className="quest-warning">Lade Spielstand …</div></main>;
@@ -193,7 +193,7 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
   leave={disconnect} win={()=>commit(reward(record.current!,battle.id,battle.site,battle.wave,battle.mode,battle.difficulty))}
   advance={next=>{
    if(conn)command.current={op:next?'next':'back',battle:battle.id};
-   else setSolo(next?encounter([member()],battle.site,battle.wave+1,crypto.randomUUID(),Date.now(),battle.mode,battle.difficulty):undefined);
+   else setSolo(next?encounter([member()],battle.site,battle.wave+1,crypto.randomUUID(),Date.now(),battle.mode,battle.difficulty,battle):undefined);
   }}/>;
  const site=typeof panel==='number'?sites[panel]:undefined;
  const job=jobs[save?.job??0];
@@ -230,20 +230,28 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
   if(goal<0)setPanel('lobby');
   else navigate(goal);
  }}/>}
- {save&&(panel==='dungeons'||panel==='endless')&&<>
+ {save&&panel==='endless'&&<>
+  <div className="quest-cover" style={{backgroundImage:'linear-gradient(transparent,#140e1d),url(/team-schiller.webp)'}}>
+   <small>REKORD · {save.best||0} SIEGE</small><h2>Endlos</h2>
+  </div>
+  <p>Jede Runde ein anderer Ort und ein neuer Gegner. Pro Runde steigen die Basiswerte um 15 LP und 6 % Angriffsschaden.</p>
+  <div className="difficulty">{difficulties.map((d,i)=><button key={d} aria-pressed={difficulty===i} onClick={()=>setDifficulty(i)}>{d}</button>)}</div>
+  {host?<button disabled={party?.members.some((m,i)=>i>0&&!m.ready)} onClick={()=>start(0,'endless')}>{party?.members.some((m,i)=>i>0&&!m.ready)?'Warte auf Bereitschaft …':'Endlos starten →'}</button>:<button onClick={()=>setPanel('group')}>Bereitschaft in der Gruppe</button>}
+ </>}
+ {save&&panel==='dungeons'&&<>
   <small>{party?.members.length??1} / 4 SPIELER</small>
   <h2>{activities.find(a=>a[0]===panel)?.[1]}</h2>
   <div className="difficulty cities"><button aria-pressed={!browseMainz} onClick={()=>city(false)}>01 · Sprendlingen</button><button aria-pressed={browseMainz} onClick={()=>city(true)}>02 · Mainz</button></div>
   <button onClick={()=>setPanel('journal')}>Aufträge & Schlüssel</button>
-  <p>{panel==='endless'?'Dein Rekord · '+(save.best||0)+' Siege':'Wähle einen Ort und sichere dir die Beute.'}</p>
-  <div className="town-list">{(browseMainz?[11,12,13,14]:panel==='dungeons'?[2,3,4,5,6,7,8,15,9,10,16,17,18,19,trainSite]:[2,5,8,15,9,10,16,17,18,19,trainSite]).map(i=>
-   <button key={i} onClick={()=>{setMode(panel==='endless'?panel:'normal');setPanel(i)}}>
+  <p>Wähle einen Ort und sichere dir die Beute.</p>
+  <div className="town-list">{(browseMainz?[11,12,13,14]:[2,3,4,5,6,7,8,15,9,10,16,17,18,19,trainSite]).map(i=>
+   <button key={i} onClick={()=>{setMode('normal');setPanel(i)}}>
     <img alt="" src={ARENAS[sites[i].id].asset}/><span>{sites[i].name}<i>{save.done.includes(i)?'✓ ':''}{sites[i].title}</i></span>
    </button>)}</div>
  </>}
  {(!save||panel==='hero')&&<>
   <small>{save?'MEINE CREW · '+xp+' EP · '+save.coins+' MÜNZEN':'KAPITEL 01 · SPRENDLINGEN'}</small>
-  {save&&<><h2>Händler</h2><div className="difficulty">{equipment.map(([name,bonus],i)=>i>0&&<button key={i} disabled={save.coins<100*i||save.done.includes(i-1)||save.bought?.includes(i)} onClick={()=>commit({...save,bought:[...save.bought??[],i],coins:save.coins-100*i})}><ItemArt index={i}/> {name} · {bonus}<i>{save.done.includes(i-1)||save.bought?.includes(i)?'Im Inventar':100*i+' Münzen'}</i></button>)}</div></>}
+  {save&&<Merchant save={save} commit={commit}/>}
   <h2>{save?'Kämpfer wechseln':'Wähle deinen Startcharakter'}</h2>
   <p>{save?'Jede Stufe bringt 5 Leben bis zum Bonuslimit. Antippen zum Auswählen oder Kaufen.':'Die erste Wahl ist gratis. Verdiene Story-Münzen für weitere Kämpfer. '}</p>
   <div className="town-grid">{FIGHTERS.map(f=>{

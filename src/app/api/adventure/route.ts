@@ -1,6 +1,6 @@
 import {currentUser,sql} from '@/lib/db';
 import {FIGHTERS} from '@/lib/fighters';
-import {normalize,equipment} from '@/lib/world-build';
+import {normalize,equipment,gearIndex,ownsGear} from '@/lib/world-build';
 import {journey,level,sites,type Save} from '@/lib/expedition';
 
 export async function GET(){
@@ -20,7 +20,7 @@ function valid(s:Save){
   if(!Object.hasOwn(s.xp,id)||!b)return false;
   const normalized=normalize(b,level(s.xp[Number(id)]));
   return (['r','spells','gear'] as const).every(k=>JSON.stringify(b[k])===JSON.stringify(normalized[k]))&&
-   normalized.gear.every((v,i)=>!v||!i||s.done.includes(i-1)||s.bought?.includes(i));
+   normalized.gear.every((v,i)=>!v||ownsGear(s,gearIndex(i,v)));
  }))&&
  (s.best===undefined||bounded(s.best,100000))&&(s.worldDay===undefined||bounded(s.worldDay,100000))&&
  (s.relics===undefined||Array.isArray(s.relics)&&s.relics.every(i=>bounded(i,5)))&&

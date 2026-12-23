@@ -1,5 +1,6 @@
-// Bake each outfit into the opaque pixels of its animation frame once.
-export function dress(c:CanvasRenderingContext2D,g:number[],helmet=true,night=false){
+// Cap widths are relative to standing sprite height, with overrides for bulky silhouettes.
+const fit:Record<number,number>={0:.205,1:.203,2:.181,3:.18,4:.202,5:.19,6:.205,7:.164,8:.245,11:.191,15:.186,16:.17,17:.217,19:.18,23:.47,24:.254,25:.19,29:.209,30:.215};
+export function dress(c:CanvasRenderingContext2D,g:number[],helmet=true,night=false,id=0,cap?:HTMLImageElement){
  const {width:w,height:h}=c.canvas,frame=c.getImageData(0,0,w,h),d=frame.data;
  let top=h,bottom=0;
  for(let i=3;i<d.length;i+=4)if(d[i]>150){
@@ -12,26 +13,24 @@ export function dress(c:CanvasRenderingContext2D,g:number[],helmet=true,night=fa
   const i=(y*w+j)*4;
   if(d[i+3]<100)continue;
   const t=(y-top)/size;
-  if(t<.055){x+=j;count++}
-  const shoe=(g[3]||night)&&t>.885,coat=(g[1]||night)&&t>.235&&t<.58;
+  if(t<.059){x+=j;count++}
+  const shoe=(g[3]||night)&&t>.889,coat=(g[1]||night)&&t>.225&&t<.58;
   if(!shoe&&!coat)continue;
-  const l=(d[i]+d[i+1]+d[i+2])/3;
-  if(coat&&d[i]>95&&d[i]>d[i+1]*1.18&&d[i+1]>d[i+2])continue;
-  const trim=shoe?t>.965:t>.55;
-  if(night&&!trim){
-   d[i]=l*1.35+38;d[i+1]=l*.36;d[i+2]=l*.52+9;continue;
-  }
-  d[i]=trim?l*1.25+42:l*.48;
-  d[i+1]=trim?l*.86+26:l*.97+18;
-  d[i+2]=trim?l*.47:l*1.2+32;
+  const l=.27*d[i]+.59*d[i+1]+.14*d[i+2];
+  if(coat&&d[i]>85&&d[i]>d[i+1]*1.18&&d[i+1]>d[i+2])continue;
+  const tier=shoe?g[3]:g[1],trim=shoe?t>.967:t>.56;
+  const mix=Math.min(1,l/48)*(shoe?1:Math.min(1,(t-.225)*35,(.58-t)*55));
+  const shine=Math.max(0,l-174)*.88;
+  const rgb=trim?[1.16,.94,.62]:night||tier===3?[1.52,.42,.49]:tier===2?[.6,1,1.52]:shoe?[.35,.72,1.04]:[.48,1.12,1.28];
+  for(let k=0;k<3;k++)d[i+k]+=mix*(l*rgb[k]+shine*.7-d[i+k]);
  }
  c.putImageData(frame,0,0);
- if(!helmet||!g[0]||!count)return;
- c.save();c.translate(x/count,top);c.scale(size/220,size/220);
- c.lineWidth=2;c.strokeStyle='#101727';
- const steel=c.createLinearGradient(-24,0,24,0);
- ['#28314c','#769dc4','#d4f5ff','#577ca1','#1c2b43'].forEach((a,i)=>steel.addColorStop(i/4,a));
- c.fillStyle=steel;c.beginPath();c.moveTo(-23,23);c.lineTo(-23,9);c.bezierCurveTo(-22,-18,20,-18,23,9);c.lineTo(-12,13);c.lineTo(-15,26);c.closePath();c.fill();c.stroke();
- c.fillStyle='#ffcb70';c.beginPath();c.moveTo(-24,8);c.lineTo(23,5);c.lineTo(25,10);c.lineTo(-24,14);c.closePath();c.fill();c.stroke();
- c.fillStyle='#9ffaff';c.beginPath();c.arc(4,8,4,0,7);c.fill();c.stroke();c.restore();
+ if(!helmet||!g[0]||!count||!cap?.naturalWidth)return;
+ const width=size*(fit[id]??.195)*(id===23?1:1.16),mid=x/count;
+ c.save();
+ c.imageSmoothingEnabled=true;
+ if(g[0]===2)c.filter='hue-rotate(175deg) saturate(1.35) brightness(1.18)';
+ if(g[0]===3)c.filter='hue-rotate(-35deg) saturate(1.65)';
+ c.drawImage(cap,mid-width*.5,top-width*.102,width,width*.665);
+ c.restore();
 }

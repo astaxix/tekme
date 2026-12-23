@@ -76,3 +76,38 @@ test('Online story uses the original rivals and preserves existing train and Mai
  }
  for(const step of [5,6,7,8,12])assert.equal(journeyStep({...starter(1),step}),step===5?5:step+1);
 });
+
+test('Endless changes arena and rival and increases HP and damage each round',()=>{
+ let b=encounter([hero],0,1,'first',0,'endless');
+ for(let i=2;i<=60;i++){
+  const next=encounter([hero],b.site,i,String(i),0,'endless',0,b);
+  assert.notEqual(next.world.arena,b.world.arena);
+  assert.notEqual(next.world.players[1].character,b.world.players[1].character);
+  assert.equal(next.max,b.max+15);
+  assert.ok(next.world.players[1].strikeScale!>b.world.players[1].strikeScale!);
+  assert.equal(watchType(next.site,i,'endless'),undefined);
+  b=next;
+ }
+});
+
+import {equipment,gearIndex,tierOf,ownsGear,toggleGear,dependents,talentValue} from '../src/lib/world-build';
+test('All gear tiers replace only their slot, keep old saves and require matching ownership',()=>{
+ const old=normalize({gear:[1,0,1,1,0,1]},6);
+ for(let i=0;i<equipment.length;i++){
+  const slot=i%6;
+  assert.equal(gearIndex(slot,tierOf(i)),i);
+  const gear=toggleGear(old.gear,i);
+  assert.deepEqual(normalize({...old,gear},6).gear,gear);
+  assert.equal(gear.filter((_,k)=>k!==slot).join(),old.gear.filter((_,k)=>k!==slot).join());
+  assert.equal(ownsGear({done:[],bought:[i]},i),true);
+  if(i>=6)assert.equal(ownsGear({done:[],bought:[slot]},i),false);
+ }
+ assert.equal(normalize({gear:[4]},1).gear[0],0);
+});
+test('Talent refund and spell preview track their prerequisites',()=>{
+ const b=normalize({r:[1,1,0,1]},1);
+ assert.equal(dependents(b.r,1),3);
+ assert.equal(dependents(b.r,3),-1);
+ assert.equal(talentValue(22,1),'27 Schaden');
+ assert.equal(talentValue(24,1),'2,5 s');
+});

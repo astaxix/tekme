@@ -112,3 +112,15 @@
 .stash-row button{background:#ffbb89;color:#241524;border-radius:8px;font-weight:800;padding:10px 14px;min-height:40px}
 .stash-row button[aria-pressed=true]{background:#aeefdb}
 .stash-row button:disabled{opacity:.55}
+body .tek-shop:has(.gear-tabs){grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:900px;margin-inline:auto}
+.tek-shop:has(.gear-tabs) :is(.tek-shop-header,.tek-shop-footer){grid-column:1/-1}
+.tek-shop:has(.gear-tabs) .tek-shop-category{display:none}
+.tek-shop article.tek-shop-card{grid-template-columns:1fr;grid-template-rows:auto 1fr;border-radius:12px;min-width:0}
+.tek-shop article .tek-shop-stage{height:clamp(62px,16vh,130px);min-height:0;aspect-ratio:auto;padding:0;border-bottom:1px solid #ffffff20}
+.tek-shop article .tek-shop-stage .tek-shop-pixel{position:absolute;height:90%;width:90%;inset:5%;object-fit:contain}
+.tek-shop article .tek-shop-stage :is(span,small){display:none}
+.tek-shop article .tek-shop-copy{padding:9px;gap:5px;display:flex;flex-direction:column;min-width:0}
+.tek-shop article .tek-shop-copy h3{font-size:clamp(16px,2.4vw,25px);overflow-wrap:anywhere}
+.tek-shop article .tek-shop-copy p{font-size:12px;margin:0}
+.tek-shop article .tek-shop-purchase{margin-top:auto;flex-wrap:wrap;gap:4px}
+.tek-shop article .tek-shop-action{font-size:12px;padding:5px;min-height:36px;white-space:normal}

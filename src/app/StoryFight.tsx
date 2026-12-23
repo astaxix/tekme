@@ -22,7 +22,7 @@ export default function StoryFight({battle,online,slot,input,muted,host,leave,ad
  latest.current=battle;
  const [hudWorld,setHudWorld]=useState(battle.world);
  const [status,setStatus]=useState('Arena laden …');
- const rival=namedRival(battle.site,battle.wave,battle.mode);
+ const rival=battle.mode==="endless"?battle.world.players.at(-1)!.character:namedRival(battle.site,battle.wave,battle.mode);
  const guard=watchType(battle.site,battle.wave,battle.mode);
  const self=battle.world.players[slot],site=sites[battle.site];
  useEffect(()=>{
@@ -79,7 +79,7 @@ export default function StoryFight({battle,online,slot,input,muted,host,leave,ad
     <div className={won?'loot-pop':''}>{won&&'◆ '} {won?'Münzen und EP gespeichert.':'Dein bisheriger Fortschritt bleibt erhalten.'}</div>
     {host&&more&&<button onClick={()=>advance(false)}>Zur Lobby</button>}
     {host?<button onClick={()=>advance(more)}>{more?'Nächster Raum':'Zur Lobby'}</button>:<p>Die Gruppenleitung entscheidet …</p>}
-  </article></div>:status&&<div className="round-call"><small>{site.title} · {battle.wave}/{battle.mode==='endless'?'∞':waves(battle.site,battle.mode)}</small><strong>{status}</strong></div>}
+  </article></div>:status&&<div className="round-call"><small>{battle.mode==='endless'?site.name:site.title} · {battle.wave}/{battle.mode==='endless'?'∞':waves(battle.site,battle.mode)}</small><strong>{status}</strong></div>}
   {error&&<div className="quest-warning">{error}</div>}
  </section></main>;
 }

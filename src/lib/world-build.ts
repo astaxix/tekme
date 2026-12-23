@@ -11,8 +11,15 @@ export const points=(level:number)=>Math.min(100,level+2);
 export const parent=[-1,0,0,1,2];
 export const required=(index:number)=>index>=20?index===20?-1:index-1:parent[index%5]<0?-1:index-index%5+parent[index%5];
 export const equipment=[
- ['Stahlhelm','+10 LP'],['Nachtmantel','−5 % Schaden'],['Kampfhandschuhe','+10 % Nahkampf'],['Laufstiefel','+8 % Tempo'],['Magierstab','+12 % Zauberschaden'],['Sonnenring','+10 PP beim Start']
+ ['Stahlhelm','+10 LP'],['Nachtmantel','−5 % Schaden'],['Kampfhandschuhe','+10 % Nahkampf'],['Laufstiefel','+8 % Tempo'],['Magierstab','+12 % Zauberschaden'],['Sonnenring','+10 PP beim Start'],
+ ['Frosthelm','+20 LP'],['Eismantel','−10 % Schaden'],['Frostfaust','+20 % Nahkampf'],['Eisläufer','+16 % Tempo'],['Polarstab','+24 % Zauberschaden'],['Saphirring','+20 PP beim Start'],
+ ['Gluthelm','+30 LP'],['Glutmantel','−15 % Schaden'],['Lavakralle','+30 % Nahkampf'],['Glutschritt','+24 % Tempo'],['Infernostab','+36 % Zauberschaden'],['Rubinring','+30 PP beim Start']
 ];
+export const collections=['Stahl','Frost','Glut'];
+export const tierOf=(i:number)=>Math.floor(i/6)+1;
+export const gearIndex=(slot:number,tier:number)=>slot+6*(Math.max(1,tier)-1);
+export const ownsGear=(s:{done:number[];bought?:number[]},i:number)=>i===0||s.done.includes(i-1)||!!s.bought?.includes(i);
+export const toggleGear=(gear:number[],i:number)=>gear.map((v,k)=>k===i%6?(v===tierOf(i)?0:tierOf(i)):v);
 export function normalize(raw:Partial<Build>|undefined,level:number):Build{
  const r:number[]=[],gear:number[]=[],spells:number[]=[];
  let left=points(level);
@@ -21,10 +28,23 @@ export function normalize(raw:Partial<Build>|undefined,level:number):Build{
   const rank=Math.min(left,4,Math.max(0,Number(raw?.r?.[i])|0));
   r[i]=prev<0||r[prev]>0?rank:0;left-=r[i];
  });
- equipment.forEach((_,i)=>gear.push(raw?.gear?.[i]===1?1:0));
+ for(let i=0;i<6;i++){
+  const tier=raw?.gear?.[i];
+  gear.push(tier===1||tier===2||tier===3?tier:0);
+ }
  for(let i=0;i<3;i++){
   const id=raw?.spells?.[i]??0;
   spells.push([1,2,3].includes(id)&&r[21+id]&&!spells.includes(id)?id:0);
  }
  return {r,spells,gear};
+}
+
+export function talentValue(i:number,rank:number){
+ const step=[6,3,5,1,5,3,10,6,5,2,5,7,7,10,2,4,6,8,5,5,6,5,5,5,.5][i];
+ const unit=[0,3,23].includes(i)?' LP':[9,14,21].includes(i)?' PP':i===24?' s':i===7?' Schild':i===22?' Schaden':' %';
+ const base=rank>0?(i===22?22:i===23?20:i===24?2:0):0;
+ return String(base+step*rank).replace('.',',')+unit;
+}
+export function dependents(r:number[],i:number){
+ return nodes.findIndex((_,j)=>r[j]>0&&required(j)===i);
 }

@@ -121,7 +121,7 @@ export class BattleRenderer{
   const core=battleImages(characters,arena,large);
   if(characters.includes(26))void decode('/animation/train.webp');
   if(story&&arena==='hood')core[0]='/world-hood.webp';
-  if(story)core.push('/world-props.webp','/watch.webp');
+  if(story)core.push('/world-props.webp','/watch.webp','/world-helm.webp');
   this.ready=Promise.all(core.slice(1).map(decode)).then(()=>{this.stageDirty=true;});
   // Start loading during selection and never wait for optional effects or
   // alternate costumes before starting the countdown.
@@ -256,7 +256,7 @@ export class BattleRenderer{
     frame=document.createElement('canvas');frame.width=f.w;frame.height=f.h+Math.ceil(f.h*.1);
     const c=frame.getContext('2d')!;
     c.drawImage(image,r.x,r.y,r.w,r.h,r.left,r.top+frame.height-f.h,r.w,r.h);
-    dress(c,g,sheetName===names[character]||sheetName.endsWith('poses'),this.night);
+    dress(c,g,sheetName===names[character]||sheetName.endsWith('poses'),this.night,character,load('/world-helm.webp'));
     // Limit RGBA backing stores to 24 MiB even with large animation sheets.
     const pixels=frame.width*frame.height,limit=6*1024*1024;
     if(pixels<=limit){

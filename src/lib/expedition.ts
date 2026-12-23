@@ -83,18 +83,23 @@ export type Encounter={strikes:number;hits:{x:number;y:number;at:number;amount:n
 export type Party={public?:boolean;loot?:{mode:Mode;difficulty:number;id:string;site:number;wave:number;ids:string[]}[];members:Member[];battle?:Encounter};
 export const watchNames=['Gleiswache','Rote Kapuze','Schrauber'];
 export function namedRival(site:number,wave:number,mode:Mode='normal'){
- if(site>=11&&site<=14)return undefined;
+ if(mode==='endless'||site>=11&&site<=14)return undefined;
  if(site>=3&&site<=6&&wave!==waves(site,mode))return undefined;
  return sites[site].boss;
 }
 export function watchType(site:number,wave:number,mode:Mode){
- if(namedRival(site,wave,mode)!==undefined)return undefined;
+ if(mode==='endless'||namedRival(site,wave,mode)!==undefined)return undefined;
  if(wave===waves(site,mode))return site===11?0:undefined;
  return (site+wave)%3;
 }
-export function encounter(members:Member[],site:number,wave:number,id:string,now:number,mode:Mode="normal",difficulty=0):Encounter{
+export function encounter(members:Member[],site:number,wave:number,id:string,now:number,mode:Mode="normal",difficulty=0,previous?:Encounter):Encounter{
+ // Roll only when creating the authoritative encounter, never during prediction.
+ const endless=mode==='endless';
+ const pick=<T,>(pool:T[])=>pool[Math.floor(Math.random()*pool.length)];
+ if(endless)site=pick(sites.map((_,i)=>i).filter(i=>sites[i].id!==previous?.world.arena));
+ const last=previous?.world.players.at(-1)?.character;
  const location=sites[site],final=wave===waves(site,mode);
- const boss=namedRival(site,wave,mode)??(final?location.boss:(site*3+wave)%10);
+ const boss=endless?pick(FIGHTERS.filter(f=>f.id!==last&&!members.some(m=>m.fighter===f.id))).id:namedRival(site,wave,mode)??(final?location.boss:(site*3+wave)%10);
  const w=createWorld(members[0].fighter,boss);
  const foe=w.players[1];
  w.partySize=members.length;w.arena=location.id as ArenaId;
@@ -111,8 +116,9 @@ export function encounter(members:Member[],site:number,wave:number,id:string,now
   Object.assign(p,{regen:(m.talent===2?rank+1:0)+r[3]});
   return p;
  }));
- foe.x=1680;foe.hp=foe.maxHp=Math.round((75+site*7+(final?30:0))*(1+(members.length-1)*.68)*(1+difficulty*.4)*(mode==="world"?2.2:mode==="raid"?1.65:mode==="endless"?1+wave*.15:1));
- foe.energy=final?50:0;
+ foe.x=1680;foe.hp=foe.maxHp=Math.round((endless?100+15*(wave-1):75+site*7+(final?30:0))*(1+(members.length-1)*.68)*(1+difficulty*.4)*(mode==="world"?2.2:mode==="raid"?1.65:1));
+ foe.energy=endless?Math.min(100,5*(wave-1)):final?50:0;
+ if(endless)foe.strikeScale=1+.06*(wave-1);
  w.phaseTime=1.5;
  const builds=members.map(m=>({rank:Math.min(5,1+Math.floor(m.level/10)),skill:m.skill??0,path:m.path??0,color:m.color??0}));
  return {builds,hits:[],strikes:0,mode,difficulty,id,site,wave,ids:members.map(m=>m.id),world:w,max:foe.hp,at:now};
@@ -239,7 +245,7 @@ export function update(room:Party,id:string,cmd:Record<string,unknown>,now:numbe
   if(Number.isInteger(site)&&sites[site])room.battle=encounter(room.members,site,1,nonce,now,cmd.mode==="world"||cmd.mode==="raid"||cmd.mode==="endless"||cmd.mode==="daily"?cmd.mode:"normal",Math.max(0,Math.min(3,Number(cmd.difficulty)|0)));
  }
  if(b&&cmd.battle===b.id&&b.world.phase==='over'){
-  if(cmd.op==='next'&&b.world.winner===0&&b.wave<waves(b.site,b.mode))room.battle=encounter(room.members,b.site,b.wave+1,nonce,now,b.mode,b.difficulty);
+  if(cmd.op==='next'&&b.world.winner===0&&b.wave<waves(b.site,b.mode))room.battle=encounter(room.members,b.site,b.wave+1,nonce,now,b.mode,b.difficulty,b);
   else if(cmd.op==='back'){delete room.battle;room.members.forEach(m=>m.ready=false);}
  }
 }
