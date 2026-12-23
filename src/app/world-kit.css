@@ -172,3 +172,6 @@ span.item-art{display:inline-block;background:url(/world-items.webp) no-repeat;b
 .kit .constellation svg g[role=button],.kit .constellation svg g[role=button] *{cursor:pointer;pointer-events:auto}
 .constellation g[aria-pressed=true]{filter:drop-shadow(0 0 10px #efb15a)}
 .constellation g[role=button]:hover{filter:brightness(1.4)}
+.road-track{position:relative;display:flex;margin:1px 0}
+.road-track i{position:absolute;top:50%;transform:translate(-50%,-50%);width:6px;height:7px;border-radius:2px;background:#95e6ff;border:1px solid #131324}
+.road-track i.mine{background:#ffcf74;width:8px;height:9px;z-index:1}

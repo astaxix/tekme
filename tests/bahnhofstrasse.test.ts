@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {encounter,simulate} from '../src/lib/expedition';
-import {finish} from '../src/lib/bahnhofstrasse';
+import {finish,scrollX} from '../src/lib/bahnhofstrasse';
 
 for(const size of [1,4])test('Bahnhof to Netto with '+size+' players',()=>{
  const members=Array.from({length:size},(_,i)=>({id:String(i),name:'A',level:1,fighter:1,x:0,y:0,ready:true,last:0}));
@@ -24,4 +24,17 @@ for(const size of [1,4])test('Bahnhof to Netto with '+size+' players',()=>{
  simulate(battle,1/60);
  assert.equal(w.winner,0);
  assert.equal(encounter(members,1,1,'later',0).world.road,undefined);
+});
+
+test('A guest can run ahead without moving the leader camera',()=>{
+ const members=['leader','guest'].map(id=>({id,name:id,level:1,fighter:1,x:0,y:0,ready:true,last:0}));
+ const b=encounter(members,0,1,'split',0),w=b.world;
+ w.phase='fight';
+ w.players[1].input.right=true;
+ for(let i=0;i<1200;i++)simulate(b,1/60);
+ assert.equal(scrollX(w,0),0);
+ assert.ok(scrollX(w,1)>3000);
+ w.players[0].input.right=true;
+ for(let i=0;i<120;i++)simulate(b,1/60);
+ assert.ok(scrollX(w,0)>0);
 });

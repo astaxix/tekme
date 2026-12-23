@@ -8,5 +8,5 @@ export type Road={index:number;collected:number;wins:number;alert:boolean};
 export const roadName=(x:number)=>x<2150?'Bahnhof':x<3800?'Kreisel':x<8000?'Parkplatz':x<10600?'Güterhalle':x<12800?'Waschanlage':x<16400?'Bahnhofstraße 39':x<19200?'Laderampe':'Netto';
 export function scrollX(w:World,slot:number){
  const p=w.players[slot]?.hp>0?w.players[slot]:w.players.find(p=>p.hp>0)??w.players[0];
- return Math.max(0,Math.min(finish-1300,p.x-940));
+ return Math.max(0,Math.min(finish-1300,p.x-740));
 }

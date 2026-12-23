@@ -83,7 +83,11 @@ export default function StoryFight({battle,onLoaded,online,slot,input,muted,host
   <canvas ref={ref} className="game-canvas" aria-label="Storykampf"/>
   <BattleHUD characters={[self.character,site.boss]} names={['DU','GEGNER']} world={hudWorld} localSlot={slot}
     story={{wave:battle.wave,foe}}/>
-  {road&&hudWorld.phase==='fight'&&<div className="road-meter"><span>{roadName(x)}　·　{road.index+1}/{patrols.length}　·　{road.index===patrols.length-1&&road.alert?'Deno besiegen':'Netto →'}</span><progress max={finish-740} value={Math.max(0,x-740)}/></div>}
+  {road&&hudWorld.phase==='fight'&&<div className="road-meter"><span>{roadName(x)}　·　{road.index+1}/{patrols.length}　·　{road.index===patrols.length-1&&road.alert?'Deno besiegen':'Netto →'}</span><div className="road-track">
+    <progress max={finish-740} value={Math.max(0,x-740)}/>
+    {hudWorld.players.slice(0,battle.ids.length).map((player,i)=>player.hp>0&&
+     <i key={i} className={slot===i?'mine':''} style={{left:Math.max(0,Math.min(100,(player.x-740)*100/(finish-740)))+'%'}}/>)}
+   </div></div>}
   <button className="quest-exit" onClick={leave}>Verlassen</button>
   {!status&&!!item&&!battle.used?.includes(slot)&&<button className="field-use" title={supplies[item-1][1]} onClick={()=>{input.current.supply=true}}><SupplyArt i={item-1}/>{supplies[item-1][0]}</button>}
   {!status&&<BattleControls spellNames={self.build?.spells.map(i=>i?nodes[21+i][0]:'')} input={input} character={self.character} energy={hudWorld.players[slot].energy} scale={1} opacity={.83} disabled={false}/>}
