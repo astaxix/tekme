@@ -92,3 +92,26 @@
 .fight-hud[data-party] .health-names strong{font-size:clamp(12px,1.8vw,22px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fight-hud[data-party] .health-group,.fight-hud[data-party] .pp-meter{min-width:0}
 @media(max-width:980px){.fight-hud[data-party] .round-dots{display:none}.fight-hud[data-party] .health-names span{letter-spacing:0}}
+
+/* Keep the fight controls alongside the story art on landscape phones. */
+@media (orientation:landscape) and (max-height:850px){
+ .town-overlay:has(.quest-box:is([data-stop=true],[data-mission=true])){padding:clamp(54px,15dvh,75px) 3vw 6px}
+ .quest-box:is([data-stop=true],[data-mission=true]){display:grid;grid-template-columns:38% 1fr;gap:5px 14px;padding:10px;width:min(940px,100%);align-items:center}
+ .quest-box:is([data-stop=true],[data-mission=true])>*{grid-column:2;margin:0}
+ .quest-box:is([data-stop=true],[data-mission=true])>.quest-cover{grid-column:1;grid-row:1/5;height:100%;min-height:32dvh;padding:8px}
+ .quest-box[data-stop=true]>.quest-cover{grid-row:1/3;min-height:46dvh}
+ .quest-box[data-mission=true]>.dialogue{grid-column:1;grid-row:5/8;gap:6px}
+ .quest-box[data-mission=true]>.dialogue p{margin:0}
+ .quest-box[data-mission=true]>.difficulty{flex-wrap:nowrap}
+ .quest-box[data-mission=true]>.difficulty button{flex:1;padding:6px 2px}
+ .quest-box[data-mission=true] p{font-size:clamp(12px,3.55dvh,16px);line-height:1.2}
+ .quest-box[data-mission=true] h2{font-size:clamp(20px,6dvh,38px)}
+}
+@media (orientation:portrait){
+ .quest-box:is([data-mission=true],[data-stop=true]) .quest-cover{height:20dvh}
+ .quest-box[data-mission=true] p{margin:5px 0}
+ .quest-box[data-mission=true] button{padding:7px}
+}
+.quest-box[data-mission=true]>button:first-of-type{background:#191626;color:#fff3dc}
+.quest-box[data-mission=true]>button.fight-now{background:linear-gradient(#ffdc99,#ffaf77);color:#251525;border-color:#ffe1b5;font-weight:850}
+.merchant .wares.streetwear{grid-template-columns:repeat(3,minmax(0,1fr))}

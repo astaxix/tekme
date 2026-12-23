@@ -18,6 +18,7 @@ import './team-story.css';
 import {Outfit} from './Outfit';
 import {Merchant} from './Merchant';
 import {Journey} from './Journey';
+import {cleanStreet} from '@/lib/street';
 import {journey,journeyStep,trainSite} from '@/lib/expedition';
 import './world-kit.css';
 
@@ -42,7 +43,7 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
   return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh)};
  },[]);
  const storage='tekme-town-v1-'+(account||'guest');
- const [save,setSave]=useState<Save|null>(()=>read(storage)),record=useRef(save);
+ const [save,setSave]=useState<Save|null>(()=>cleanStreet(read(storage))),record=useRef(save);
  const step=save?journeyStep(save):0;
  const goal=journey[step]??-1;
  const [browseMainz,city]=useState(false);
@@ -96,7 +97,7 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
    if(record.current&&(!row.data||pending===String(revision.current)))void upload();
    else if(row.data){
     if(pending&&record.current)localStorage.setItem(storage+'-backup',JSON.stringify(record.current));
-    record.current=row.data;setSave(row.data);persist();localStorage.removeItem(storage+'-pending');
+    record.current=cleanStreet(row.data);setSave(row.data);persist();localStorage.removeItem(storage+'-pending');
     setCloud('Im Konto gespeichert');
    }else setCloud('Konto verbunden');
   }).catch(()=>{if(live)setCloud('Offline · nur lokal')}).finally(()=>{if(live)setLoading(false)});
@@ -225,7 +226,7 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
   </aside>
  </>}
  {save&&(panel==='gear'||panel==='skills')&&<WorldKit key={owned} skills={panel==='skills'} save={save} commit={commit} change={skills=>setPanel(skills?'skills':'gear')}/>}
- {panel!=='gear'&&panel!=='skills'&&(panel!=='lobby'||!save)&&<div className="town-overlay"><article className="quest-box">
+ {panel!=='gear'&&panel!=='skills'&&(panel!=='lobby'||!save)&&<div className="town-overlay"><article className="quest-box" data-mission={typeof panel==="number"&&!!site} data-stop={panel==="story"}>
  {save&&panel==='story'&&<Journey key={step} step={step} next={()=>{
   if(goal<0)setPanel('lobby');
   else navigate(goal);
@@ -296,11 +297,11 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
  </>}
  {save&&typeof panel==='number'&&(site?<>
    <div className="quest-cover" style={{backgroundImage:'linear-gradient(transparent,#140e1d),url('+ARENAS[site.id].asset+')'}}><small>{site.name} · {mode==="endless"?"∞":waves(panel,mode)} {waves(panel,mode)>1?'Räume':'Duell'}</small><h2>{site.title}</h2></div>
-   <div className="dialogue"><Portrait id={site.boss}/><p><strong>{foes[panel]}</strong><br/>„{['Für den letzten Zug brauchst du mehr als ein Ticket.','Erst wenn die Glocke fällt, gebe ich das Fragment frei.','Dein Paket? Das hab ich längst weitergeschickt.','Die Uhr ist eingefroren. Genau wie du gleich.','Nach Mitternacht gehört die Villa uns.','Den Pokal musst du dir verdienen.','Drei Schlüssel machen dich noch lange nicht reich.','Du willst die Zeit zurückdrehen? Dann versuch es!','Die letzte Runde gehört mir.','Du kennst die Straßen. Aber kennst du noch die Regeln?','Hörst du den Motor? Jetzt geht es los.','Ohne Fahrkarte kommst du hier nicht raus.','Du bist eine Minute zu spät. Schon wieder.','Wer die Maske abnimmt, sieht die Wahrheit.','Diese Stunde gehört mir!','Du willst wissen, was hinten draufsteht? Dann zeig mir, was du kannst!','Den Bon gibt’s nur gegen einen Sieg.','Die Münze gehört mir!','Ich drücke erst wieder auf Play, wenn du gewinnst.','Schau lieber hinter dich.','Endstation für dich!'][panel]}“</p></div>
+   <div className="dialogue"><Portrait id={site.boss}/><p><strong>{foes[panel]}</strong><br/>„{['Für den letzten Zug brauchst du mehr als ein Ticket.','Erst wenn die Glocke fällt, gebe ich das Fragment frei.','Dein Paket? Das hab ich längst weitergeschickt.','Die Uhr ist eingefroren. Genau wie du gleich.','Nach Mitternacht gehört die Villa uns.','Den Pokal musst du dir verdienen.','Drei Schlüssel machen dich noch lange nicht reich.','Du willst die Zeit zurückdrehen? Dann versuch es!','Die letzte Runde gehört mir.','Du kennst die Straßen. Aber kennst du noch die Regeln?','Hörst du den Motor? Jetzt geht es los.','Ohne Fahrkarte kommst du hier nicht raus.','Du bist eine Minute zu spät. Schon wieder.','Wer die Maske abnimmt, sieht die Wahrheit.','Diese Stunde gehört mir!','Du willst wissen, was hinten draufsteht? Dann zeig mir, was du kannst!','Den Bon gibt’s nur gegen einen Sieg.','Die Münze gehört mir!','Ich drücke erst wieder auf Play, wenn du gewinnst.','Schau lieber hinter dich.','Endstation für dich!','Bestellung 317? Den Bon musst du dir verdienen.'][panel]}“</p></div>
    <p>{mode==='normal'?site.story:mode==='world'?'Weltboss · '+foes[panel]:mode==='daily'?'Kopfgeld · '+foes[panel]:mode==='raid'?'Raid · Fünf Räume':'Endlos · '+site.name}</p>
    {job&&job[0]===panel&&<button onClick={()=>{commit({...earn(record.current!,65,55),job:save.job+1});message('+65 EP · +55 Münzen');setPanel('lobby')}}>{job[1]}</button>}
    <div className="difficulty">{difficulties.map((d,i)=><button key={d} aria-pressed={difficulty===i} onClick={()=>setDifficulty(i)}>{d}</button>)}</div>
-   {mode==='normal'&&locked(save,panel)?<p>{locked(save,panel)}</p>:host?<button disabled={!!party?.members.some((m,i)=>i>0&&!m.ready)} onClick={()=>start(panel)}>
+   {mode==='normal'&&locked(save,panel)?<p>{locked(save,panel)}</p>:host?<button className="fight-now" disabled={!!party?.members.some((m,i)=>i>0&&!m.ready)} onClick={()=>start(panel)}>
     {party?.members.some((m,i)=>i>0&&!m.ready)?'Warte auf Bereitschaft …':waves(panel,mode)>1?'Dungeon betreten':'Duell starten'}</button>:<button onClick={()=>setPanel('group')}>Bereitschaft in der Gruppe</button>}
    <p>Boss · {foes[panel]}　/　{mode==='normal'?save.done.includes(panel)?'✓ '+site.item:'Beute · '+site.item:'Relikttruhe'}</p>
    {save.done.includes(panel)&&save.boost<save.done.length&&<button onClick={()=>commit({...record.current!,boost:save.done.length})}>Alle Fundstücke anlegen (+5 LP pro Stück)</button>}

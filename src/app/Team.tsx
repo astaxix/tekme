@@ -1,4 +1,5 @@
 'use client';
+import {localWorld,appearance} from '@/lib/street';
 import {Street} from './Street';
 import {X} from '@phosphor-icons/react';
 import {useState,useRef,useEffect} from 'react';
@@ -70,14 +71,14 @@ function Duel({s,send,muted}:{s:Session;send:(cmd:Cmd)=>Promise<void>;muted:bool
   const delay=setTimeout(report,950),timer=setInterval(report,2200);return()=>{clearTimeout(delay);clearInterval(timer)};
  },[ended]);
  return <section className="match-screen">
- {net&&<GameCanvas street={[s.players[a]?.street??0,s.players[b]?.street??0]} team feed={watching?feed:undefined} watching={watching} characters={chars} arena={s.arena??"salon"} mode="online" host={host} network={net} startKey={s.room} guestReady={ready} onStartTimeout={()=>setError('Gegner nicht verbunden')} input={input} worldRef={world} remoteInput={remote} paused={!!error} muted={muted} fluid={false} onHUD={setHud} hats={[false,false]}/>}
+ {net&&<GameCanvas looks={[s.players[a]?.look??0,s.players[b]?.look??0]} team feed={watching?feed:undefined} watching={watching} characters={chars} arena={s.arena??"salon"} mode="online" host={host} network={net} startKey={s.room} guestReady={ready} onStartTimeout={()=>setError('Gegner nicht verbunden')} input={input} worldRef={world} remoteInput={remote} paused={!!error} muted={muted} fluid={false} onHUD={setHud} hats={[false,false]}/>}
  <BattleHUD characters={chars} names={names} localSlot={watching?-1:side} world={hud}/>
  {!watching&&<BattleControls input={input} character={chars[side]} energy={hud?.players[side].energy??0} scale={1} opacity={.75} disabled={!net||!!error||ended}/>}
  {(error||!net||ended||hud?.phase==='intro')&&<div className="round-call"><small>{names.join(' vs. ')}</small><strong>{error||(!net?'Verbinden …':ended?'K.O.':'Runde '+s.round)}</strong></div>}
  </section>
 }
 
-export default function Team({preset,fighter,name,exit,muted,initial,popup,friends,onFight}:{preset?:'relay'|'both';onFight:(active:boolean)=>void;initial:Session|null;popup:React.ReactNode;friends:Buddy[];fighter:number;name:string;exit:()=>void;muted:boolean}){
+export default function Team({account,preset,fighter,name,exit,muted,initial,popup,friends,onFight}:{account?:string;preset?:'relay'|'both';onFight:(active:boolean)=>void;initial:Session|null;popup:React.ReactNode;friends:Buddy[];fighter:number;name:string;exit:()=>void;muted:boolean}){
  const [mode,setMode]=useState<'relay'|'both'|null>(preset??null);
  const both=mode==='both';
  const [goal,setGoal]=useState(10),[interval,setIntervalRounds]=useState(5);
@@ -91,7 +92,11 @@ export default function Team({preset,fighter,name,exit,muted,initial,popup,frien
   if(!poll&&busy.current)return;
   if(!poll)busy.current=true;
   try{
-   const res=await fetch('/api/team',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...auth.current,...cmd}),signal:AbortSignal.timeout(10000)});
+   if(typeof cmd.fighter==='number'){
+    const world=localWorld(account);
+    cmd={...cmd,look:appearance(world,cmd.fighter),owned:world?.streetOwned??0};
+   }
+   const res=await fetch('/api/team' ,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...auth.current,...cmd}),signal:AbortSignal.timeout(10000)});
    const next=await res.json();
    if(!res.ok){if(res.status===404||res.status===403){set(null);auth.current={code:'',token:''}}throw Error(next.error)}
    if(cmd.op==='leave')return;
@@ -167,7 +172,7 @@ export default function Team({preset,fighter,name,exit,muted,initial,popup,frien
  </div>
  <LobbyGrid seats={s.players} slot={s.slot} choose={fighter=>void send({op:'pick',fighter})} muted={muted} invite={host&&name?openPicker:undefined} pending={invitedNames}/>
  <footer> <button className="go" onClick={()=>send({op:'ready',ready:!me?.ready})}>{me?.ready?'Bereit ✓':'Ich bin bereit'}</button>
- <Street compact value={me?.street} change={street=>void send({op:'street',street})}/><small>{s.interval===1?'Kämpfer & Map vor jeder Runde':'Kämpfer & Map zu Beginn und alle '+(s.interval??5)+' Runden'}</small></footer></>:<div className="team-result">
+ <Street compact owned={me?.owned} value={(me?.look??0)&7} change={street=>void send({op:'street',street})}/><small>{s.interval===1?'Kämpfer & Map vor jeder Runde':'Kämpfer & Map zu Beginn und alle '+(s.interval??5)+' Runden'}</small></footer></>:<div className="team-result">
  <h2>Team A　{s.score.join(' : ')}　Team B</h2>
  <p>Team {s.score[0]>s.score[1]?'A':'B'} gewinnt nach {s.round} Runden!</p>
  {host&&<button onClick={()=>send({op:'reset'})}>Zurück zur Lobby</button>}</div>}

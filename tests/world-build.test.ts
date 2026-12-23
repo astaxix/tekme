@@ -111,3 +111,19 @@ test('Talent refund and spell preview track their prerequisites',()=>{
  assert.equal(talentValue(22,1),'27 Schaden');
  assert.equal(talentValue(24,1),'2,5 s');
 });
+
+import {appearance,buyStreet,cleanStreet,unpack} from '../src/lib/street';
+test('Streetwear charges once, cannot overdraw and clears old free selections',()=>{
+ const s={...starter(1),coins:250,loadouts:{1:{...normalize(undefined,1),street:7}}};
+ assert.equal(buyStreet(s,1),s);
+ const bought=buyStreet(s,0);
+ assert.equal(bought.coins,0);
+ assert.equal(buyStreet(bought,0),bought);
+ assert.equal(cleanStreet(bought)?.loadouts?.[1].street,1);
+});
+test('PvP transfers only the chosen fighter’s appearance',()=>{
+ const s={...starter(1),streetOwned:5,colors:{1:4},loadouts:{1:{street:7,r:[4],spells:[1],gear:[3,2,1,2,3,1]}}};
+ assert.deepEqual(unpack(appearance(s,1)),{street:5,color:4,gear:[3,2,1,2,3,1]});
+ assert.equal(appearance(s,2),0);
+ assert.deepEqual(unpack(appearance(s,1)),unpack(appearance({...s,loadouts:{1:{...s.loadouts[1],r:[],spells:[]}}},1)));
+});

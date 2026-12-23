@@ -1,4 +1,5 @@
 'use client';
+import {appearance,localWorld} from '@/lib/street';
 import TeamStory from './TeamStory';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {ArrowRight,ArrowsOut,ArrowLeft,Check,Copy,GameController,LinkSimple,SpeakerHigh,SpeakerSlash,Medal,Users,X,Lightning,Shield,DeviceMobile,SignOut,Trash,WifiHigh,ArrowClockwise,Pause,Play} from '@phosphor-icons/react';
@@ -32,7 +33,7 @@ type Modal='online'|'help'|'account'|'friends'|null;
 type View='menu'|'fighters'|'inventory'|'shop'|'campaign'|'training';
 const VIEW_HASH:Record<View,string>={inventory:'#inventar',menu:'',fighters:'#kaempfer',shop:'#shop',campaign:'#kampagne',training:'#training'};
 const viewFromHash=():View=>location.hash==='#inventar'?'inventory':location.hash==='#shop'?'shop':location.hash==='#kampagne'?'campaign':location.hash==='#kaempfer'?'fighters':location.hash==='#training'?'training':'menu';
-type Match={id:number;startKey?:string;mode:'training'|'online';characters:[number,number];host:boolean;names:[string,string];arena:ArenaId;hats:[boolean,boolean];hands?:[boolean,boolean];campaign?:{stage:number;seed:number;attempt?:string}};
+type Match={looks?:number[];id:number;startKey?:string;mode:'training'|'online';characters:[number,number];host:boolean;names:[string,string];arena:ArenaId;hats:[boolean,boolean];hands?:[boolean,boolean];campaign?:{stage:number;seed:number;attempt?:string}};
 async function progressApi<T>(body?:Record<string,unknown>,signal?:AbortSignal):Promise<T>{
  const response=await fetch('/api/progression',body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal}:{cache:'no-store',signal});
  const payload=await response.json();if(!response.ok)throw new Error(payload.error||'Fortschritt konnte nicht geladen werden.');return payload as T;
@@ -130,7 +131,7 @@ export default function Home(){
  },[]);
  useEffect(()=>{localStorage.setItem('tekme-muted',String(muted));},[muted]);
  const choose=(id:number)=>{setSelected(id);localStorage.setItem('tekme-fighter',String(id));if(profile)void fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'fighter',fighter:id})});
-  if(network.current&&roomOpen){const slot=network.current.host?0:1,next=[...playersRef.current] as typeof players;if(next[slot])next[slot]={...next[slot]!,character:id,ready:false,airpods:progressRef.current?.airpodsFighters?.includes(id)===true,bottle:progressRef.current?.bottleFighters?.includes(id)===true};playersRef.current=next;setPlayers(next);if(network.current.host)network.current.send({type:'lobby',players:next});else network.current.send({type:'hello',player:next[slot]});}
+  if(network.current&&roomOpen){const slot=network.current.host?0:1,next=[...playersRef.current] as typeof players;if(next[slot])next[slot]={...next[slot]!,character:id,look:appearance(duelWorld.current,id),ready:false,airpods:progressRef.current?.airpodsFighters?.includes(id)===true,bottle:progressRef.current?.bottleFighters?.includes(id)===true};playersRef.current=next;setPlayers(next);if(network.current.host)network.current.send({type:'lobby',players:next});else network.current.send({type:'hello',player:next[slot]});}
  };
  const resetInput=useCallback(()=>{input.current=blankInput();},[]);
  useEffect(()=>{
@@ -180,7 +181,7 @@ export default function Home(){
    applyProgress(result.progress);setEarned({...result.reward,level:Math.floor(result.progress.xp/250)+1});setCampaignSaved(true);
   }).catch(e=>{setProgressError(e instanceof Error?e.message:'Sieg konnte nicht bestätigt werden.');}).finally(()=>{progressLock.current=false;setProgressBusy(false);});
  };
- const launchOnline=useCallback((chars:[number,number],names:[string,string],host:boolean,arena:ArenaId,hats:[boolean,boolean]=[false,false],hands:[boolean,boolean]=[false,false],startKey?:string)=>{guestReady.current=null;worldRef.current=createWorld(...chars);worldRef.current.phaseTime=1.15;setEarned(null);setHUD(null);resetInput();setPaused(false);setNetworkError('');setModal(null);setMatch({id:Date.now(),mode:'online',characters:chars,host,names,arena,hats,hands,startKey});},[resetInput]);
+ const launchOnline=useCallback((chars:[number,number],names:[string,string],host:boolean,arena:ArenaId,hats:[boolean,boolean]=[false,false],hands:[boolean,boolean]=[false,false],startKey?:string,looks?:number[])=>{guestReady.current=null;worldRef.current=createWorld(...chars);worldRef.current.phaseTime=1.15;setEarned(null);setHUD(null);resetInput();setPaused(false);setNetworkError('');setModal(null);setMatch({id:Date.now(),mode:'online',characters:chars,host,names,arena,hats,hands,startKey,looks});},[resetInput]);
  const onMessage=useCallback((msg:Message)=>{
   const net=network.current;if(!net)return;if(msg.type==='voice'){voiceReceiver.current?.(msg);return;}
   lastPacketAt.current=performance.now();
@@ -188,11 +189,11 @@ export default function Home(){
   if(msg.type==='ping'){net.send({type:'pong',sent:msg.sent});return;}
   if(msg.type==='pong'&&typeof msg.sent==='number'){setPing(Math.max(0,Date.now()-msg.sent));return;}
   if(msg.type==='connected'){
-   if(!net.host)net.send({type:'hello',player:{name:profileRef.current?.username||'SPIELER 2',character:selectedRef.current,ready:false,airpods:progressRef.current?.airpodsFighters?.includes(selectedRef.current)===true,bottle:progressRef.current?.bottleFighters?.includes(selectedRef.current)===true}});return;
+   if(!net.host)net.send({type:'hello',player:{name:profileRef.current?.username||'SPIELER 2',character:selectedRef.current,look:appearance(duelWorld.current,selectedRef.current),ready:false,airpods:progressRef.current?.airpodsFighters?.includes(selectedRef.current)===true,bottle:progressRef.current?.bottleFighters?.includes(selectedRef.current)===true}});return;
   }
   if(msg.type==='hello'&&net.host&&!matchRef.current){
    const guest=msg.player as LobbyPlayer;if(!guest||!validChar(guest.character)||typeof guest.name!=='string')return;
-   const next:[LobbyPlayer|null,LobbyPlayer|null]=[playersRef.current[0],{name:guest.name.slice(0,20),character:guest.character,ready:guest.ready===true,airpods:guest.airpods===true,bottle:guest.bottle===true}];playersRef.current=next;setPlayers(next);net.send({type:'lobby',players:next});return;
+   const next:[LobbyPlayer|null,LobbyPlayer|null]=[playersRef.current[0],{name:guest.name.slice(0,20),character:guest.character,look:guest.look,ready:guest.ready===true,airpods:guest.airpods===true,bottle:guest.bottle===true}];playersRef.current=next;setPlayers(next);net.send({type:'lobby',players:next});return;
   }
   if(msg.type==='lobby'&&!net.host&&!matchRef.current){const ps=msg.players as typeof players;if(Array.isArray(ps)&&ps.length===2&&ps.every(p=>p&&validChar(p.character)&&typeof p.name==='string')){setPlayers(ps);playersRef.current=ps;}return;}
   if(msg.type==='input'&&net.host){if(typeof msg.readyFor==='string'&&msg.readyFor===matchRef.current?.startKey)guestReady.current=msg.readyFor;remoteInput.current={input:sanitizeInput(msg.input),time:performance.now()};return;}
@@ -202,25 +203,37 @@ export default function Home(){
   if(msg.type==='mapChoice'&&net.host){
    setPoll(p=>p&&p.until===msg.until&&!p.votes[1]?{...p,votes:[p.votes[0],parseArena(msg.arena)]}:p);return;
   }
-  if(msg.type==='start'&&!net.host){setPoll(null);const chars=msg.characters as [number,number],names=msg.names as [string,string];if(Array.isArray(chars)&&chars.length===2&&chars.every(validChar)&&Array.isArray(names)&&names.every(n=>typeof n==='string'))launchOnline(chars,names,false,parseArena(msg.arena),[Array.isArray(msg.hats)&&msg.hats[0]===true,Array.isArray(msg.hats)&&msg.hats[1]===true],[Array.isArray(msg.hands)&&msg.hands[0]===true,Array.isArray(msg.hands)&&msg.hands[1]===true],typeof msg.startKey==='string'?msg.startKey:undefined);return;}
+  if(msg.type==='start'&&!net.host){setPoll(null);const chars=msg.characters as [number,number],names=msg.names as [string,string];if(Array.isArray(chars)&&chars.length===2&&chars.every(validChar)&&Array.isArray(names)&&names.every(n=>typeof n==='string'))launchOnline(chars,names,false,parseArena(msg.arena),[Array.isArray(msg.hats)&&msg.hats[0]===true,Array.isArray(msg.hats)&&msg.hats[1]===true],[Array.isArray(msg.hands)&&msg.hands[0]===true,Array.isArray(msg.hands)&&msg.hands[1]===true],typeof msg.startKey==='string'?msg.startKey:undefined,Array.isArray(msg.looks)?msg.looks.slice(0,2):[]);return;}
   if(msg.type==='state'&&!net.host){const w=msg.world as World;if(w&&Array.isArray(w.players)&&w.players.length===2&&w.players.every(p=>validChar(p.character)&&Number.isFinite(p.x)&&Number.isFinite(p.hp))&&['intro','fight','roundover','over'].includes(w.phase)&&Array.isArray(w.effects)&&Array.isArray(w.skills))worldRef.current=w;return;}
   if(msg.type==='rematch'){
    setMatch(null);matchRef.current=null;setModal('online');resetInput();const next=playersRef.current.map(p=>p?{...p,ready:false}:null) as typeof players;playersRef.current=next;setPlayers(next);if(net.host)net.send({type:'lobby',players:next});setRoomStatus('Revanche? Wählt eure Fighter und macht euch bereit.');
   }
  },[launchOnline,resetInput]);
+ const duelWorld=useRef<ReturnType<typeof localWorld>>(null);
  const openRoom=async(join=false,invitation?:{inviteTo:string;username:string}|{inviteId:string})=>{
   if(join&&!invitation&&!/^[A-Z2-9]{8}$/.test(joinCode.trim())){setNetworkError('Bitte gib einen gültigen 8-stelligen Raumcode ein.');return;}
   const hostFriend=invitation&&'inviteTo' in invitation?invitation.username:null;
   setInvitedFriend(hostFriend);network.current?.close();setNetworkError('');setRoomStatus('Verbinde mit dem Einladungsdienst …');setRoomCode('');setRoomOpen(false);setPing(null);setBusy(true);setIsHost(!join);
   const net=new ArenaNetwork();network.current=net;
-  const own:LobbyPlayer={name:profile?.username||(join?'SPIELER 2':'SPIELER 1'),character:selected,ready:false,airpods:progressRef.current?.airpodsFighters?.includes(selected)===true,bottle:progressRef.current?.bottleFighters?.includes(selected)===true};const next:[LobbyPlayer|null,LobbyPlayer|null]=join?[null,own]:[own,null];playersRef.current=next;setPlayers(next);
+  duelWorld.current=localWorld(profile?.id);
+  if(profile){
+   try{
+    if(!localStorage.getItem('tekme-town-v1-'+profile.id+'-pending')){
+     const res=await fetch('/api/adventure',{signal:AbortSignal.timeout(2500)});
+     const row=res.ok?await res.json():null;
+     if(network.current!==net)return;
+     if(row?.owner===profile.id&&row.data)duelWorld.current=row.data;
+    }
+   }catch{/* Local outfit remains available offline. */}
+  }
+  const own:LobbyPlayer={name:profile?.username||(join?'SPIELER 2':'SPIELER 1'),character:selected,look:appearance(duelWorld.current,selected),ready:false,airpods:progressRef.current?.airpodsFighters?.includes(selected)===true,bottle:progressRef.current?.bottleFighters?.includes(selected)===true};const next:[LobbyPlayer|null,LobbyPlayer|null]=join?[null,own]:[own,null];playersRef.current=next;setPlayers(next);
   net.onMessage=onMessage;net.onStatus=s=>{if(mounted.current)setRoomStatus(s);};net.onError=s=>{if(mounted.current){setNetworkError(s);setBusy(false);resetInput();}};
   net.onOpen=()=>{if(mounted.current){setRoomCode(net.code);setRoomOpen(true);setBusy(false);if(invitation){setMatch(null);matchRef.current=null;setPaused(false);resetInput();setModal('online');void refreshSocial();}}};
   try{await net.open(join&&!invitation?joinCode.trim():undefined,invitation&&('inviteTo' in invitation?{inviteTo:invitation.inviteTo}:invitation));return true;}catch(e){setBusy(false);setInvitedFriend(null);const message=e instanceof Error?e.message:'Online-Dienst konnte nicht geladen werden.';if(invitation&&'inviteId' in invitation){setNotice(message);setTimeout(()=>setNotice(''),5000);}else setNetworkError(message);return false;}
  };
  const inviteFriend=(friend:{id:string;username:string})=>{setModal('online');void openRoom(false,{inviteTo:friend.id,username:friend.username});};
  const ready=()=>{const slot=isHost?0:1,next=[...playersRef.current] as typeof players;if(!next[slot])return;next[slot]={...next[slot]!,ready:!next[slot]!.ready};playersRef.current=next;setPlayers(next);network.current?.send(isHost?{type:'lobby',players:next}:{type:'hello',player:next[slot]});};
- const startOnline=(arena:ArenaId)=>{const ps=playersRef.current;if(!isHost||!network.current?.connected||!ps.every(p=>p?.ready))return;const chars:[number,number]=[ps[0]!.character,ps[1]!.character],names:[string,string]=[ps[0]!.name,ps[1]!.name];const hats:[boolean,boolean]=[ps[0]!.airpods===true,ps[1]!.airpods===true];const hands:[boolean,boolean]=[ps[0]!.bottle===true,ps[1]!.bottle===true];const startKey=crypto.randomUUID();network.current.send({type:'start',characters:chars,names,arena,hats,hands,startKey});launchOnline(chars,names,true,arena,hats,hands,startKey);};
+ const startOnline=(arena:ArenaId)=>{const ps=playersRef.current;if(!isHost||!network.current?.connected||!ps.every(p=>p?.ready))return;const chars:[number,number]=[ps[0]!.character,ps[1]!.character],names:[string,string]=[ps[0]!.name,ps[1]!.name];const hats:[boolean,boolean]=[ps[0]!.airpods===true,ps[1]!.airpods===true];const hands:[boolean,boolean]=[ps[0]!.bottle===true,ps[1]!.bottle===true];const looks=ps.map(p=>p?.look??0);const startKey=crypto.randomUUID();network.current.send({type:'start',characters:chars,names,arena,hats,hands,startKey,looks});launchOnline(chars,names,true,arena,hats,hands,startKey,looks);};
  useEffect(()=>{
   if(hud?.phase!=='over'){result(false);return;}
   const timer=setTimeout(()=>result(true),950);return()=>clearTimeout(timer);
@@ -270,7 +283,7 @@ export default function Home(){
   <div className="duel-toast-actions"><button className="secondary" disabled={busy||duelBusy} onClick={()=>respondTeam(false)}>Ablehnen</button><button className="primary" disabled={busy||duelBusy} onClick={()=>respondTeam(true)}>Beitreten</button></div>
  </aside>;
  if(story)return <TeamStory key={profile?.id||"guest"} account={profile?.id} name={profile?.username} muted={muted} onFight={setTeamFight} exit={()=>setStory(false)}/>;
- if(team&&(entered||profile))return <Team preset={preset} onFight={setTeamFight} key={joined?.code} initial={joined} popup={teamPopup} friends={social?.friends??[]} fighter={selected} name={profile?.username||''} muted={muted} exit={()=>{history.replaceState(null,'','/');setTeam(false);setJoined(null);if(profile)void progressApi<{progress:CampaignProgress}>().then(r=>applyProgress(r.progress)).catch(()=>{});void refreshSocial()}}/>;
+ if(team&&(entered||profile))return <Team account={profile?.id} preset={preset} onFight={setTeamFight} key={joined?.code} initial={joined} popup={teamPopup} friends={social?.friends??[]} fighter={selected} name={profile?.username||''} muted={muted} exit={()=>{history.replaceState(null,'','/');setTeam(false);setJoined(null);if(profile)void progressApi<{progress:CampaignProgress}>().then(r=>applyProgress(r.progress)).catch(()=>{});void refreshSocial()}}/>;
  return <main data-ui="mobile-2" className={match?'app in-match':`app tekme-view-${view}`}>
   {!match&&<>
    <div className="home-arena" style={{backgroundImage:`url(${ARENAS[arena].asset})`}}/><div className="home-scrim"/>
@@ -302,7 +315,7 @@ export default function Home(){
 
   </>}
   {match&&<section className="match-screen">
-   <GameCanvas attempt={match.campaign?.attempt} onBag={bag=>{if(progressRef.current)setProgress({...progressRef.current,bag});}} key={match.id} characters={match.characters} arena={match.arena} mode={match.mode} host={match.host} network={network.current} startKey={match.startKey} guestReady={guestReady} onStartTimeout={()=>setNetworkError('Die Arena konnte nicht auf beiden Geräten geladen werden. Startet das Duell bitte neu.')} input={input} worldRef={worldRef} remoteInput={remoteInput} paused={(paused&&match.mode==='training')||Boolean(networkError)} muted={muted} fluid={fluid} onHUD={setHUD} hats={match.hats} hands={match.hands} campaignStage={match.campaign?.stage} campaignSeed={match.campaign?.seed} onCampaignWin={finishCampaign}/>
+   <GameCanvas looks={match.looks} attempt={match.campaign?.attempt} onBag={bag=>{if(progressRef.current)setProgress({...progressRef.current,bag});}} key={match.id} characters={match.characters} arena={match.arena} mode={match.mode} host={match.host} network={network.current} startKey={match.startKey} guestReady={guestReady} onStartTimeout={()=>setNetworkError('Die Arena konnte nicht auf beiden Geräten geladen werden. Startet das Duell bitte neu.')} input={input} worldRef={worldRef} remoteInput={remoteInput} paused={(paused&&match.mode==='training')||Boolean(networkError)} muted={muted} fluid={fluid} onHUD={setHUD} hats={match.hats} hands={match.hands} campaignStage={match.campaign?.stage} campaignSeed={match.campaign?.seed} onCampaignWin={finishCampaign}/>
    <div className="match-top"><button className="icon-button" onClick={()=>{if(match.mode==='training'){setPaused(true);resetInput();}else {setPaused(true);resetInput();}}} aria-label="Kampfmenü"><Pause weight="fill"/></button><span>{match.campaign?`KAMPAGNE · KAPITEL ${match.campaign.stage+1}`:match.mode==='training'?'TRAINING GEGEN KI':`PRIVATES DUELL${ping!==null?' · '+ping+' MS':''}`}</span>{match.mode==='online'&&!networkError&&hud?.phase!=='over'&&<DuelVoice key={match.id} host={match.host} send={sendVoice} receiver={voiceReceiver}/>} {match.mode==='training'&&<SoloVoiceHint/>}<button className="icon-button" onClick={fullscreen} aria-label="Vollbild"><ArrowsOut/></button><button className="icon-button" onClick={()=>setMuted(v=>!v)} aria-label={muted?'Ton einschalten':'Ton ausschalten'}>{muted?<SpeakerSlash/>:<SpeakerHigh/>}</button></div>
    <BattleHUD characters={match.characters} names={match.names} localSlot={localSlot} world={hud}/>
    {hud?.phase==='intro'&&<div className="round-call"><small>RUNDE {hud.round}</small><strong key={hud.phaseTime>.9?'ready':'fight'} className="round-pop">{hud.phaseTime>.9?'BEREIT?':'FIGHT!'}</strong></div>}

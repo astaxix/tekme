@@ -23,7 +23,7 @@ export default function Teamgame({s,token,muted,send}:Props){
   let loaded=false,acc=0,finishAt=0,retryAt=0,prev='',error='';
   const seen=[0,0,0,0];
   const renderer=new BattleRenderer(canvas.current!,ids,s.arena);
-  renderer.street=s.players.map(p=>p?.street??0);renderer.localSlot=s.slot;
+  renderer.setAppearances(s.players.map(p=>p?.look??0));renderer.localSlot=s.slot;
   renderer.onSlam=x=>{if(!muted)play('slam',.8,1,x)};
   renderer.ready.then(()=>{loaded=true});
   const sound=battleSound(),observer=new ResizeObserver(()=>renderer.resize());

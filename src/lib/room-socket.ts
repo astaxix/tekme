@@ -106,6 +106,7 @@ export async function serveRoomSocket(ws:WebSocket,code:string,token:string){
     if(m.type==='start'){
      if((m.hats!==undefined&&(!Array.isArray(m.hats)||m.hats.length!==2||!m.hats.every(h=>typeof h==='boolean')))||!Array.isArray(m.characters)||m.characters.length!==2||!m.characters.every(c=>Number.isInteger(c)&&c>=0&&c<FIGHTERS.length)||!Array.isArray(m.names)||m.names.length!==2||!m.names.every(n=>typeof n==='string'&&n.length<=20))return;
      const check=await db.query('SELECT players,guest_socket FROM tekme_rooms WHERE code=$1',[code]);if(!check.rows[0]?.guest_socket||!check.rows[0].players.every((p:LobbyPlayer)=>validPlayer(p)&&p.ready))return;
+     m.looks=(check.rows[0].players as LobbyPlayer[]).map(p=>p.look??0);
      m.hands=(check.rows[0].players as LobbyPlayer[]).map(p=>p.bottle===true);
      m.hats=(check.rows[0].players as LobbyPlayer[]).map(p=>p.airpods===true);
      activeMatchId=randomUUID();awardChecked=false;voiceMatch=true;

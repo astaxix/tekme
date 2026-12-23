@@ -1,3 +1,4 @@
+import {appearance} from '@/lib/street';
 import {arenaPool} from '@/lib/decks';
 import {ballot,winnerOf,isArena} from '@/lib/arenas';
 import {randomBytes} from 'node:crypto';
@@ -36,6 +37,13 @@ export async function POST(req:Request){
  const voting=s.phase==='vote';
  let save=op!=='poll';
  let slot=s.keys.indexOf(hash(token));
+ async function outfit(fighter:number){
+  const owner=s.accounts[slot];
+  const row=owner?(await db`SELECT data FROM tekme_adventure WHERE owner=${owner}`)[0]:null;
+  const owned=owner?(row?.data?.streetOwned??0):Number(b.owned)&7;
+  const look=owner?appearance(row?.data,fighter):Number(b.look)&262143;
+  return {owned,look:(look&~7)|(look&owned&7)};
+ }
  const valid=(n:number)=>Number.isInteger(n)&&!!FIGHTERS[n];
  if(op==='decline'){
  if(!s.invites[user!.id])return Response.json({});
@@ -51,7 +59,7 @@ export async function POST(req:Request){
  if(!valid(b.fighter))return fail('Fighter fehlt');
  s.accounts[slot]=user?.id??null;
  if(user)delete s.invites[user.id];
- s.keys[slot]=hash(token);s.players[slot]={fighter:b.fighter,name:String(b.direct?user!.username:b.name||'').trim().slice(0,16)||'Spieler '+(slot+1),ready:false};
+ s.keys[slot]=hash(token);s.players[slot]={...await outfit(b.fighter),fighter:b.fighter,name:String(b.direct?user!.username:b.name||'').trim().slice(0,16)||'Spieler '+(slot+1),ready:false};
  }else if(slot<0)return fail('Platz nicht verfügbar',403);
  else if(op==='leave'){
  if(!slot||s.phase==='fight'||voting)await db`DELETE FROM tekme_teams WHERE code=${id}`;
@@ -60,7 +68,7 @@ export async function POST(req:Request){
  }else if(voting&&s.poll){
  const poll=s.poll;
  if(Date.now()<poll.until){
-  if(op==='vote'&&poll.until===b.until&&!poll.votes[slot]&&isArena(b.arena)&&arenaPool(s.simultaneous).includes(b.arena)&&Date.now()<poll.until){poll.votes[slot]=b.arena;if(valid(b.fighter))s.players[slot]!.fighter=b.fighter;}
+  if(op==='vote'&&poll.until===b.until&&!poll.votes[slot]&&isArena(b.arena)&&arenaPool(s.simultaneous).includes(b.arena)&&Date.now()<poll.until){poll.votes[slot]=b.arena;if(valid(b.fighter)&&s.players[slot]!.fighter!==b.fighter)Object.assign(s.players[slot]!,await outfit(b.fighter),{fighter:b.fighter});}
   else if(op!=='poll')return fail('Abstimmung bereits geändert.');
  }
  if(Date.now()>=poll.until||poll.votes.every(Boolean)){
@@ -88,9 +96,13 @@ export async function POST(req:Request){
  }
  s.invites=Object.fromEntries(ids.map(i=>[i,Date.now()+300000]));
  }
- else if(op==='street'&&Number.isInteger(b.street)&&b.street>=0&&b.street<=7)s.players[slot]!.street=b.street;
+ else if(op==='street'&&Number.isInteger(b.street)&&b.street>=0&&b.street<=7){
+  const player=s.players[slot]!;
+  if(b.street&~(player.owned??0))return fail('Erst beim World-Händler kaufen.');
+  player.look=((player.look??0)&~7)|b.street;
+ }
  else if(op==='ready')s.players[slot]!.ready=b.ready===true;
- else if(op==='pick'&&valid(b.fighter)){s.players[slot]!.fighter=b.fighter;s.players[slot]!.ready=false;}
+ else if(op==='pick'&&valid(b.fighter)){Object.assign(s.players[slot]!,await outfit(b.fighter),{fighter:b.fighter,ready:false});}
  else if(!slot&&op==='settings'&&[0,50,100].includes(b.power)){
  if([10,20,30].includes(b.rounds))s.rounds=b.rounds;
  if(b.interval===1||b.interval===5||b.interval===10)s.interval=b.interval; s.power=b.power;s.players.forEach(p=>{if(p)p.ready=false;});

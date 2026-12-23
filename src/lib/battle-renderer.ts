@@ -29,6 +29,7 @@ import milaKickAtlas from './mila-kick-atlas.json';
 import {drawHeldBottle} from './bottle-art';
 import {fakeNailsPose,kickFrame,kickWeight} from './strike-visual';
 import {lightFighterFrame} from './sprite-light';
+import {unpack} from './street';
 import {dress} from './outfit';
 import {spriteRegion} from './sprite-region';
 import {drawMilaMouse,milaAura,milaGaze,milaIce} from './mila-art';
@@ -91,7 +92,8 @@ export function preloadBattle(characters:readonly number[],arena:ArenaId){
 const SIGMA_SPRITE='/animation/deno-sigma-baked.webp';
 
 export class BattleRenderer{
- colors:number[]=[];street:number[]=[];look=0;
+ colors:number[]=[];looks:ReturnType<typeof unpack>[]=[];look=0;
+ setAppearances(values:unknown[]){this.looks=values.map(unpack)}
  night=false;
  outfit?:number[];
  costumePixels=0;
@@ -121,7 +123,7 @@ export class BattleRenderer{
   const core=battleImages(characters,arena,large);
   if(characters.includes(26))void decode('/animation/train.webp');
   if(story&&arena==='hood')core[0]='/world-hood.webp';
-  core.push('/gg.webp');if(story)core.push('/world-props.webp','/watch.webp','/world-helm.webp');
+  core.push('/gg.webp','/world-helm.webp');if(story)core.push('/world-props.webp','/watch.webp');
   this.ready=Promise.all(core.slice(1).map(decode)).then(()=>{this.stageDirty=true;});
   // Start loading during selection and never wait for optional effects or
   // alternate costumes before starting the countdown.
@@ -773,10 +775,10 @@ export class BattleRenderer{
   }
   c.globalAlpha=1;
   world.players.forEach((p,i)=>{
-   const tint=this.colors[i];
+   const cosmetic=this.looks[i],tint=this.colors[i]??cosmetic?.color;
    this.night=tint===4;
    if(tint&&tint!==4){c.save();c.filter=['none','hue-rotate(190deg)','hue-rotate(285deg) saturate(1.6)','sepia(.8) saturate(1.7)'][tint]}
-   this.look=p.build?.street??this.street[i]??0;this.outfit=p.build?.gear??(this.look?[]:undefined);
+   this.look=p.build?.street??cosmetic?.street??0;this.outfit=p.build?.gear??cosmetic?.gear;
    this.actor(p,i,drawDt,world.time);
    this.outfit=undefined;this.look=0;
    if(tint&&tint!==4)c.restore();

@@ -1,5 +1,5 @@
 import type {ArenaId,Ballot} from './arenas';
-export type Member={street?:number;name:string;fighter:number;ready:boolean};
+export type Member={look?:number;owned?:number;name:string;fighter:number;ready:boolean};
 type TeamPair=readonly [number,number];
 export type Series={simultaneous?:boolean;players:(Member|null)[];round:number;activePair?:TeamPair;rounds:number;power:number;score:number[];interval?:1|5|10;arena?:ArenaId;poll?:Ballot;phase:'vote'|'lobby'|'fight'|'over';version:number};
 export type Session=Series & {accounts?:(string|null)[];invites?:Record<string,number>;slot:number;code:string;room:string;ticket:string;token?:string};

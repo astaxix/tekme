@@ -21,13 +21,13 @@ function hudSignature(w:World){
  return key;
 }
 
-type Props={street?:number[];attempt?:string;onBag?:(bag:Bag)=>void;feed?:SpectatorFeed;team?:boolean;watching?:boolean;startKey?:string;guestReady:React.RefObject<string|null>;onStartTimeout:()=>void;arena:ArenaId;characters:[number,number];mode:'training'|'online';host:boolean;network:ArenaNetwork|null;input:React.RefObject<Input>;worldRef:React.RefObject<World|null>;remoteInput:React.RefObject<{input:Input;time:number}>;paused:boolean;muted:boolean;fluid:boolean;onHUD:(w:World)=>void;hats:[boolean,boolean];hands?:[boolean,boolean];campaignStage?:number;campaignSeed?:number;onCampaignWin?:(runs:CampaignRun[])=>void};
+type Props={looks?:number[];attempt?:string;onBag?:(bag:Bag)=>void;feed?:SpectatorFeed;team?:boolean;watching?:boolean;startKey?:string;guestReady:React.RefObject<string|null>;onStartTimeout:()=>void;arena:ArenaId;characters:[number,number];mode:'training'|'online';host:boolean;network:ArenaNetwork|null;input:React.RefObject<Input>;worldRef:React.RefObject<World|null>;remoteInput:React.RefObject<{input:Input;time:number}>;paused:boolean;muted:boolean;fluid:boolean;onHUD:(w:World)=>void;hats:[boolean,boolean];hands?:[boolean,boolean];campaignStage?:number;campaignSeed?:number;onCampaignWin?:(runs:CampaignRun[])=>void};
 export default function GameCanvas(props:Props){
  const [loading,setLoading]=useState<'load'|'peer'|false>('load');
  const kit=useRef<Supplies>({gear:blankInput()});
  const canvas=useRef<HTMLCanvasElement>(null),latest=useRef(props);latest.current=props;
  useEffect(()=>{
-  const p=latest.current,renderer=new BattleRenderer(canvas.current!,p.characters,p.arena,p.hats,p.hands);renderer.street=p.street??[];
+  const p=latest.current,renderer=new BattleRenderer(canvas.current!,p.characters,p.arena,p.hats,p.hands);renderer.setAppearances(p.looks??[]);
   renderer.localSlot=p.watching?-1:p.host?0:1;
   renderer.onSlam=x=>{if(!latest.current.muted&&!document.hidden)play('slam',.8,1,x)};
   if(p.mode==='training'){p.worldRef.current=p.campaignStage===undefined?createWorld(...p.characters):campaignWorld(p.characters[0],p.campaignStage);if(p.campaignSeed===undefined)p.worldRef.current.phaseTime=1.15;}
