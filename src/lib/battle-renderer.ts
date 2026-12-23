@@ -8,7 +8,8 @@ import rap27 from './rap27.json';
 import rap28 from './rap28.json';
 import {rapPose,rapArt,dodgeArt} from './rap-art';
 import {enemy} from './engine';
-import {scenery,drawProps} from './world-props';
+import {scrollX,strip,pickups} from './bahnhofstrasse';
+import {scenery,drawProps,roadProps} from './world-props';
 import {decks,TEAM_WIDTH,TEAM_HEIGHT,BASELINE,teamScene} from './decks';
 import {currentTechnique} from './engine';
 import {turnPose,wind} from './directional';
@@ -105,6 +106,7 @@ export class BattleRenderer{
  teamStage=false;localSlot=-1;
  onSlam?:(x:number)=>void;
  ctx:CanvasRenderingContext2D;w=1280;h=720;dpr=1;clock=0;cameraX=640;zoom=1;shake=0;freeze=0;
+ roadIndex=-1;
  actors:Actor[]=[];particles:Particle[]=[];seen=new Set<number>();hitIds=new Map<number,number>();
  bg:HTMLImageElement;ready:Promise<unknown>;reduced:boolean;stage:HTMLCanvasElement;shadowStamp:HTMLCanvasElement;stageDirty=true;stageHasImage=false;quality=1;effectFrames=new Map<number,HTMLCanvasElement>();
  litFrames=new Map<string,HTMLCanvasElement>();
@@ -730,10 +732,26 @@ export class BattleRenderer{
   // A fixed horizontal stage keeps a stationary fighter stationary on screen
   // when the opponent moves. Only confirmed impacts briefly shake the camera.
   const team=this.teamStage;
-  this.cameraX=team?TEAM_WIDTH/2:640;this.zoom=WIDTH/(WIDTH+2*DUEL_EXTENSION);
+  this.cameraX=world.road?scrollX(world,this.localSlot)+TEAM_WIDTH/2:team?TEAM_WIDTH/2:640;this.zoom=WIDTH/(WIDTH+2*DUEL_EXTENSION);
   this.renderStage();
   c.setTransform(this.dpr,0,0,this.dpr,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.imageSmoothingEnabled=true;
   c.drawImage(this.stage,0,0,this.w,this.h);
+  const road=world.road,offset=road?scrollX(world,this.localSlot):0;
+  if(road){
+   const image=load('/bahnhofstrasse.webp');
+   if(image.naturalWidth){
+    const sw=this.w*strip/2600;
+    for(let i=0;i<4;i++){
+     const x=(i*strip-offset)*this.w/2600;
+     if(x<this.w&&x+sw>0)c.drawImage(image,0,256*i+1,1536,254,x,0,sw+1,this.h);
+    }
+    const shade=c.createLinearGradient(0,0,0,this.h);
+    this.sky?.forEach((color,i)=>shade.addColorStop(i/2,color));
+    c.fillStyle=shade;c.fillRect(0,0,this.w,this.h);
+   }
+   const last=world.players.length-1;
+   if(this.roadIndex!==road.index){this.actors.length=Math.min(last,this.actors.length);this.roadIndex=road.index}
+  }
   if(this.stageHasImage&&this.bg.src.endsWith(ARENAS.bathroom.asset)){
    const spy=load('/animation/harald-card-optic.webp');
    if(spy.naturalWidth){
@@ -747,13 +765,22 @@ export class BattleRenderer{
   }
   const unit=team?this.h/TEAM_HEIGHT:this.zoom*Math.min(this.h/720*1.04,this.w/(WIDTH+60)),shake=this.reduced?0:this.shake;this.shake*=Math.exp(-dt*23);
   c.save();c.translate(this.w/2-(team?this.w*TEAM_WIDTH/5200:this.cameraX*unit)+Math.sin(this.clock*95)*shake*unit,this.h*(team?BASELINE:.805)-FLOOR*unit+Math.cos(this.clock*112)*shake*.25*unit);c.scale(team?this.w/2600:unit,unit);c.imageSmoothingEnabled=false;
+  if(road){
+   c.translate(-offset,0);
+   pickups.forEach((x,i)=>{
+    if(road.collected&(1<<i)||x<offset-100||x>offset+2700)return;
+    const y=FLOOR-roadProps[i].height-132+Math.sin(this.clock*4+i)*12;
+    c.save();c.translate(x,y);c.rotate(Math.PI/4);c.shadowBlur=15;c.shadowColor='#ffd15c';
+    c.fillStyle='#ffae32';c.fillRect(-24,-24,48,48);c.fillStyle='#fff7bd';c.fillRect(-15,-15,30,30);c.restore();
+   });
+  }
   if(team&&world.arena){
    if(this.trainStop){
     const train=load('/animation/train.webp');
     if(train.naturalWidth)c.drawImage(train,80,FLOOR-900,2380,705);
    }
    const deck=decks[world.arena];
-   const props=world.partySize?scenery[world.arena]:undefined;
+   const props=road?roadProps.filter(p=>p.x+p.width>=offset-60&&p.x<=offset+2700):world.partySize?scenery[world.arena]:undefined;
    if(props){
     const loads=world.players.filter(p=>p.bounceAt!==undefined);
     drawProps(c,load('/world-props.webp'),props,FLOOR,loads);

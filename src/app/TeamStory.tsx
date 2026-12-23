@@ -312,8 +312,8 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
    {job&&job[0]===panel&&<button onClick={()=>{commit({...earn(record.current!,65,55),job:save.job+1});message('+65 EP · +55 Münzen');setPanel('lobby')}}>{job[1]}</button>}
    <div className="difficulty">{difficulties.map((d,i)=><button key={d} disabled={!host} aria-pressed={difficulty===i} onClick={()=>setDifficulty(i)}>{d}</button>)}</div>
    {host&&mode==='normal'&&locked(save,panel)?<p>{locked(save,panel)}</p>:host?<button className="fight-now" disabled={!!party?.members.some((m,i)=>i>0&&!m.ready)} onClick={()=>start(panel)}>
-    {party?.members.some((m,i)=>i>0&&!m.ready)?'Warte auf Bereitschaft …':waves(panel,mode)>1?'Dungeon betreten':'Duell starten'}</button>:<button className="fight-now" onClick={()=>{ready.current=!me?.ready}}>{me?.ready?'Bereit ✓ · Zurücknehmen':'Für den Kampf bereit'}</button>}
-   <p>Boss · {foes[panel]}　/　{mode==='normal'?save.done.includes(panel)?'✓ '+site.item:'Beute · '+site.item:'Relikttruhe'}</p>
+    {party?.members.some((m,i)=>i>0&&!m.ready)?'Warte auf Bereitschaft …':panel===0&&mode==='normal'?'Strecke starten':waves(panel,mode)>1?'Dungeon betreten':'Duell starten'}</button>:<button className="fight-now" onClick={()=>{ready.current=!me?.ready}}>{me?.ready?'Bereit ✓ · Zurücknehmen':'Für den Kampf bereit'}</button>}
+   <p>Boss · {panel===0&&mode==='normal'?'Deno · Netto':foes[panel]}　/　{mode==='normal'?save.done.includes(panel)?'✓ '+site.item:'Beute · '+site.item:'Relikttruhe'}</p>
    {save.done.includes(panel)&&save.boost<save.done.length&&<button onClick={()=>commit({...record.current!,boost:save.done.length})}>Alle Fundstücke anlegen (+5 LP pro Stück)</button>}
   </>:<>
    <small>GEHEIMNIS · {keys[panel-sites.length].name}</small><h2>Goldener Schlüssel</h2>

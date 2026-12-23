@@ -116,3 +116,11 @@ function ladder(c:CanvasRenderingContext2D,x:number,y:number,h:number){
  }
  c.restore();
 }
+
+// Platforms along Bahnhofstraße are shared between the renderer and gravity.
+export const roadProps=[
+ prop('bags',1150,390),prop('flowers',2650,530),prop('bench',3980,650),
+ prop('coupe',6110,860),prop('wagon',7550,890),prop('crates',9480,560),
+ prop('wall',12100,780),prop('flowers',13700,610),prop('bench',15900,620),
+ prop('crates',17500,580),prop('crates',19500,490),prop('cart',20500,490)
+];

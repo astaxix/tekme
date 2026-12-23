@@ -1,4 +1,6 @@
 'use client';
+import {finish,patrols,roadName} from '@/lib/bahnhofstrasse';
+import {preloadBattle} from '@/lib/battle-renderer';
 import {teamScene} from '@/lib/decks';
 import {Portrait} from './ArenaMenu';
 import {supplies} from '@/lib/collection';
@@ -38,7 +40,8 @@ export default function StoryFight({battle,onLoaded,online,slot,input,muted,host
   const sound=battleSound();
   let ready=false,last=performance.now(),frame=0,hud=0,clock=0,rewarded=false;
   let source=latest.current,view=online?structuredClone(source):source;
-  const background=new Image();background.src=teamScene(site.id);
+  const background=new Image();background.src=battle.world.road?'/bahnhofstrasse.webp':teamScene(site.id);
+  if(battle.world.road)preloadBattle(patrols.map(p=>p.id),site.id);
   let live=true;
   Promise.all([renderer.ready,background.decode().catch(()=>{})]).then(()=>{if(live){ready=true;onLoaded()}});
   const key=(e:KeyboardEvent)=>{const k=keys[e.key.toLowerCase()];if(k){e.preventDefault();input.current[k]=e.type==='keydown'}};
@@ -58,7 +61,7 @@ export default function StoryFight({battle,onLoaded,online,slot,input,muted,host
      clock-=1/60;
     }
     renderer.draw(w,dt);
-    const ctx=renderer.ctx;ctx.save();ctx.resetTransform();adventureArt(ctx,view);ctx.restore();sound(w,muted||document.hidden);
+    const ctx=renderer.ctx;ctx.save();ctx.resetTransform();adventureArt(ctx,view,slot);ctx.restore();sound(w,muted||document.hidden);
     if(now>=hud){
      hud=now+65;
      setHudWorld({...w});
@@ -72,13 +75,15 @@ export default function StoryFight({battle,onLoaded,online,slot,input,muted,host
   return ()=>{live=false;clear();cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('keydown',key);window.removeEventListener('keyup',key);window.removeEventListener('blur',clear)};
  },[battle.id]);
  const item=self.build?.supply;
- const foe=rival!==undefined?FIGHTERS[rival].name:battle.wave===waves(battle.site,battle.mode)?foes[battle.site]:watchNames[guard??0];
+ const road=hudWorld.road,x=hudWorld.players[slot].x;
+ const foe=road?FIGHTERS[hudWorld.players.at(-1)!.character].name:rival!==undefined?FIGHTERS[rival].name:battle.wave===waves(battle.site,battle.mode)?foes[battle.site]:watchNames[guard??0];
  const loot=treasure(battle.id,battle.difficulty,battle.mode);
  const won=battle.world.winner===0,more=won&&battle.wave<waves(battle.site,battle.mode);
  return <main className="app in-match team-match"><section className="match-screen">
   <canvas ref={ref} className="game-canvas" aria-label="Storykampf"/>
   <BattleHUD characters={[self.character,site.boss]} names={['DU','GEGNER']} world={hudWorld} localSlot={slot}
-    story={{wave:battle.wave,foe:rival!==undefined?FIGHTERS[rival].name:battle.wave===waves(battle.site,battle.mode)?foes[battle.site]:watchNames[guard??0]}}/>
+    story={{wave:battle.wave,foe}}/>
+  {road&&hudWorld.phase==='fight'&&<div className="road-meter"><span>{roadName(x)}　·　{road.index+1}/{patrols.length}　·　{road.index===patrols.length-1&&road.alert?'Deno besiegen':'Netto →'}</span><progress max={finish-740} value={Math.max(0,x-740)}/></div>}
   <button className="quest-exit" onClick={leave}>Verlassen</button>
   {!status&&!!item&&!battle.used?.includes(slot)&&<button className="field-use" title={supplies[item-1][1]} onClick={()=>{input.current.supply=true}}><SupplyArt i={item-1}/>{supplies[item-1][0]}</button>}
   {!status&&<BattleControls spellNames={self.build?.spells.map(i=>i?nodes[21+i][0]:'')} input={input} character={self.character} energy={hudWorld.players[slot].energy} scale={1} opacity={.83} disabled={false}/>}
@@ -89,7 +94,7 @@ export default function StoryFight({battle,onLoaded,online,slot,input,muted,host
     {host&&more&&<button onClick={()=>advance(false)}>Zur Lobby</button>}
     {host?<button onClick={()=>advance(more)}>{more?'Nächster Raum':'Zur Lobby'}</button>:<p>Die Gruppenleitung entscheidet …</p>}
   </article></div>:hudWorld.phase==='intro'?<div className="battle-entry" style={{backgroundImage:'linear-gradient(90deg,#0b0a19f5,#11102040),url('+teamScene(site.id)+')'}}>
-   <div><small>RAUM {battle.wave}　 /　 {battle.ids.length} SPIELER</small><h2>{site.name}</h2><strong>VS　{foe}</strong><p>{status==='Arena laden …'?'Arena laden …':battle.waitSince!==undefined?'Team lädt …':'Kampf in '+Math.ceil(hudWorld.phaseTime)}</p><progress max={2.8} value={2.8-hudWorld.phaseTime}/></div>
+   <div><small>RAUM {battle.wave}　 /　 {battle.ids.length} SPIELER</small><h2>{road?"Bahnhof → Netto":site.name}</h2><strong>VS　{foe}</strong><p>{status==='Arena laden …'?'Arena laden …':battle.waitSince!==undefined?'Team lädt …':'Kampf in '+Math.ceil(hudWorld.phaseTime)}</p><progress max={2.8} value={2.8-hudWorld.phaseTime}/></div>
    <Portrait id={battle.world.players.at(-1)!.character}/>
   </div>:status&&<div className="round-call"><small>{battle.mode==='endless'?site.name:site.title} · {battle.wave}/{battle.mode==='endless'?'∞':waves(battle.site,battle.mode)}</small><strong>{status}</strong></div>}
   {error&&<div className="quest-warning">{error}</div>}

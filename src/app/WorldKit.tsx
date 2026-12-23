@@ -1,4 +1,4 @@
-import {useRef,useState,type CSSProperties} from 'react';
+import {useLayoutEffect,useRef,useState,type CSSProperties} from 'react';
 import {HeartBreak,Heartbeat,FirstAid,Feather,Spiral,ArrowsOut,ShieldChevron,ShieldPlus,ShieldCheck,ArrowFatUp,SneakerMove,Flame,BatteryCharging,Boot,Hoodie,HandFist,MagicWand,Sun,Crown,Heart,Shield,Sword,Lightning,StarFour,LockKey,Fire,Snowflake,Check} from '@phosphor-icons/react';
 import {FIGHTERS} from '@/lib/fighters';
 import {THIRD} from '@/lib/special-three';
@@ -11,8 +11,11 @@ import {ItemArt} from './Loot';
 
 const icons=[Heart,Shield,Sword,Lightning,StarFour];
 const talents=[Heart,Heartbeat,FirstAid,Sun,HeartBreak,Shield,ShieldChevron,ShieldPlus,ShieldCheck,Lightning,Sword,HandFist,Boot,Flame,ArrowsOut,Lightning,Feather,SneakerMove,ArrowFatUp,Spiral,StarFour,BatteryCharging,Fire,Heart,Snowflake];
-const paths=['M50 15 Q50 32 24 32 V47','M50 15 Q50 32 76 32 V47','M24 47 V79','M76 47 V79'];
-const magicPaths=[paths[0],'M24 47 H76','M76 47 V79','M76 79 H24'];
+const polar=(a:number,r:number)=>[500+Math.cos(a)*r,500+Math.sin(a)*r];
+const jewels=nodes.map((_,i)=>{
+ const k=Math.floor(i/5),j=i%5,angle=-Math.PI/2+k*Math.PI*2/5;
+ return polar(angle+[0,-.32,.32,-.35,.35][j],[155,282,282,407,407][j]);
+});
 const items=[Crown,Hoodie,HandFist,Boot,MagicWand,Sun];
 const colors=['#e6d9bb','#80e4aa','#7ac9ff','#cd9bff','#ffb04e','#ff728c'];
 const spells=[MagicWand,Fire,Heart,Snowflake];
@@ -39,18 +42,29 @@ export function WorldKit({save,commit,skills,change}:{save:Save;commit:(s:Save)=
 
  const rank=r[selected],dependency=dependents(r,selected),Selected=talents[selected];
  const viewport=useRef<HTMLDivElement>(null),pinch=useRef(0);
- const [zoom,setZoom]=useState(1);
+ const [zoom,setZoom]=useState(.5);
+ function overview(){
+  const el=viewport.current;
+  if(el)setZoom(Math.min(el.clientWidth,el.clientHeight)/1000);
+ }
+ useLayoutEffect(()=>{if(skills)overview()},[skills]);
+ function center(x:number,y:number,z:number){
+  const el=viewport.current;
+  if(!el)return;
+  setZoom(z);
+  requestAnimationFrame(()=>{el.scrollLeft=x*z-el.clientWidth/2;el.scrollTop=y*z-el.clientHeight/2});
+ }
  function scale(factor:number){
   const el=viewport.current;
   if(!el)return;
-  const next=Math.max(.24,Math.min(2.4,zoom*factor)),x=(el.scrollLeft+el.clientWidth/2)/zoom,y=(el.scrollTop+el.clientHeight/2)/zoom;
-  setZoom(next);
-  requestAnimationFrame(()=>{el.scrollLeft=x*next-el.clientWidth/2;el.scrollTop=y*next-el.clientHeight/2});
+  const x=el.scrollWidth<=el.clientWidth?500:(el.scrollLeft+el.clientWidth/2)/zoom;
+  const y=el.scrollHeight<=el.clientHeight?500:(el.scrollTop+el.clientHeight/2)/zoom;
+  center(x,y,Math.max(Math.min(el.clientWidth,el.clientHeight)/1000,Math.min(2.4,zoom*factor)));
  }
  function focusBranch(index:number){
   pick(index*5);confirmReset(false);
-  const el=viewport.current;
-  if(el)el.scrollTo({top:0,left:el.scrollWidth*(index+.5)/5-el.clientWidth/2,behavior:'smooth'});
+  const [x,y]=polar(-Math.PI/2+index*Math.PI*2/5,270);
+  center(x,y,Math.max(.7,Math.min(1.3,(viewport.current?.clientHeight??300)/370)));
  }
  const colorslot=colors[item%6];
  return <section className="kit">
@@ -61,29 +75,41 @@ export function WorldKit({save,commit,skills,change}:{save:Save;commit:(s:Save)=
     <nav>{branches.map((name,i)=>{
      const Icon=icons[i];
      return <button key={i} title={name} aria-label={name} aria-pressed={i===branch} style={tint(colors[(i+5)%6])} onClick={()=>focusBranch(i)}><Icon weight="fill"/></button>
-    })}<button aria-label="Verkleinern" onClick={()=>scale(.8)}>−</button><button title="Übersicht / Originalgröße" onClick={()=>{const el=viewport.current;if(el)scale(zoom<.95?1/zoom:Math.min(el.clientWidth/1100,el.clientHeight/340,.9)/zoom)}}>{Math.round(zoom*100)}%</button><button aria-label="Vergrößern" onClick={()=>scale(1.25)}>+</button></nav>
+    })}<button aria-label="Verkleinern" onClick={()=>scale(.8)}>−</button><button title="Übersicht / Originalgröße" onClick={overview}>{Math.round(zoom*100)}%</button><button aria-label="Vergrößern" onClick={()=>scale(1.25)}>+</button></nav>
     <div ref={viewport} className="talent-scroll" onWheel={e=>{if(!e.shiftKey)scale(e.deltaY>0?.9:1.1)}} onTouchMove={e=>{
      if(e.touches.length!==2)return;
      const a=e.touches[0],b=e.touches[1],d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
      if(pinch.current)scale(d/pinch.current);
      pinch.current=d;
     }} onTouchEnd={()=>pinch.current=0}>
-    <div className="talent-map" style={{width:1100*zoom,height:340*zoom,fontSize:zoom*13}}>
-    {branches.map((label,k)=><div key={k} className={'skill-web '+(k===4?'magic':'')} style={tint(colors[(k+5)%6])}>
-    <strong>{label}</strong>
-    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-     {(k===4?magicPaths:paths).map((d,j)=>{
-      const i=k*5+j+1;
-      return <path key={j} d={d} className={r[i]?'learned':r[required(i)]?'available':''}/>
-     })}
-    </svg>
-    {nodes.slice(k*5,k*5+5).map(([name],j)=>{
-     const i=k*5+j,Icon=talents[i],blocked=required(i)>=0&&!r[required(i)];
-     return <button key={i} className={'node n'+j} data-lit={!!r[i]} data-locked={blocked} aria-pressed={i===selected} aria-label={name+' · Rang '+r[i]+' von 4'} onClick={()=>{pick(i);confirmReset(false)}}>
-      <Icon weight="fill"/><b>{blocked?<LockKey weight="fill"/>:r[i]===4?<Check weight="bold"/>:r[i]}</b><span>{name}</span>
-     </button>
-    })}
-    </div>)}
+    <div className="constellation" style={{width:1000*zoom,height:1000*zoom}}>
+     <svg viewBox="0 0 1000 1000" role="group" aria-label="Talentnetz">
+      {[80,105,155,200,282,350,407,480].map(radius=><circle key={radius} cx="500" cy="500" r={radius} fill="none" stroke="#b89960" opacity=".19" strokeDasharray={radius%2?'3 7':undefined}/>)}
+      {branches.map((name,k)=>{
+       const [x,y]=polar(-Math.PI/2+k*Math.PI*2/5,472);
+       return <text key={name} x={x} y={y} textAnchor="middle" fill={colors[(k+5)%6]} fontSize="24" fontWeight="bold">{name}</text>
+      })}
+      {jewels.map(([x,y],i)=>{
+       const prev=required(i),[px,py]=jewels[prev]??[500,500],color=colors[(Math.floor(i/5)+5)%6];
+       return <path key={i} d={'M'+px+' '+py+' L'+x+' '+y} stroke={r[i]?color:'#9c7948'} strokeWidth={r[i]?6:3} opacity={prev<0||r[prev]?1:.55}/>
+      })}
+      <circle cx="500" cy="500" r="67" fill="#211626" stroke="#d3a762" strokeWidth="6"/>
+      <path d="M500 440L518 483L560 500L518 517L500 560L482 517L440 500L482 483Z" fill="#f3cf86"/>
+      <circle cx="500" cy="500" r="27" fill="#241926" stroke="#ffd99e" strokeWidth="3"/>
+      <text x="500" y="511" textAnchor="middle" fontSize="31" fontWeight="bold" fill="#fff3cd">{free}</text>
+      {jewels.map(([x,y],i)=>{
+       const Icon=talents[i],color=colors[(Math.floor(i/5)+5)%6],locked=required(i)>=0&&!r[required(i)];
+       const select=()=>{pick(i);confirmReset(false);if(zoom<.55)center(x,y,.95)};
+       return <g key={i} role="button" tabIndex={0} aria-label={nodes[i][0]+' · Rang '+r[i]+' von 4'} aria-pressed={i===selected} transform={'translate('+x+' '+y+')'} onClick={select} onKeyDown={e=>{if(e.key==='Enter'||e.key===' ')select()}}>
+        <circle r="60" fill="transparent"/>
+        <circle r="48" stroke={i===selected?'#fff0c1':'#a17a43'} strokeWidth={i===selected?5:2} fill="#100f18"/>
+        <circle r="34" fill={r[i]?color+'55':'#261f27'} stroke={locked?'#57483a':color} strokeWidth="4"/>
+        <g transform="translate(-21 -21)" color={locked?'#928579':color}><Icon size={42} weight="fill"/></g>
+        {[0,1,2,3].map(q=><circle key={q} cx={Math.cos(q*Math.PI/2)*49} cy={Math.sin(q*Math.PI/2)*49} r="10" stroke="#d0a765" strokeWidth="3" fill={r[i]>q?color:'#271f22'}/>)}
+        {zoom>.54&&<text y="78" textAnchor="middle" fill="#ffe8be" fontSize="16">{nodes[i][0]}</text>}
+       </g>
+      })}
+     </svg>
     </div></div>
    </div>
    <aside>
@@ -92,7 +118,7 @@ export function WorldKit({save,commit,skills,change}:{save:Save;commit:(s:Save)=
     <div className="ranks" aria-label={'Rang '+rank+' von 4'}>{[1,2,3,4].map(n=><i key={n} data-lit={rank>=n}/>)}</div>
     <p>{nodes[selected][1]}{selected<22?' pro Rang':' · 50 PP'}</p>
     <div className="preview-rank">{talentValue(selected,rank)}{rank<4&&<> → <strong>{talentValue(selected,rank+1)}</strong></>}</div>
-    {locked?<button onClick={()=>{pick(prev);viewport.current?.querySelectorAll(".node")[prev]?.scrollIntoView({block:"nearest",inline:"nearest"})}}>Erst {nodes[prev][0]} →</button>:<button className="gold" disabled={!free||rank===4} onClick={()=>store({r:r.map((v,i)=>i===selected?v+1:v)})}>{rank===4?'Maximaler Rang':free?(selected>=22&&!rank?'Freischalten':'Rang erhöhen')+' · 1 P':'Keine Punkte frei'}</button>}
+    {locked?<button onClick={()=>{pick(prev);center(jewels[prev][0],jewels[prev][1],Math.max(zoom,.85))}}>Erst {nodes[prev][0]} →</button>:<button className="gold" disabled={!free||rank===4} onClick={()=>store({r:r.map((v,i)=>i===selected?v+1:v)})}>{rank===4?'Maximaler Rang':free?(selected>=22&&!rank?'Freischalten':'Rang erhöhen')+' · 1 P':'Keine Punkte frei'}</button>}
     {selected>=22&&rank>0&&<button onClick={()=>{open(1);change(false)}}>Zauber einsetzen</button>}
     {rank>0&&<button disabled={rank===1&&dependency!==-1} onClick={()=>store({r:r.map((v,i)=>i===selected?v-1:v)})}>{rank===1&&dependency!==-1?'Benötigt für '+nodes[dependency][0]:'1 Punkt zurückholen'}</button>}
     <button className="reset-tree" disabled={!cost} onClick={()=>reset?store({r:[],spells:[]}):confirmReset(true)}>{reset?'Alle '+cost+' Punkte erstatten?':'Baum zurücksetzen'}</button>

@@ -3,13 +3,15 @@ import {hurt,blankInput,createWorld,enemy,sanitizeInput,step,type World} from '.
 import {FIGHTERS} from './fighters';
 import type {ArenaId} from './arenas';
 
+import {patrols,pickups} from './bahnhofstrasse';
+import {roadProps} from './world-props';
 import {activate} from './extras';
 export type Mode='world'|'normal'|'raid'|'daily'|'endless';
 export const today=()=>Math.floor(Date.now()/86400000);
 export const talents=['Vitalität · mehr LP','Fokus · mehr Startenergie','Regeneration · Heilung'];
 export const difficulties=['Normal','Schwer','Episch','Albtraum'];
 export const sites=[
- {id:'bahnhof',name:'Bahnhof',x:315,y:798,boss:26,item:'Schaffnermütze',title:'Der letzte Zug',story:'Der Fahrplan zeigt nur noch 03:17. Besiege Jason und sichere die erste Spur des verschwundenen Zugs.'},
+ {id:'bahnhof',name:'Bahnhof',x:315,y:798,boss:26,item:'Schaffnermütze',title:'Der letzte Zug',story:'Folge der Bahnhofstraße bis zum Netto. Springe auf Hindernisse, sammle Energie und stelle Deno am Eingang.'},
  {id:'schule',name:'Grundschule',x:374,y:445,boss:30,item:'Kreidestaub',title:'Die stumme Glocke',story:'Die Uhr steht still. Hinter dem Schultor verteidigt Ayla den zweiten Teil des Fahrplans.'},
  {id:'express',name:'Express Döner',x:650,y:621,boss:9,item:'Feuersauce',title:'Mit alles?',story:'Chengiz hat den letzten Teil der Route in einer Bestellung versteckt. Gewinne das Duell vor dem Imbiss.'},
  {id:'venezia',name:'Eiscafé Venezia',x:860,y:534,boss:10,item:'Frostherz',title:'Eiskalt erwischt',story:'Das Kühlhaus friert die Stadt ein. Kämpfe dich durch drei Räume und schalte den Eisvorrat frei.'},
@@ -118,6 +120,7 @@ export function encounter(members:Member[],site:number,wave:number,id:string,now
   Object.assign(p,{regen:(m.talent===2?rank+1:0)+r[3]});
   return p;
  }));
+ if(site===0&&mode==='normal')w.road={index:0,collected:0,wins:0,alert:true};
  foe.x=1680;foe.hp=foe.maxHp=Math.round((endless?100+15*(wave-1):75+site*7+(final?30:0))*(1+(members.length-1)*.92)*(1+difficulty*.4)*(mode==="world"?2.2:mode==="raid"?1.65:1));
  foe.energy=endless?Math.min(100,5*(wave-1)):final?50:0;
  if(endless||members.length>1)foe.strikeScale=(1+(endless?.06*(wave-1):0))*(1+.14*(members.length-1));
@@ -133,11 +136,24 @@ export function simulate(b:Encounter,dt:number){
  if(target.y>boss.y+115)input.up=true;
  if(boss.base&&target.y<boss.y-115)input.down=true;
  else if(dist>148){input.right=dx>0;input.left=dx<0;}
+ const road=w.road,team=w.players.slice(0,n);
+ const front=Math.max(...team.filter(p=>p.hp>0).map(p=>p.x));
+ if(road&&w.phase==='fight'){
+  if(dist<950)road.alert=true;
+  pickups.forEach((x,i)=>{
+   if(road.collected&(1<<i))return;
+   const collector=team.find(p=>p.hp>0&&Math.abs(p.x-x)<112&&p.y>=roadProps[i].height-10);
+   if(!collector)return;
+   road.collected|=1<<i;
+   collector.energy=Math.min(100,collector.energy+15);
+   collector.hp=Math.min(collector.maxHp!,collector.hp+10);
+  });
+ }
  const interval=(boss.hp<b.max*.4?.94:1.35)-b.difficulty*.1-(n-1)*.07;
  if(w.phase==='fight'){
   const allies=w.players.slice(0,n);
   const phase=boss.hp<b.max*.33?3:boss.hp<b.max*.66?2:1;
-  if(!b.attack&&w.time>=(b.next??3.8)){
+  if((!road||road.alert&&dist<1050)&&!b.attack&&w.time>=(b.next??3.8)){
    const x=target.x;
    const pattern=b.site%4;
    const lanes=pattern===0?[x]:pattern===1?[x-190,x+190]:pattern===2?[x-460,x,x+460]:[x-320,x+320];
@@ -185,7 +201,7 @@ export function simulate(b:Encounter,dt:number){
   }else if(boss.energy>=50&&w.time>2)input.special=true;
   else if(dist<200){if(Math.floor(w.time/interval)%2)input.punch=true;else input.kick=true;}
  }
- boss.input=input;
+ boss.input=road&&!road.alert?blankInput():input;
  const before=w.players.map(p=>p.hp);
  if(w.phase==='fight')for(let i=0;i<n;i++){
   const p=w.players[i],item=p.build?.supply;
@@ -195,6 +211,27 @@ export function simulate(b:Encounter,dt:number){
   }
  }
  step(w,dt);
+ if(road&&team.some(p=>p.hp>0)){
+  const post=patrols[road.index];
+  // Never clear a distant checkpoint using a long-range spell from a previous street.
+  if(!road.alert&&front<post.x-950){
+   boss.x=post.x;boss.hp=b.max;delete boss.frozenUntil;delete boss.slowUntil;
+   if(w.winner===0){w.phase='fight';w.winner=-1}
+  }
+  if(road.index<patrols.length-1&&(boss.hp<=0||front>post.x+440)){
+   if(boss.hp<=0){
+    road.wins++;
+    for(const p of team)if(p.hp>0){p.hp=Math.min(p.maxHp!,p.hp+18);p.energy=Math.min(100,p.energy+20)}
+   }
+   const next=patrols[++road.index],replacement=createWorld(0,next.id).players[1];
+   replacement.x=next.x;replacement.energy=road.index===patrols.length-1?50:0;
+   replacement.strikeScale=boss.strikeScale;
+   replacement.hp=replacement.maxHp=b.max=Math.round((road.index===patrols.length-1?135:55+road.index*7)*(1+.92*(n-1))*(1+b.difficulty*.4));
+   w.players[n]=replacement;w.phase='fight';w.winner=-1;road.alert=false;
+   w.skills=[];delete b.attack;b.next=w.time+4;
+   return;
+  }
+ }
  if(w.phase!=='fight')return;
  for(let i=0;i<n;i++){
   const p=w.players[i],spec=b.builds[i];

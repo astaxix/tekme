@@ -3,7 +3,7 @@ import {journey,sites,trainSite} from '@/lib/expedition';
 import {ARENAS} from '@/lib/arenas';
 
 const stops=[
- ['Gleis 1 · Sprendlingen','Die Bahnhofsuhr springt von 03:17 auf 03:17. Ein Zug ohne Licht rauscht durch den Bahnhof. Auf der Bank liegt die halbe Fahrkarte deiner Schwester.','Fahrkarte aufheben'],
+ ['Gleis 1 · Sprendlingen','Die Bahnhofsuhr springt von 03:17 auf 03:17. Ein Zug ohne Licht rauscht durch den Bahnhof. Auf der Bank liegt die halbe Fahrkarte deiner Schwester. Die Spur führt zum Netto am Ende der Bahnhofstraße.','Fahrkarte aufheben'],
  ['Der Schulweg','Auf der Rückseite steht „Wenn die Glocke zweimal schlägt“. Du hörst einen einzelnen Schlag vom Schulhof.','Dem Echo folgen'],
  ['Die Pausenhalle','Im Glockenturm hängt eine warme Tüte. Auf dem Bon steht eine Lieferzeit von morgen. Der Fahrer wartet noch am Imbiss.','Bon mitnehmen'],
  ['Am Küchentisch','Du legst die drei Papierstücke zusammen. Heißer Dampf lässt goldene Schrift erscheinen. Ein Drache windet sich um die Adresse des Bistros.','Spur aufnehmen'],

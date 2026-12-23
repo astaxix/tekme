@@ -1,14 +1,16 @@
+import {scrollX} from './bahnhofstrasse';
 import {supplies} from './collection';
 import type {Encounter} from './expedition';
 export const signatures=[
  ['Gleisblitz','#ffb748'],['Pausengong','#54d9ff'],['Chilifeuer','#ff5e39'],['Eissplitter','#90f6ff'],
  ['Blutmond','#fe5988'],['Kettenstoß','#a0dd54'],['Jackpot','#ffce46'],['Drachenfeuer','#ff6834'],['Schallwelle','#eeac58'],['Hofgewitter','#b68dff'],['Zündfunke','#ff4e46'],['Gleissperre','#ffd563'],['Stromstoß','#3de2ff'],['Maskenwirbel','#ee7ecf'],['Kupferbeben','#ff9843'],['Parkplatzduell','#dc9eff'],['Ladenschluss','#ff725a'],['Marktgong','#ffc330'],['Sendepause','#a6bbff'],['Spiegelbild','#86e3ff'],['Notbremse','#ff8046'],['Fritteusenfeuer','#ffd648']
 ] as const;
-export function adventureArt(c:CanvasRenderingContext2D,b:Encounter){
+export function adventureArt(c:CanvasRenderingContext2D,b:Encounter,slot=0){
  const {attack,world:w}=b;
  if(w.phase!=='fight')return;
  const [,color]=signatures[b.site];
  c.save();c.scale(c.canvas.width/2600,c.canvas.height/1300);
+ const offset=w.road?scrollX(w,slot):0;c.translate(-offset,0);
  for(const p of w.players){
   const cast=p.cast;
   if(!cast||cast.until<=w.time)continue;
@@ -35,7 +37,7 @@ export function adventureArt(c:CanvasRenderingContext2D,b:Encounter){
  }
  c.textAlign='center';c.font='bold 41px sans-serif';c.lineWidth=8;c.strokeStyle='#130e20';
  function label(text:string,y:number){
-  c.strokeText(text,1300,y);c.fillStyle=color;c.fillText(text,1300,y);
+  c.strokeText(text,1300+offset,y);c.fillStyle=color;c.fillText(text,1300+offset,y);
  }
  for(const i of b.used??[]){
   const p=w.players[i],elapsed=w.time-(b.useTime?.[i]??-10);
@@ -55,7 +57,7 @@ export function adventureArt(c:CanvasRenderingContext2D,b:Encounter){
   c.save();c.globalAlpha=Math.max(0,Math.min(1,2-age*3));
   c.fillStyle=hit.crit?'#ffbf57':'#fff';c.font=hit.crit?'900 72px sans-serif':'900 48px sans-serif';
   const word=(hit.crit?'KRIT! ':'−')+hit.amount;
-  const x=Math.max(140,Math.min(2460,hit.x+135)),y=930-hit.y-age*225;
+  const x=Math.max(140+offset,Math.min(2460+offset,hit.x+135)),y=930-hit.y-age*225;
   c.strokeText(word,x,y);c.fillText(word,x,y);c.restore();
  }
  if(attack){

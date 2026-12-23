@@ -1,3 +1,4 @@
+import {finish,type Road} from './bahnhofstrasse';
 import type {Build} from './world-build';
 import {FIGHTERS} from './fighters';
 import {THIRD} from './special-three';
@@ -7,7 +8,7 @@ export type Action='idle'|'walk'|'jump'|'crouch'|'punch'|'kick'|'airKick'|'spinK
 export type Technique='backfist'|'roundhouse'|'uppercut'|'sky'|'sweep'|'slide'|'leap';
 export type Player={strikeScale?:number;bounced?:boolean;bounceAt?:number;build?:Build;saved?:boolean;rescued?:boolean;cast?:{spell:number;until:number;x:number;y:number};maxHp?:number;downHeld?:boolean;glassX?:number;slowUntil?:number;hasteUntil?:number;diagonal?:number;tap?:number;tapAt?:number;queuedDodge?:number;comboDir?:number;laura?:{x:number;y:number;dir:number;stride:number;running:boolean;strike?:number};dodge?:{flip:boolean;dir:number;start:number;distance:number;duration:number};base?:number;jumpHeld?:boolean;tech?:Technique;secondPass?:boolean;kickWasHeld?:boolean;kickUntil?:number;queuedAir?:boolean;queuedDir?:number;queuedVertical?:number;spinAt?:number;launch?:number;itemHeld?:boolean;rocketUsed?:boolean;rocketAt?:number;danceUntil?:number;helperUntil?:number;nextStrike?:number;turnedUntil?:number;rising?:boolean;character:number;x:number;y:number;vx:number;vy:number;hp:number;energy:number;wins:number;action:Action;actionTime:number;cooldown:number;facing:number;hit:boolean;combo:number;lastHit:number;input:Input;poison:number;hacked:number;stun:number;holdUntil:number;punchWasHeld:boolean;punchBufferedUntil:number;haze:number;buff:number;tempHp:number;lookBuff?:'sigma'|'coffee'|'fiveMinutes';frozenUntil?:number};
 export type SkillEffect={kind:string;owner:number;target:number;sourceX:number;targetX:number;t:number;duration:number;locked?:boolean;cue?:number;hit?:boolean};
-export type World={partySize?:number;arena?:ArenaId;players:[Player,Player,...Player[]];time:number;round:number;phase:'intro'|'fight'|'roundover'|'over';phaseTime:number;winner:number;tick:number;effects:{id:number;kind:string;x:number;y:number;t:number;block:boolean;damage?:number}[];skills:SkillEffect[]};
+export type World={road?:Road;partySize?:number;arena?:ArenaId;players:[Player,Player,...Player[]];time:number;round:number;phase:'intro'|'fight'|'roundover'|'over';phaseTime:number;winner:number;tick:number;effects:{id:number;kind:string;x:number;y:number;t:number;block:boolean;damage?:number}[];skills:SkillEffect[]};
 export const WIDTH=1280,HEIGHT=720,FLOOR=588;
 const makePlayer=(c:number,x:number,facing:number):Player=>({character:c,x,y:0,vx:0,vy:0,hp:100,energy:0,wins:0,action:'idle',actionTime:0,cooldown:0,facing,hit:false,combo:0,lastHit:-10,input:blankInput(),poison:0,hacked:0,stun:0,holdUntil:0,punchWasHeld:false,punchBufferedUntil:0,haze:0,buff:0,tempHp:0});
 const SPAWN_OFFSET=500;
@@ -100,7 +101,7 @@ function strike(p:Player,q:Player,amount:number,melee=false){
  hurt(q,amount);
 }
 
-import {scenery,springFooting,type Prop} from './world-props';
+import {scenery,roadProps,springFooting,type Prop} from './world-props';
 import {decks,TEAM_WIDTH,type Deck} from './decks';
 import type {ArenaId} from './arenas';
 function floorAt(p:Player){return p.base??0}
@@ -146,7 +147,7 @@ function gravity(p:Player,dt:number,d:Deck|undefined,time:number,props?:Prop[]){
  }
  if(p.y<=floorAt(p)){p.y=floorAt(p);p.vy=0}
 }
-export function stageEnd(w:World){return (w.partySize||w.players.length===4)?TEAM_WIDTH-EDGE:WIDTH+DUEL_EXTENSION-EDGE}
+export function stageEnd(w:World){if(w.road)return finish+1000;return (w.partySize||w.players.length===4)?TEAM_WIDTH-EDGE:WIDTH+DUEL_EXTENSION-EDGE}
 export function teamWorld(ids:number[],round:number,power:number,arena:ArenaId="mcdonalds"){
  if(ids.length!==4)throw Error('Vier Kämpfer erforderlich');
  const w=createWorld(ids[0],ids[1]);
@@ -727,7 +728,7 @@ export function step(w:World,dt:number){
    const maxMove=Math.max(0,(q.x-p.x)*p.facing-BODY_DISTANCE);
    p.x=Math.max(stageStart(w),Math.min(stageEnd(w),p.x+p.facing*Math.min(maxMove,(u-prev)*MAUSIG.distance)));
    p.y=floorAt(p)+4*MAUSIG.height*u*(1-u);p.vy=0;
-  }else gravity(p,dt,w.arena?decks[w.arena]:undefined,w.time,w.partySize&&w.arena?scenery[w.arena]:undefined);
+  }else gravity(p,dt,w.arena?decks[w.arena]:undefined,w.time,w.road?roadProps:w.partySize&&w.arena?scenery[w.arena]:undefined);
   if(p.bounceAt!==undefined){p.vx=0;continue;}
   if(p.stun>0){p.vx=0;p.stun=Math.max(0,p.stun-dt);p.action='hit';p.actionTime=0;continue;}
   if(p.action==='hit'&&p.actionTime<.26){p.vx=0;continue;}
@@ -857,7 +858,7 @@ export function step(w:World,dt:number){
   if(moveDiagonal(w,p,q,dt))continue;
   if(input.block&&grounded(p)){p.vx=0;p.action='block';continue;}
   if(input.up&&grounded(p)&&!p.jumpHeld){
-   const props=w.partySize&&w.arena?scenery[w.arena]:undefined;
+   const props=w.road?roadProps:w.partySize&&w.arena?scenery[w.arena]:undefined;
    if(props)p.bounced=false;
    const height=props?Math.max(...props.map(d=>d.height)):w.arena?decks[w.arena].height:0;
    p.vy=props?Math.sqrt(3000*Math.max(180,height+44-floorAt(p))):w.arena&&!p.base?Math.sqrt(3000*(height+44)):590;p.vy*=1+.05*(p.build?.r[18]??0);p.y+=1;
@@ -866,7 +867,7 @@ export function step(w:World,dt:number){
   if(input.down&&grounded(p)&&!input.left&&!input.right){p.vx=0;p.action='crouch';continue;}
   const dir=Number(input.right)-Number(input.left);
   const pace=p.build?1+p.build.gear[3]*.08+.04*p.build.r[15]+(!grounded(p)?.06*p.build.r[16]:0)+(p.hp<(p.maxHp??100)*.4?.08*p.build.r[17]:0):1;
-  const maxSpeed=pace*((p.slowUntil??0)>w.time?.3:1)*(!grounded(p)&&p.action==='jump'?380:235)*f.speedFactor*((p.hasteUntil??0)>w.time?1.8:1)*(p.haze>0?.5:1);
+  const maxSpeed=(w.road&&slot<w.partySize!?1.65:1)*pace*((p.slowUntil??0)>w.time?.3:1)*(!grounded(p)&&p.action==='jump'?380:235)*f.speedFactor*((p.hasteUntil??0)>w.time?1.8:1)*(p.haze>0?.5:1);
   // Release stops at the next step. Reverse instantly but build up the new step,
   // rather than using facing to decide a screen-left or screen-right input.
   if(!dir||(Math.sign(p.vx)!==dir))p.vx=0;
