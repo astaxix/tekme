@@ -12,6 +12,7 @@ export const ARENAS = {
  hood:{name:'Alte Hood',detail:'Innenhof',asset:'/arena-hood.webp'},
  morchel:{name:'Autohaus Morchel',detail:'Ausstellung',asset:'/arena-morchel.webp'},
  mcdonalds:{name:"McDonald’s Sponsheim",detail:'Parkplatz',asset:'/arena-mcdonalds.webp'},
+ mcmainz:{name:'McDonald’s Mainz',detail:'Abendlicht · Außenterrasse',asset:'/arena-mcmainz.webp'},
  salon:{name:'Wohnzimmer',detail:'Lampenlicht · Holz & Leder',asset:'/arena-wohnzimmer.webp'},
  bathroom:{name:'Badezimmer',detail:'Mondlicht · Holz & Porzellan',asset:'/arena-badezimmer.webp'},
  bingen:{name:'Büro Bingen',detail:'Abendlicht · Parkett',asset:'/arena-bingen.webp'},

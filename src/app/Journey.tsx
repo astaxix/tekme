@@ -16,7 +16,8 @@ const stops=[
  ['Bahnhofsunterführung','Die Messingkarte wird warm, als du an der Treppe zur Alicenstraße vorbeikommst. Über dir klingelt eine Straßenbahn.','Treppe hinauf'],
  ['Linie 03:17','Die Straßenbahn fährt an Häusern vorbei, deren Fenster wie Standbilder wirken. Erst am Brunnen bewegt sich etwas. Eine bronzene Hand winkt dir zu.','Am Brunnen aussteigen'],
  ['Unter den Platanen','Durch die Augen der Maske siehst du eine leuchtende Spur. Sie endet am dreizehnten Tor. Dahinter klopft jemand euren alten Geheimcode.','Zur Terrasse'],
- ['Mainz · 03:19','Das Zahnrad rastet ein. Hinter dem Tor wartet deine Schwester. Gemeinsam tretet ihr ins Morgenlicht. Am Bahnhof fahren die Züge wieder nach Plan.','Zurück zur Lobby']
+ ['Die letzte Bestellung','Hinter dem Tor liegt ein Handy. Im Livestream siehst du die goldenen Bögen und deine Schwester am Fenster. Deno hält einen Bon in die Kamera.','Zum Restaurant'],
+ ['Mainz · 03:19','Auf dem Bon steht „Tisch am Fenster“. Dort wartet deine Schwester. Gemeinsam tretet ihr ins Morgenlicht. Am Bahnhof fahren die Züge wieder nach Plan.','Zurück zur Lobby']
 ];
 export function Journey({step,next}:{step:number;next:()=>void}){
  const [ride,setRide]=useState(false);

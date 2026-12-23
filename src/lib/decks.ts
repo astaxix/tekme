@@ -21,6 +21,7 @@ export const decks={
  hood:surface('Steg · Innenhof',.29,.666,.523),
  morchel:surface('Schaufensterkante',.18,.944,.46),
  mcdonalds:surface('Restaurantdach',.385,.84,.496),
+ mcmainz:surface('Außentische',.075,.244,.759,[.756,.925]),
  hbf2:surface('Haltestellendach',.02,.56,.564),
  schiller:surface('Steg · Brunnenplatz',.535,.924,.574),
  kupfer:surface('Steg · Steinarkaden',.035,.588,.54),

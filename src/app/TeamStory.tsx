@@ -244,7 +244,7 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
   <div className="difficulty cities"><button aria-pressed={!browseMainz} onClick={()=>city(false)}>01 · Sprendlingen</button><button aria-pressed={browseMainz} onClick={()=>city(true)}>02 · Mainz</button></div>
   <button onClick={()=>setPanel('journal')}>Aufträge & Schlüssel</button>
   <p>Wähle einen Ort und sichere dir die Beute.</p>
-  <div className="town-list">{(browseMainz?[11,12,13,14]:[2,3,4,5,6,7,8,15,9,10,16,17,18,19,trainSite]).map(i=>
+  <div className="town-list">{(browseMainz?[11,12,13,14,21]:[2,3,4,5,6,7,8,15,9,10,16,17,18,19,trainSite]).map(i=>
    <button key={i} onClick={()=>{setMode('normal');setPanel(i)}}>
     <img alt="" src={ARENAS[sites[i].id].asset}/><span>{sites[i].name}<i>{save.done.includes(i)?'✓ ':''}{sites[i].title}</i></span>
    </button>)}</div>

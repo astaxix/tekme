@@ -52,7 +52,7 @@ export const STORY:Chapter[]=[
  [28,'Goldrausch','SSIO legt die Kette um das Studiomikrofon. Als er ausholt, siehst du die Nummer der Regie im Anhänger.'],
  [17,'Schmelzpunkt','Die Studiouhr bleibt stehen. Drachenlord schmilzt das Schloss am Ausgang. Du hast nur noch den Weg nach vorn.','bathroom'],
  [8,'Die letzte Wette','Mila setzt alle neun Marken auf dich. Auf dem Bildschirm steht zum ersten Mal kein Ergebnis.'],
- [0,'Abspann auf Sendung','Deno stellt die Kamera ab. „Noch ein Kampf. Diesmal weiß keiner, wie er endet.“ Der Sieger darf den Sender abschalten.']
+ [0,'Abspann auf Sendung','Deno stellt die Kamera ab. „Noch ein Kampf. Diesmal weiß keiner, wie er endet.“ Der Sieger darf den Sender abschalten.','mcmainz']
 ];
 export const storyArena=(stage:number):ArenaId=>STORY[stage][3]??'salon';
 export function openingPower(stage:number):[number,number]{
