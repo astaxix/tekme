@@ -1,7 +1,8 @@
 'use client';
 import {Chest} from './Loot';
 import {useEffect,useRef,useState,type RefObject} from 'react';
-import {watchType,watchNames,grades,relics,treasure,foes,simulate,sites,waves,type Encounter} from '@/lib/expedition';
+import {FIGHTERS} from '@/lib/fighters';
+import {namedRival,watchType,watchNames,grades,relics,treasure,foes,simulate,sites,waves,type Encounter} from '@/lib/expedition';
 import {blankInput,type Input} from '@/lib/engine';
 import {nodes} from '@/lib/world-build';
 
@@ -21,12 +22,13 @@ export default function StoryFight({battle,online,slot,input,muted,host,leave,ad
  latest.current=battle;
  const [hudWorld,setHudWorld]=useState(battle.world);
  const [status,setStatus]=useState('Arena laden …');
+ const rival=namedRival(battle.site,battle.wave);
  const guard=watchType(battle.site,battle.wave,battle.mode);
  const self=battle.world.players[slot],site=sites[battle.site];
  useEffect(()=>{
   const canvas=ref.current!,renderer=new BattleRenderer(canvas,battle.world.players.map(p=>p.character),site.id,undefined,undefined,true,true);
   renderer.watch=guard;renderer.watchSlot=battle.world.players.length-1;
-  renderer.localSlot=slot;renderer.bossSite=battle.site;renderer.colors=[...battle.builds.map(m=>m.color),guard===undefined?1+battle.site%3:0];
+  renderer.localSlot=slot;renderer.bossSite=battle.site;renderer.colors=[...battle.builds.map(m=>m.color),guard===undefined&&rival===undefined?1+battle.site%3:0];
   const observer=new ResizeObserver(()=>renderer.resize());
   observer.observe(canvas);renderer.resize();
   const sound=battleSound();
@@ -68,7 +70,7 @@ export default function StoryFight({battle,online,slot,input,muted,host,leave,ad
  return <main className="app in-match team-match"><section className="match-screen">
   <canvas ref={ref} className="game-canvas" aria-label="Storykampf"/>
   <BattleHUD characters={[self.character,site.boss]} names={['DU','GEGNER']} world={hudWorld} localSlot={slot}
-    story={{wave:battle.wave,foe:battle.wave===waves(battle.site,battle.mode)?foes[battle.site]:watchNames[guard??0]}}/>
+    story={{wave:battle.wave,foe:rival!==undefined?FIGHTERS[rival].name:battle.wave===waves(battle.site,battle.mode)?foes[battle.site]:watchNames[guard??0]}}/>
   <button className="quest-exit" onClick={leave}>Verlassen</button>
   {!status&&<BattleControls spellNames={self.build?.spells.map(i=>i?nodes[21+i][0]:'')} input={input} character={self.character} energy={hudWorld.players[slot].energy} scale={1} opacity={.83} disabled={false}/>}
   {status==='end'?<div className="quest-shade"><article className={won?"quest-box prize":"quest-box"}>

@@ -7,29 +7,30 @@ export type Mode='world'|'normal'|'raid'|'daily'|'endless';
 export const today=()=>Math.floor(Date.now()/86400000);
 export const talents=['Vitalität · mehr LP','Fokus · mehr Startenergie','Regeneration · Heilung'];
 export const difficulties=['Normal','Schwer','Episch','Albtraum'];
-export const foes=['Der Schaffner','Glockenwächter','Express-Kurier','Frostkönigin','Der Nachtwächter','Hofmeister','Chipbaron','Goldener Drache','Hallenmeister','Die Nachtschicht','Der Mechaniker','Gleiswache','Der Zeitdieb','Maskenkönigin','Der Kellermeister'];
+export const foes=['Der Schaffner','Glockenwächter','Chengiz','Frostkönigin','Der Nachtwächter','Hofmeister','Chipbaron','Goldener Drache','Hallenmeister','Florian','Der Mechaniker','Gleiswache','Der Zeitdieb','Maskenkönigin','Der Kellermeister','Karin'];
 export const sites=[
  {id:'bahnhof',name:'Bahnhof',x:315,y:798,boss:10,item:'Schaffnermütze',title:'Der letzte Zug',story:'Der Fahrplan zeigt nur noch 03:17. Besiege die Wache und sichere die erste Spur des verschwundenen Zugs.'},
  {id:'schule',name:'Grundschule',x:374,y:445,boss:7,item:'Kreidestaub',title:'Die stumme Glocke',story:'Die Uhr steht still. Hinter dem Schultor verteidigt ein Wächter den zweiten Teil des Fahrplans.'},
- {id:'express',name:'Express Döner',x:650,y:621,boss:9,item:'Feuersauce',title:'Mit alles?',story:'Ein Kurier hat den letzten Teil der Route in einer Bestellung versteckt. Gewinne das Duell vor dem Imbiss.'},
+ {id:'express',name:'Express Döner',x:650,y:621,boss:9,item:'Feuersauce',title:'Mit alles?',story:'Chengiz hat den letzten Teil der Route in einer Bestellung versteckt. Gewinne das Duell vor dem Imbiss.'},
  {id:'venezia',name:'Eiscafé Venezia',x:860,y:534,boss:8,item:'Frostherz',title:'Eiskalt erwischt',story:'Das Kühlhaus friert die Stadt ein. Kämpfe dich durch drei Räume und schalte den Eisvorrat frei.'},
  {id:'villa',name:'Villa',x:741,y:327,boss:3,item:'Wappenring',title:'Die Nachtwache',story:'Aus den Rundfenstern blinkt ein Notsignal. Überwinde die drei Wächter der Villa.'},
  {id:'igs',name:'IGS',x:1195,y:797,boss:2,item:'Teamabzeichen',title:'Die Schulhof-Liga',story:'Drei Gegner, ein Pokal. Gewinne das Turnier am Klettergerüst und hol dir das Teamabzeichen.'},
  {id:'casino',name:'Casino Fun',x:1240,y:370,boss:11,item:'Goldener Chip',title:'Tresor 777',story:'Drei goldene Schlüssel öffnen den Tresor. Im Inneren lauert die Jackpot-Crew.'},
  {id:'asia',name:'Asia Bistro',x:1310,y:557,boss:17,item:'Drachenschuppe',title:'Der goldene Drache',story:'Die drei Fragmente zeigen auf das Bistro. Der letzte Wächter hält die Zeit an. Bring die Bahnhofsuhr wieder zum Laufen!'},
  {id:'halle',name:'Wißberghalle',x:0,y:0,boss:2,item:'Siegerband',title:'Letzte Runde',story:'Der Hallenmeister hält den Seiteneingang verschlossen. Gewinne das Turnier auf dem Vorplatz.'},
- {id:'hood',name:'Alte Hood',x:0,y:0,boss:5,item:'Hausschlüssel',title:'Zurück im Hof',story:'Die Nachtschicht hat den Schlüssel zum alten Viertel. Stelle dich der Crew im Innenhof.'},
+ {id:'hood',name:'Alte Hood',x:0,y:0,boss:2,item:'Hausschlüssel',title:'Zurück im Hof',story:'Karin fordert eine Revanche. Besiege sie und danach Florian, um den Garagenschlüssel zu bekommen.'},
  {id:'morchel',name:'Autohaus Morchel',x:0,y:0,boss:9,item:'Zündkerze',title:'Volle Drehzahl',story:'Ein Motor heult auf. Kämpfe dich am Showroom vorbei und fordere den Mechaniker heraus.'},
  {id:'mainz',name:'Mainz Hauptbahnhof',x:0,y:0,boss:10,item:'Messingfahrkarte',title:'Gleis null',story:'Der Zug aus Sprendlingen rollt in Mainz ein. Die Bahnhofsuhr zeigt wieder 03:17. Hinter der Gleiswache liegt eine Fahrkarte ohne Ziel.'},
  {id:'hbf2',name:'Mainz Hbf 2.0',x:0,y:0,boss:1,item:'Streckenplan',title:'Die letzte Linie',story:'Du hältst die Fahrkarte unter das Glasdach an der Alicenstraße. Im Licht erscheint eine Linie zum Schillerplatz. Der Zeitdieb will den Plan zurück.'},
  {id:'schiller',name:'Schillerplatz',x:0,y:0,boss:4,item:'Bronzemaske',title:'Das Gesicht im Brunnen',story:'Eine Maske am Fastnachtsbrunnen bewegt sich gegen den Takt der Uhr. Besiege ihre Wächterin und folge dem Klang unter die Kupferbergterrasse.'},
- {id:'kupfer',name:'Kupferbergterrasse',x:0,y:0,boss:3,item:'Kupferschlüssel',title:'Das dreizehnte Tor',story:'Die Bronzemaske passt in die Tür unter den Arkaden. Der Kellermeister bewacht das letzte Zahnrad. Hol es zurück und bring die Mainzer Uhren wieder in Gang.'}
+ {id:'kupfer',name:'Kupferbergterrasse',x:0,y:0,boss:3,item:'Kupferschlüssel',title:'Das dreizehnte Tor',story:'Die Bronzemaske passt in die Tür unter den Arkaden. Der Kellermeister bewacht das letzte Zahnrad. Hol es zurück und bring die Mainzer Uhren wieder in Gang.'},
+ {id:'elisabeth',name:'Elisabethenstraße',x:0,y:0,boss:5,item:'Mannschaftsfoto',title:'Die Rückseite',story:'Karin erkennt das Foto. Bevor sie dir die Markierung auf der Rückseite zeigt, fordert sie dich auf dem Parkplatz heraus.'}
 ] as const;
 export const keys=[{x:520,y:226,name:'Weinberg'},{x:985,y:210,name:'Kirche'},{x:831,y:924,name:'Freibad'}];
-export type Save={step?:number;mainz?:boolean;bought?:number[];loadouts?:Record<number,Build>;colors?:Record<number,number>;paths?:Record<number,number>;skills?:Record<number,number>;worldDay?:number;ranked?:boolean;relics?:number[];equipped?:Record<number,number>;raidWeek?:number;talents?:Record<number,number>;daily?:number;best?:number;fighter:number;xp:Record<number,number>;coins:number;x:number;y:number;done:number[];keys:number[];job:number;wins:number;claims:string[];boost:number};
-export const journey=[0,1,2,7,8,9,10,-2,11,12,13,14];
+export type Save={routeVersion?:number;step?:number;mainz?:boolean;bought?:number[];loadouts?:Record<number,Build>;colors?:Record<number,number>;paths?:Record<number,number>;skills?:Record<number,number>;worldDay?:number;ranked?:boolean;relics?:number[];equipped?:Record<number,number>;raidWeek?:number;talents?:Record<number,number>;daily?:number;best?:number;fighter:number;xp:Record<number,number>;coins:number;x:number;y:number;done:number[];keys:number[];job:number;wins:number;claims:string[];boost:number};
+export const journey=[0,1,2,7,8,15,9,10,-2,11,12,13,14];
 export function journeyStep(s:Save){
- if(s.step!==undefined)return s.step;
+ if(s.step!==undefined)return s.routeVersion!==2&&s.step>journey.indexOf(15)?s.step+1:s.step;
  // Older saves have only a list of first clears. Keep the train interlude.
  return journey.findIndex(i=>!s.done.includes(i));
 }
@@ -67,20 +68,25 @@ export function reward(s:Save,id:string,site:number,wave:number,mode:Mode="norma
  if(mode==='daily')next.daily=today();
  if(mode==='endless')next.best=Math.max(s.best||0,wave);
  const step=journeyStep(s);
- return {...next,step:final&&journey[step]===site?step+1:step,claims:[...s.claims.slice(-49),id],wins:s.wins+1,done:first?[...s.done,site]:s.done};
+ return {...next,routeVersion:2,step:final&&journey[step]===site?step+1:step,claims:[...s.claims.slice(-49),id],wins:s.wins+1,done:first?[...s.done,site]:s.done};
 }
-export const waves=(site:number,mode:Mode="normal")=>mode==="daily"||mode==="world"?1:mode==="raid"?5:mode==="endless"?Infinity:site<3?1:3;
+export const waves=(site:number,mode:Mode="normal")=>mode==="daily"||mode==="world"?1:mode==="raid"?5:mode==="endless"?Infinity:site<3||site===15?1:site===9?2:3;
 export type Member={build?:Build;color?:number;path?:number;skill?:number;relic?:number;talent?:number;id:string;name:string;fighter:number;level:number;x:number;y:number;last:number;ready:boolean};
 export type Encounter={strikes:number;hits:{x:number;y:number;at:number;amount:number;crit:boolean}[];builds:{rank:number;skill:number;path:number;color:number}[];attack?:{lanes:number[];radius:number;at:number;hit?:boolean};next?:number;left?:number[];revived?:number[];rescue?:number;combo?:number;mode:Mode;difficulty:number;id:string;site:number;wave:number;ids:string[];world:World;max:number;at:number};
 export type Party={public?:boolean;loot?:{mode:Mode;difficulty:number;id:string;site:number;wave:number;ids:string[]}[];members:Member[];battle?:Encounter};
 export const watchNames=['Gleiswache','Rote Kapuze','Schrauber'];
+export function namedRival(site:number,wave:number){
+ if(site===9)return wave%2?5:2;
+ if(site===2||site===15)return sites[site].boss;
+}
 export function watchType(site:number,wave:number,mode:Mode){
- if(wave===waves(site,mode))return site===0||site===11?0:site===9?1:site===10?2:undefined;
+ if(namedRival(site,wave)!==undefined)return undefined;
+ if(wave===waves(site,mode))return site===0||site===11?0:site===10?2:undefined;
  return (site+wave)%3;
 }
 export function encounter(members:Member[],site:number,wave:number,id:string,now:number,mode:Mode="normal",difficulty=0):Encounter{
  const location=sites[site],final=wave===waves(site,mode);
- const boss=final?location.boss:(site*3+wave)%10;
+ const boss=namedRival(site,wave)??(final?location.boss:(site*3+wave)%10);
  const w=createWorld(members[0].fighter,boss);
  const foe=w.players[1];
  w.partySize=members.length;w.arena=location.id as ArenaId;

@@ -46,7 +46,7 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
  const step=save?journeyStep(save):0;
  const goal=journey[step]??-1;
  const [browseMainz,city]=useState(false);
- const mainz=step>=8;
+ const mainz=step>journey.indexOf(-2);
 
  const [panel,setPanel]=useState<Panel>('lobby');
  const [mode,setMode]=useState<Mode>('normal'),[difficulty,setDifficulty]=useState(0);
@@ -227,7 +227,7 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
  {save&&(panel==='gear'||panel==='skills')&&<WorldKit key={owned} skills={panel==='skills'} save={save} commit={commit} change={skills=>setPanel(skills?'skills':'gear')}/>}
  {panel!=='gear'&&panel!=='skills'&&(panel!=='lobby'||!save)&&<div className="town-overlay"><article className="quest-box">
  {save&&panel==='story'&&<Journey key={step} step={step} next={()=>{
-  if(goal===-2)commit({...save,step:step+1});
+  if(goal===-2)commit({...save,routeVersion:2,step:step+1});
   else if(goal<0)setPanel('lobby');
   else navigate(goal);
  }}/>}
@@ -236,8 +236,8 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
   <h2>{activities.find(a=>a[0]===panel)?.[1]}</h2>
   <div className="difficulty cities"><button aria-pressed={!browseMainz} onClick={()=>city(false)}>01 · Sprendlingen</button><button aria-pressed={browseMainz} onClick={()=>city(true)}>02 · Mainz</button></div>
   <button onClick={()=>setPanel('journal')}>Aufträge & Schlüssel</button>
-  <p>{panel==='endless'?'Dein Rekord · '+(save.best||0)+' Siege':'Drei Räume pro Dungeon. Besiege den Boss und sichere dir die Beute.'}</p>
-  <div className="town-list">{(browseMainz?[11,12,13,14]:panel==='dungeons'?[3,4,5,6,7,8,9,10]:[5,8,9,10]).map(i=>
+  <p>{panel==='endless'?'Dein Rekord · '+(save.best||0)+' Siege':'Wähle einen Ort und sichere dir die Beute.'}</p>
+  <div className="town-list">{(browseMainz?[11,12,13,14]:panel==='dungeons'?[2,3,4,5,6,7,8,15,9,10]:[2,5,8,15,9,10]).map(i=>
    <button key={i} onClick={()=>{setMode(panel==='endless'?panel:'normal');setPanel(i)}}>
     <img alt="" src={ARENAS[sites[i].id].asset}/><span>{sites[i].name}<i>{save.done.includes(i)?'✓ ':''}{sites[i].title}</i></span>
    </button>)}</div>
@@ -289,7 +289,7 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
  </>}
  {save&&typeof panel==='number'&&(site?<>
    <div className="quest-cover" style={{backgroundImage:'linear-gradient(transparent,#140e1d),url('+ARENAS[site.id].asset+')'}}><small>{site.name} · {mode==="endless"?"∞":waves(panel,mode)} {waves(panel,mode)>1?'Räume':'Duell'}</small><h2>{site.title}</h2></div>
-   <div className="dialogue"><Portrait id={site.boss}/><p><strong>{foes[panel]}</strong><br/>„{['Für den letzten Zug brauchst du mehr als ein Ticket.','Erst wenn die Glocke fällt, gebe ich das Fragment frei.','Dein Paket? Das hab ich längst weitergeschickt.','Die Uhr ist eingefroren. Genau wie du gleich.','Nach Mitternacht gehört die Villa uns.','Den Pokal musst du dir verdienen.','Drei Schlüssel machen dich noch lange nicht reich.','Du willst die Zeit zurückdrehen? Dann versuch es!','Die letzte Runde gehört mir.','Du kennst die Straßen. Aber kennst du noch die Regeln?','Hörst du den Motor? Jetzt geht es los.','Ohne Fahrkarte kommst du hier nicht raus.','Du bist eine Minute zu spät. Schon wieder.','Wer die Maske abnimmt, sieht die Wahrheit.','Diese Stunde gehört mir!'][panel]}“</p></div>
+   <div className="dialogue"><Portrait id={site.boss}/><p><strong>{foes[panel]}</strong><br/>„{['Für den letzten Zug brauchst du mehr als ein Ticket.','Erst wenn die Glocke fällt, gebe ich das Fragment frei.','Dein Paket? Das hab ich längst weitergeschickt.','Die Uhr ist eingefroren. Genau wie du gleich.','Nach Mitternacht gehört die Villa uns.','Den Pokal musst du dir verdienen.','Drei Schlüssel machen dich noch lange nicht reich.','Du willst die Zeit zurückdrehen? Dann versuch es!','Die letzte Runde gehört mir.','Du kennst die Straßen. Aber kennst du noch die Regeln?','Hörst du den Motor? Jetzt geht es los.','Ohne Fahrkarte kommst du hier nicht raus.','Du bist eine Minute zu spät. Schon wieder.','Wer die Maske abnimmt, sieht die Wahrheit.','Diese Stunde gehört mir!','Du willst wissen, was hinten draufsteht? Dann zeig mir, was du kannst!'][panel]}“</p></div>
    <p>{mode==='normal'?site.story:mode==='world'?'Weltboss · '+foes[panel]:mode==='daily'?'Kopfgeld · '+foes[panel]:mode==='raid'?'Raid · Fünf Räume':'Endlos · '+site.name}</p>
    {job&&job[0]===panel&&<button onClick={()=>{commit({...earn(record.current!,65,55),job:save.job+1});message('+65 EP · +55 Münzen');setPanel('lobby')}}>{job[1]}</button>}
    <div className="difficulty">{difficulties.map((d,i)=><button key={d} aria-pressed={difficulty===i} onClick={()=>setDifficulty(i)}>{d}</button>)}</div>

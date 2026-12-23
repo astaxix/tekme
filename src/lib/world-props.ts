@@ -32,6 +32,7 @@ export const scenery:Partial<Record<ArenaId,Prop[]>>={
  villa:[prop('wagon',1190,885),prop('bench',2020,585)],
  igs:[prop('bench',750,600),prop('vault',1580,520)],
  halle:[prop('vault',800,480),prop('flowers',1650,640)],
+ elisabeth:[prop('coupe',840,845),prop('bins',1710,470)],
  hood:[prop('bins',704,470),prop('trampoline',1340,600)],
  morchel:[prop('coupe',880,885),prop('wagon',1820,840)],
  mainz:[prop('bench',880,630),prop('bags',1610,420)],
