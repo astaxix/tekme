@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {journey,sites} from '@/lib/expedition';
+import {journey,sites,trainSite} from '@/lib/expedition';
 import {ARENAS} from '@/lib/arenas';
 
 const stops=[
@@ -9,7 +9,7 @@ const stops=[
  ['Am Küchentisch','Du legst die drei Papierstücke zusammen. Heißer Dampf lässt goldene Schrift erscheinen. Ein Drache windet sich um die Adresse des Bistros.','Spur aufnehmen'],
  ['Die Durchsage','03:18. Endlich. Aus dem Lautsprecher knistert die Stimme deiner Schwester. „In der Halle … unter der Tribüne …“ Dann bricht die Verbindung ab.','Zur Halle laufen'],
  ['Unter der Tribüne','Zwischen den Sitzreihen findest du euer altes Mannschaftsfoto. Auf dem Bild steht Karins Nummer. Sie bestellt dich zum Parkplatz in der Elisabethenstraße.','Karin treffen'],
- ['Der rote Kreis','Karin dreht das Foto um. Ein roter Kreis markiert euren alten Innenhof. „Florian wartet dort. Ich nehme die Abkürzung!“','Zum Innenhof'],
+ ['Der rote Kreis','Karin dreht das Foto um. Ein roter Kreis markiert euren alten Innenhof. „Ich nehme die Abkürzung. Wer zuerst da ist, bekommt die Revanche!“','Zum Innenhof'],
  ['Die alte Garage','Der Schlüssel passt. Im Staub liegt ein defektes Zündmodul der Bahn. Nur die Werkstatt an der Kreuznacher Straße hat noch Ersatz.','Modul einpacken'],
  ['Sprendlingen · Gleis 1','Mit der Zündkerze erwacht der Triebwagen. Im letzten Fenster siehst du deine Schwester. Die Türen öffnen sich nur für einen Moment.','In den Zug steigen'],
  ['Mainz · Ankunft','Die Sitze sind leer. An der Scheibe steht in beschlagenem Glas „Gleis 0“. Auf der anderen Seite der Sperre hebt die Wache eine Messingkarte.','Aussteigen'],
@@ -20,16 +20,16 @@ const stops=[
 ];
 export function Journey({step,next}:{step:number;next:()=>void}){
  const [ride,setRide]=useState(false);
- const train=journey[step]===-2;
+ const train=journey[step]===trainSite;
  const [name,story,action]=stops[step];
  const site=sites[train?0:journey[step]??14];
  return <>
   <div className={'quest-cover rail-scene'+(ride?' riding':'')} style={{backgroundImage:'linear-gradient(transparent,#100d21dd),url('+ARENAS[site.id].asset+')'}}>
    {train&&<img src="/animation/train.webp" alt="Regionalzug"/>}
-   <small>{step<journey.indexOf(-2)+1?'01 · SPRENDLINGEN':'02 · MAINZ'}　 /　 {Math.min(step+1,journey.length)} von {journey.length}</small>
+   <small>{step<journey.indexOf(trainSite)+1?'01 · SPRENDLINGEN':'02 · MAINZ'}　 /　 {Math.min(step+1,journey.length)} von {journey.length}</small>
    <h2>{ride?'Unterwegs nach Mainz':name}</h2>
   </div>
-  <p>{ride?'Die Weinberge ziehen vorbei. Im Tunnel erlischt das Licht. Als es wieder angeht, ist der letzte Wagen verschwunden. Nächster Halt – Mainz Hauptbahnhof.':story}</p>
-  <button onClick={()=>train&&!ride?setRide(true):next()}>{ride?'In Mainz aussteigen':action} →</button>
+  <p>{ride?'Die Weinberge ziehen vorbei. Im Tunnel erlischt das Licht. Als es wieder angeht, steht Jason vor der Tür zum letzten Wagen. Der Zug bremst.':story}</p>
+  <button onClick={()=>train&&!ride?setRide(true):next()}>{ride?'Jason stellen':action} →</button>
  </>
 }

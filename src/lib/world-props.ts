@@ -23,6 +23,8 @@ function prop(kind:Kind,center:number,width:number):Prop{
  return {kind,x,width,size,name:kind,left:x+l*width,right:x+r*width,height:size*(1-t),extra:undefined};
 }
 export const scenery:Partial<Record<ArenaId,Prop[]>>={
+ rewe:[prop('crates',860,510),prop('coupe',1740,840)],
+ sprendlingen:[prop('flowers',810,500),prop('bench',1670,620)],
  bahnhof:[prop('bags',830,390),prop('bench',1550,640)],
  schule:[prop('vault',1110,450),prop('bench',1860,550)],
  express:[prop('crates',935,480),prop('coupe',1820,780)],

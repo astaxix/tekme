@@ -2,7 +2,7 @@
 import {Chest} from './Loot';
 import {useEffect,useRef,useState,type RefObject} from 'react';
 import {FIGHTERS} from '@/lib/fighters';
-import {namedRival,watchType,watchNames,grades,relics,treasure,foes,simulate,sites,waves,type Encounter} from '@/lib/expedition';
+import {trainSite,namedRival,watchType,watchNames,grades,relics,treasure,foes,simulate,sites,waves,type Encounter} from '@/lib/expedition';
 import {blankInput,type Input} from '@/lib/engine';
 import {nodes} from '@/lib/world-build';
 
@@ -22,12 +22,12 @@ export default function StoryFight({battle,online,slot,input,muted,host,leave,ad
  latest.current=battle;
  const [hudWorld,setHudWorld]=useState(battle.world);
  const [status,setStatus]=useState('Arena laden …');
- const rival=namedRival(battle.site,battle.wave);
+ const rival=namedRival(battle.site,battle.wave,battle.mode);
  const guard=watchType(battle.site,battle.wave,battle.mode);
  const self=battle.world.players[slot],site=sites[battle.site];
  useEffect(()=>{
   const canvas=ref.current!,renderer=new BattleRenderer(canvas,battle.world.players.map(p=>p.character),site.id,undefined,undefined,true,true);
-  renderer.watch=guard;renderer.watchSlot=battle.world.players.length-1;
+  renderer.trainStop=battle.site===trainSite;renderer.watch=guard;renderer.watchSlot=battle.world.players.length-1;
   renderer.localSlot=slot;renderer.bossSite=battle.site;renderer.colors=[...battle.builds.map(m=>m.color),guard===undefined&&rival===undefined?1+battle.site%3:0];
   const observer=new ResizeObserver(()=>renderer.resize());
   observer.observe(canvas);renderer.resize();

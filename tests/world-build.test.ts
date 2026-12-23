@@ -41,17 +41,16 @@ test('New arenas have duel art, campaign stages and playable World encounters',(
  }
 });
 
-import {watchType,journey,journeyStep,starter,reward,waves} from '../src/lib/expedition';
+import {watchType,trainSite,journey,journeyStep,starter,reward,waves} from '../src/lib/expedition';
 test('Story advances in sequence, stops for the train and ends in Mainz',()=>{
  let save=starter(1);
  save=reward(save,'early',12,3);
  assert.equal(journeyStep(save),0);
  for(const [i,site] of journey.entries()){
   assert.equal(journeyStep(save),i);
-  if(site===-2){
+  if(site===trainSite){
    assert.equal(journeyStep(reward(save,'skip',11,3)),i);
-   save={...save,step:i+1};
-   continue;
+
   }
   for(let n=1;n<=waves(site);n++){
    assert.equal(journeyStep(save),i);
@@ -59,17 +58,21 @@ test('Story advances in sequence, stops for the train and ends in Mainz',()=>{
   }
  }
  assert.equal(journeyStep(save),journey.length);
- assert.equal(journeyStep({...save,step:undefined}),journey.indexOf(-2));
+ assert.equal(journeyStep({...save,step:undefined}),journey.length);
 });
 
 test('Online story uses the original rivals and preserves existing train and Mainz saves',()=>{
  assert.deepEqual(journey.slice(4,8),[8,15,9,10]);
- for(const [site,ids] of [[2,[9]],[15,[5]],[9,[5,2]]] as const){
+ for(const [site,ids] of [[0,[26]],[1,[30]],[2,[9]],[7,[11]],[8,[10]],[15,[5]],[9,[5]],[10,[2]],[trainSite,[26]],[16,[0]],[17,[18]],[18,[13]],[19,[6]]] as const){
   assert.equal(waves(site),ids.length);
   ids.forEach((id,i)=>{
    assert.equal(encounter([hero],site,i+1,'test',0).world.players[1].character,id);
    assert.equal(watchType(site,i+1,'normal'),undefined);
   });
+ }
+ for(const [site,id] of [[3,10],[4,6],[5,20],[6,1]]){
+  assert.equal(encounter([hero],site,waves(site),'boss',0).world.players[1].character,id);
+  assert.equal(watchType(site,waves(site),'normal'),undefined);
  }
  for(const step of [5,6,7,8,12])assert.equal(journeyStep({...starter(1),step}),step===5?5:step+1);
 });

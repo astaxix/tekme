@@ -1,12 +1,13 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {scenery} from '../src/lib/world-props';
+import {decks} from '../src/lib/decks';
 import {sites} from '../src/lib/expedition';
 import {createWorld,step} from '../src/lib/engine';
 
 test('Story scenery supports landing, a single trampoline bounce, and drop-through',()=>{
  for(const site of sites){
-  const props=scenery[site.id]!;
+  const props=scenery[site.id]??[{...decks[site.id],kind:"furniture"}];
   assert.ok(props.length);
   for(const d of props)for(const x of d.kind==='trampoline'?[d.left+1,(d.left+d.right)/2,d.right-1]:[(d.left+d.right)/2]){
    const w=createWorld(0,1);

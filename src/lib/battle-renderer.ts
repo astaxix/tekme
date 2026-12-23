@@ -96,7 +96,7 @@ export class BattleRenderer{
  outfit?:number[];
  costumePixels=0;
  costumes=new Map<string,HTMLCanvasElement>();
- bossSite?:number;watch?:number;watchSlot=-1;
+ trainStop=false;bossSite?:number;watch?:number;watchSlot=-1;
  sky?:string[];
  private fallback?:HTMLImageElement;
  teamStage=false;localSlot=-1;
@@ -730,6 +730,10 @@ export class BattleRenderer{
   const unit=team?this.h/TEAM_HEIGHT:this.zoom*Math.min(this.h/720*1.04,this.w/(WIDTH+60)),shake=this.reduced?0:this.shake;this.shake*=Math.exp(-dt*23);
   c.save();c.translate(this.w/2-(team?this.w*TEAM_WIDTH/5200:this.cameraX*unit)+Math.sin(this.clock*95)*shake*unit,this.h*(team?BASELINE:.805)-FLOOR*unit+Math.cos(this.clock*112)*shake*.25*unit);c.scale(team?this.w/2600:unit,unit);c.imageSmoothingEnabled=false;
   if(team&&world.arena){
+   if(this.trainStop){
+    const train=load('/animation/train.webp');
+    if(train.naturalWidth)c.drawImage(train,80,FLOOR-900,2380,705);
+   }
    const deck=decks[world.arena];
    const props=world.partySize?scenery[world.arena]:undefined;
    if(props){

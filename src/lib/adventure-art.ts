@@ -1,7 +1,7 @@
 import type {Encounter} from './expedition';
 export const signatures=[
  ['Gleisblitz','#ffb748'],['Pausengong','#54d9ff'],['Chilifeuer','#ff5e39'],['Eissplitter','#90f6ff'],
- ['Blutmond','#fe5988'],['Kettenstoß','#a0dd54'],['Jackpot','#ffce46'],['Drachenfeuer','#ff6834'],['Schallwelle','#eeac58'],['Hofgewitter','#b68dff'],['Zündfunke','#ff4e46'],['Gleissperre','#ffd563'],['Stromstoß','#3de2ff'],['Maskenwirbel','#ee7ecf'],['Kupferbeben','#ff9843'],['Parkplatzduell','#dc9eff']
+ ['Blutmond','#fe5988'],['Kettenstoß','#a0dd54'],['Jackpot','#ffce46'],['Drachenfeuer','#ff6834'],['Schallwelle','#eeac58'],['Hofgewitter','#b68dff'],['Zündfunke','#ff4e46'],['Gleissperre','#ffd563'],['Stromstoß','#3de2ff'],['Maskenwirbel','#ee7ecf'],['Kupferbeben','#ff9843'],['Parkplatzduell','#dc9eff'],['Ladenschluss','#ff725a'],['Marktgong','#ffc330'],['Sendepause','#a6bbff'],['Spiegelbild','#86e3ff'],['Notbremse','#ff8046']
 ] as const;
 export function adventureArt(c:CanvasRenderingContext2D,b:Encounter){
  const {attack,world:w}=b;
@@ -82,5 +82,5 @@ export function insignia(c:CanvasRenderingContext2D,site:number,time:number){
  c.closePath();c.stroke();c.fill();
  c.beginPath();c.arc(0,0,31,0,Math.PI*2);c.fillStyle='#181326';c.fill();c.strokeStyle=color;c.stroke();
  c.fillStyle=color;c.textAlign='center';c.textBaseline='middle';c.font='bold 40px sans-serif';
- c.fillText(['ϟ','♟','✦','❄','☾','★','7','♛','♦','⚡','⚙','⌚','↯','♧','✧','◆'][site],0,2);c.restore();
+ c.fillText(['ϟ','♟','✦','❄','☾','★','7','♛','♦','⚡','⚙','⌚','↯','♧','✧','◆','✦','★','▶','◇','ϟ'][site],0,2);c.restore();
 }
