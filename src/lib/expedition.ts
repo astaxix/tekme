@@ -3,7 +3,7 @@ import {hurt,blankInput,createWorld,enemy,sanitizeInput,step,type World} from '.
 import {FIGHTERS} from './fighters';
 import type {ArenaId} from './arenas';
 
-import {patrols,pickups} from './bahnhofstrasse';
+import {routes,pickups} from './bahnhofstrasse';
 import {roadProps} from './world-props';
 import {activate} from './extras';
 export type Mode='world'|'normal'|'raid'|'daily'|'endless';
@@ -104,6 +104,7 @@ export function encounter(members:Member[],site:number,wave:number,id:string,now
  const last=previous?.world.players.at(-1)?.character;
  const location=sites[site],final=wave===waves(site,mode);
  const boss=endless?pick(FIGHTERS.filter(f=>f.id!==last&&!members.some(m=>m.fighter===f.id))).id:namedRival(site,wave,mode)??(final?location.boss:(site*3+wave)%10);
+ const route=mode==='normal'?routes[site]:undefined;
  const w=createWorld(members[0].fighter,boss);
  const foe=w.players[1];
  w.partySize=members.length;w.arena=location.id as ArenaId;
@@ -120,7 +121,7 @@ export function encounter(members:Member[],site:number,wave:number,id:string,now
   Object.assign(p,{regen:(m.talent===2?rank+1:0)+r[3]});
   return p;
  }));
- if(site===0&&mode==='normal')w.road={index:0,collected:0,wins:0,alert:true};
+ if(route)w.road={site,index:0,collected:0,wins:0,alert:true};
  foe.x=1680;foe.hp=foe.maxHp=Math.round((endless?100+15*(wave-1):75+site*7+(final?30:0))*(1+(members.length-1)*.92)*(1+difficulty*.4)*(mode==="world"?2.2:mode==="raid"?1.65:1));
  foe.energy=endless?Math.min(100,5*(wave-1)):final?50:0;
  if(endless||members.length>1)foe.strikeScale=(1+(endless?.06*(wave-1):0))*(1+.14*(members.length-1));
@@ -212,6 +213,7 @@ export function simulate(b:Encounter,dt:number){
  }
  step(w,dt);
  if(road&&team.some(p=>p.hp>0)){
+  const patrols=routes[road.site??0]!.patrols;
   const post=patrols[road.index];
   // Never clear a distant checkpoint using a long-range spell from a previous street.
   if(!road.alert&&front<post.x-950){

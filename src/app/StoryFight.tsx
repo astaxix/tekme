@@ -1,5 +1,5 @@
 'use client';
-import {finish,patrols,roadName} from '@/lib/bahnhofstrasse';
+import {finish,routes} from '@/lib/bahnhofstrasse';
 import {preloadBattle} from '@/lib/battle-renderer';
 import {teamScene} from '@/lib/decks';
 import {Portrait} from './ArenaMenu';
@@ -28,6 +28,7 @@ export default function StoryFight({battle,onLoaded,online,slot,input,muted,host
  latest.current=battle;
  const [hudWorld,setHudWorld]=useState(battle.world);
  const [status,setStatus]=useState('Arena laden …');
+ const route=battle.world.road?routes[battle.site]:undefined;
  const rival=battle.mode==="endless"?battle.world.players.at(-1)!.character:namedRival(battle.site,battle.wave,battle.mode);
  const guard=watchType(battle.site,battle.wave,battle.mode);
  const self=battle.world.players[slot],site=sites[battle.site];
@@ -40,8 +41,8 @@ export default function StoryFight({battle,onLoaded,online,slot,input,muted,host
   const sound=battleSound();
   let ready=false,last=performance.now(),frame=0,hud=0,clock=0,rewarded=false;
   let source=latest.current,view=online?structuredClone(source):source;
-  const background=new Image();background.src=battle.world.road?'/bahnhofstrasse.webp':teamScene(site.id);
-  if(battle.world.road)preloadBattle(patrols.map(p=>p.id),site.id);
+  const background=new Image();background.src=route?.asset??teamScene(site.id);
+  if(route)preloadBattle(route.patrols.map(p=>p.id),site.id);
   let live=true;
   Promise.all([renderer.ready,background.decode().catch(()=>{})]).then(()=>{if(live){ready=true;onLoaded()}});
   const key=(e:KeyboardEvent)=>{const k=keys[e.key.toLowerCase()];if(k){e.preventDefault();input.current[k]=e.type==='keydown'}};
@@ -83,7 +84,7 @@ export default function StoryFight({battle,onLoaded,online,slot,input,muted,host
   <canvas ref={ref} className="game-canvas" aria-label="Storykampf"/>
   <BattleHUD characters={[self.character,site.boss]} names={['DU','GEGNER']} world={hudWorld} localSlot={slot}
     story={{wave:battle.wave,foe}}/>
-  {road&&hudWorld.phase==='fight'&&<div className="road-meter"><span>{roadName(x)}　·　{road.index+1}/{patrols.length}　·　{road.index===patrols.length-1&&road.alert?'Deno besiegen':'Netto →'}</span><div className="road-track">
+  {road&&route&&hudWorld.phase==='fight'&&<div className="road-meter"><span>{route.name(x)}　·　{road.index+1}/{route.patrols.length}　·　{road.index===route.patrols.length-1&&road.alert?foe+' besiegen':route.goal+' →'}</span><div className="road-track">
     <progress max={finish-740} value={Math.max(0,x-740)}/>
     {hudWorld.players.slice(0,battle.ids.length).map((player,i)=>player.hp>0&&
      <i key={i} className={slot===i?'mine':''} style={{left:Math.max(0,Math.min(100,(player.x-740)*100/(finish-740)))+'%'}}/>)}
@@ -98,7 +99,7 @@ export default function StoryFight({battle,onLoaded,online,slot,input,muted,host
     {host&&more&&<button onClick={()=>advance(false)}>Zur Lobby</button>}
     {host?<button onClick={()=>advance(more)}>{more?'Nächster Raum':'Zur Lobby'}</button>:<p>Die Gruppenleitung entscheidet …</p>}
   </article></div>:hudWorld.phase==='intro'?<div className="battle-entry" style={{backgroundImage:'linear-gradient(90deg,#0b0a19f5,#11102040),url('+teamScene(site.id)+')'}}>
-   <div><small>RAUM {battle.wave}　 /　 {battle.ids.length} SPIELER</small><h2>{road?"Bahnhof → Netto":site.name}</h2><strong>VS　{foe}</strong><p>{status==='Arena laden …'?'Arena laden …':battle.waitSince!==undefined?'Team lädt …':'Kampf in '+Math.ceil(hudWorld.phaseTime)}</p><progress max={2.8} value={2.8-hudWorld.phaseTime}/></div>
+   <div><small>RAUM {battle.wave}　 /　 {battle.ids.length} SPIELER</small><h2>{route?.title??site.name}</h2><strong>VS　{foe}</strong><p>{status==='Arena laden …'?'Arena laden …':battle.waitSince!==undefined?'Team lädt …':'Kampf in '+Math.ceil(hudWorld.phaseTime)}</p><progress max={2.8} value={2.8-hudWorld.phaseTime}/></div>
    <Portrait id={battle.world.players.at(-1)!.character}/>
   </div>:status&&<div className="round-call"><small>{battle.mode==='endless'?site.name:site.title} · {battle.wave}/{battle.mode==='endless'?'∞':waves(battle.site,battle.mode)}</small><strong>{status}</strong></div>}
   {error&&<div className="quest-warning">{error}</div>}

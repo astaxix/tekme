@@ -8,7 +8,7 @@ import rap27 from './rap27.json';
 import rap28 from './rap28.json';
 import {rapPose,rapArt,dodgeArt} from './rap-art';
 import {enemy} from './engine';
-import {scrollX,strip,pickups} from './bahnhofstrasse';
+import {scrollX,strip,pickups,routes} from './bahnhofstrasse';
 import {scenery,drawProps,roadProps} from './world-props';
 import {decks,TEAM_WIDTH,TEAM_HEIGHT,BASELINE,teamScene} from './decks';
 import {currentTechnique} from './engine';
@@ -738,12 +738,18 @@ export class BattleRenderer{
   c.drawImage(this.stage,0,0,this.w,this.h);
   const road=world.road,offset=road?scrollX(world,this.localSlot):0;
   if(road){
-   const image=load('/bahnhofstrasse.webp');
+   const image=load(routes[road.site??0]!.asset);
    if(image.naturalWidth){
     const sw=this.w*strip/2600;
     for(let i=0;i<4;i++){
      const x=(i*strip-offset)*this.w/2600;
-     if(x<this.w&&x+sw>0)c.drawImage(image,0,256*i+1,1536,254,x,0,sw+1,this.h);
+     if(x<this.w&&x+sw>0)c.drawImage(image,0,256*i+(road.site===7?5:2),1536,250,x,0,sw+1,this.h);
+    }
+    // Blend into the existing venue as this player reaches the last block.
+    if((road.site===2||road.site===7)&&offset>19000){
+     c.globalAlpha=Math.min(1,(offset-19000)/1200);
+     c.drawImage(this.stage,0,0,this.w,this.h);
+     c.globalAlpha=1;
     }
     const shade=c.createLinearGradient(0,0,0,this.h);
     this.sky?.forEach((color,i)=>shade.addColorStop(i/2,color));

@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
+import {routes} from '@/lib/bahnhofstrasse';
 import {daylight} from '@/lib/daylight';
 import {WorldKit} from './WorldKit';
 import {normalize,points} from '@/lib/world-build';
@@ -311,13 +312,13 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
    <p>{cloud} · {save.boost} Bonusstufen durch Ausrüstung</p>
  </>}
  {save&&typeof panel==='number'&&(site?<>
-   <div className="quest-cover" style={{backgroundImage:'linear-gradient(transparent,#140e1d),url('+ARENAS[site.id].asset+')'}}><small>{site.name} · {mode==="endless"?"∞":waves(panel,mode)} {waves(panel,mode)>1?'Räume':'Duell'}</small><h2>{site.title}</h2></div>
+   <div className="quest-cover" style={{backgroundImage:'linear-gradient(transparent,#140e1d),url('+ARENAS[site.id].asset+')'}}><small>{mode==="normal"&&routes[panel]?routes[panel].title:<>{site.name} · {mode==="endless"?"∞":waves(panel,mode)} {waves(panel,mode)>1?'Räume':'Duell'}</>}</small><h2>{site.title}</h2></div>
    <div className="dialogue"><Portrait id={site.boss}/><p><strong>{foes[panel]}</strong><br/>„{['Für den letzten Zug brauchst du mehr als ein Ticket.','Erst wenn die Glocke fällt, gebe ich das Fragment frei.','Dein Paket? Das hab ich längst weitergeschickt.','Die Uhr ist eingefroren. Genau wie du gleich.','Nach Mitternacht gehört die Villa uns.','Den Pokal musst du dir verdienen.','Drei Schlüssel machen dich noch lange nicht reich.','Du willst die Zeit zurückdrehen? Dann versuch es!','Die letzte Runde gehört mir.','Du kennst die Straßen. Aber kennst du noch die Regeln?','Hörst du den Motor? Jetzt geht es los.','Ohne Fahrkarte kommst du hier nicht raus.','Du bist eine Minute zu spät. Schon wieder.','Wer die Maske abnimmt, sieht die Wahrheit.','Diese Stunde gehört mir!','Du willst wissen, was hinten draufsteht? Dann zeig mir, was du kannst!','Den Bon gibt’s nur gegen einen Sieg.','Die Münze gehört mir!','Ich drücke erst wieder auf Play, wenn du gewinnst.','Schau lieber hinter dich.','Endstation für dich!','Bestellung 317? Den Bon musst du dir verdienen.'][panel]}“</p></div>
    <p>{mode==='normal'?site.story:mode==='world'?'Weltboss · '+foes[panel]:mode==='daily'?'Kopfgeld · '+foes[panel]:mode==='raid'?'Raid · Fünf Räume':'Endlos · '+site.name}</p>
    {job&&job[0]===panel&&<button onClick={()=>{commit({...earn(record.current!,65,55),job:save.job+1});message('+65 EP · +55 Münzen');setPanel('lobby')}}>{job[1]}</button>}
    <div className="difficulty">{difficulties.map((d,i)=><button key={d} disabled={!host} aria-pressed={difficulty===i} onClick={()=>setDifficulty(i)}>{d}</button>)}</div>
    {host&&mode==='normal'&&locked(save,panel)?<p>{locked(save,panel)}</p>:host?<button className="fight-now" disabled={!!party?.members.some((m,i)=>i>0&&!m.ready)} onClick={()=>start(panel)}>
-    {party?.members.some((m,i)=>i>0&&!m.ready)?'Warte auf Bereitschaft …':panel===0&&mode==='normal'?'Strecke starten':waves(panel,mode)>1?'Dungeon betreten':'Duell starten'}</button>:<button className="fight-now" onClick={()=>{ready.current=!me?.ready}}>{me?.ready?'Bereit ✓ · Zurücknehmen':'Für den Kampf bereit'}</button>}
+    {party?.members.some((m,i)=>i>0&&!m.ready)?'Warte auf Bereitschaft …':routes[panel]&&mode==='normal'?'Strecke starten':waves(panel,mode)>1?'Dungeon betreten':'Duell starten'}</button>:<button className="fight-now" onClick={()=>{ready.current=!me?.ready}}>{me?.ready?'Bereit ✓ · Zurücknehmen':'Für den Kampf bereit'}</button>}
    <p>Boss · {panel===0&&mode==='normal'?'Deno · Netto':foes[panel]}　/　{mode==='normal'?save.done.includes(panel)?'✓ '+site.item:'Beute · '+site.item:'Relikttruhe'}</p>
    {save.done.includes(panel)&&save.boost<save.done.length&&<button onClick={()=>commit({...record.current!,boost:save.done.length})}>Alle Fundstücke anlegen (+5 LP pro Stück)</button>}
   </>:<>
