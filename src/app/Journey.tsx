@@ -19,13 +19,16 @@ const stops=[
  ['Die letzte Bestellung','Hinter dem Tor liegt ein Handy. Im Livestream siehst du die goldenen Bögen und deine Schwester am Fenster. Deno hält einen Bon in die Kamera.','Zum Restaurant'],
  ['Mainz · 03:19','Auf dem Bon steht „Tisch am Fenster“. Dort wartet deine Schwester. Gemeinsam tretet ihr ins Morgenlicht. Am Bahnhof fahren die Züge wieder nach Plan.','Zurück zur Lobby']
 ];
-export function Journey({step,next,follow}:{follow?:boolean;step:number;next:()=>void}){
+export function Journey({step,next,follow,reset}:{reset:()=>void;follow?:boolean;step:number;next:()=>void}){
  const [ride,setRide]=useState(false);
  const train=journey[step]===trainSite;
  const [name,story,action]=stops[step];
  const site=sites[train?0:journey[step]??14];
  return <>
   <div className={'quest-cover rail-scene'+(ride?' riding':'')} style={{backgroundImage:'linear-gradient(transparent,#100d21dd),url('+ARENAS[site.id].asset+')'}}>
+   {!follow&&step>0&&<button type="button" className="story-reset" onClick={()=>{
+    if(window.confirm('Deine Story am Bahnhof Sprendlingen neu starten? Dein Kapitelstand wird zurückgesetzt. Level, Münzen, Ausrüstung, Skills und Schlüssel bleiben erhalten. Die Spielstände deiner Mitspieler bleiben unverändert.'))reset();
+   }}>Story zurücksetzen</button>}
    {train&&<img src="/animation/train.webp" alt="Regionalzug"/>}
    <small>{step<journey.indexOf(trainSite)+1?'01 · SPRENDLINGEN':'02 · MAINZ'}　 /　 {Math.min(step+1,journey.length)} von {journey.length}</small>
    <h2>{ride?'Unterwegs nach Mainz':name}</h2>

@@ -175,3 +175,8 @@ span.item-art{display:inline-block;background:url(/world-items.webp) no-repeat;b
 .road-track{position:relative;display:flex;margin:1px 0}
 .road-track i{position:absolute;top:50%;transform:translate(-50%,-50%);width:6px;height:7px;border-radius:2px;background:#95e6ff;border:1px solid #131324}
 .road-track i.mine{background:#ffcf74;width:8px;height:9px;z-index:1}
+.quest-box .rail-scene button.story-reset{
+ position:absolute;right:8px;top:8px;width:auto;min-height:32px;margin:0;padding:5px 10px;
+ background:#16121de8;color:#ffe4cc;border:1px solid #ffc59280;border-radius:8px;font-size:clamp(12px,1.6vw,16px)
+}
+.quest-box .rail-scene button.story-reset:hover{background:#582d32}
