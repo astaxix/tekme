@@ -73,6 +73,11 @@ export const waves=(site:number,mode:Mode="normal")=>mode==="daily"||mode==="wor
 export type Member={build?:Build;color?:number;path?:number;skill?:number;relic?:number;talent?:number;id:string;name:string;fighter:number;level:number;x:number;y:number;last:number;ready:boolean};
 export type Encounter={strikes:number;hits:{x:number;y:number;at:number;amount:number;crit:boolean}[];builds:{rank:number;skill:number;path:number;color:number}[];attack?:{lanes:number[];radius:number;at:number;hit?:boolean};next?:number;left?:number[];revived?:number[];rescue?:number;combo?:number;mode:Mode;difficulty:number;id:string;site:number;wave:number;ids:string[];world:World;max:number;at:number};
 export type Party={public?:boolean;loot?:{mode:Mode;difficulty:number;id:string;site:number;wave:number;ids:string[]}[];members:Member[];battle?:Encounter};
+export const watchNames=['Gleiswache','Rote Kapuze','Schrauber'];
+export function watchType(site:number,wave:number,mode:Mode){
+ if(wave===waves(site,mode))return site===0||site===11?0:site===9?1:site===10?2:undefined;
+ return (site+wave)%3;
+}
 export function encounter(members:Member[],site:number,wave:number,id:string,now:number,mode:Mode="normal",difficulty=0):Encounter{
  const location=sites[site],final=wave===waves(site,mode);
  const boss=final?location.boss:(site*3+wave)%10;
@@ -103,8 +108,8 @@ export function simulate(b:Encounter,dt:number){
  if(w.phase==='over')return;
  const target=w.players[enemy(w,n)],dx=target.x-boss.x,dist=Math.abs(dx);
  const input=blankInput();
- if(target.y>boss.y+200)input.up=true;
- if(boss.base&&target.y<boss.y-200)input.down=true;
+ if(target.y>boss.y+115)input.up=true;
+ if(boss.base&&target.y<boss.y-115)input.down=true;
  else if(dist>148){input.right=dx>0;input.left=dx<0;}
  const interval=(boss.hp<b.max*.4?.94:1.35)-b.difficulty*.1;
  if(w.phase==='fight'){
@@ -120,7 +125,7 @@ export function simulate(b:Encounter,dt:number){
   const attack=b.attack;
   if(attack&&w.time>=attack.at&&!attack.hit){
    attack.hit=true;
-   for(const p of allies)if(p.hp>0&&attack.lanes.some(x=>Math.abs(p.x-x)<attack.radius)){
+   for(const p of allies)if(p.hp>0&&p.y<100&&attack.lanes.some(x=>Math.abs(p.x-x)<attack.radius)){
     hurt(p,p.input.block?3:8+phase*2+b.difficulty);
    }
   }
@@ -141,13 +146,21 @@ export function simulate(b:Encounter,dt:number){
    }
   }
  }
+ const style=watchType(b.site,b.wave,b.mode);
  const cycle=w.time%interval;
  if(w.phase==='fight'&&w.tick%300===0)w.players.slice(0,n).forEach(p=>{
   const regen=(p as typeof p & {regen?:number}).regen;
   if(regen&&p.hp>0)p.hp=Math.min(p.maxHp!,p.hp+regen);
  });
  if(cycle<.32){
-  if(boss.energy>=50&&w.time>2)input.special=true;
+  if(style!==undefined){
+   if(dist<200){
+    const turn=Math.floor(w.time/interval)%3;
+    if(style===0&&turn===2)input.block=true;
+    else if(style===2?turn!==0:turn===1)input.kick=true;
+    else input.punch=true;
+   }
+  }else if(boss.energy>=50&&w.time>2)input.special=true;
   else if(dist<200){if(Math.floor(w.time/interval)%2)input.punch=true;else input.kick=true;}
  }
  boss.input=input;

@@ -38,17 +38,14 @@ export function ItemArt({index}:{index:number}){
  </svg>
 }
 export function Chest({loot,label}:{loot:number;label:string}){
- const tone=tones[6+loot];
- return <div className="reward-chest" style={{color:tone}}>
-  <svg width="114" height="90" viewBox="0 0 112 90" aria-hidden="true">
-   <g stroke="#391c29" strokeWidth="3" strokeLinejoin="round">
-    <g className="lid"><path d="M12 57V34Q13 19 28 19H84Q100 19 100 34V57Z" fill="#aa4824"/><path d="M13 35H99M28 20V56M84 20V56" stroke="#ffca59" strokeWidth="7"/></g>
-    <path d="M12 55L2 6L39 40L54 0L72 37L110 8L98 56Z" fill={tone} opacity=".7" stroke="none"/>
-    <path d="M9 46H103V84H9Z" fill="#87402b"/><path d="M9 64H103M9 73H103"/>
-    <path d="M9 46H103V53H96V78H103V85H9V78H16V53H9ZM25 53V78H87V53Z" fill="#ffc85b" fillRule="evenodd"/>
-    <path d="M42 47L56 40L70 47V62L56 72L42 62Z" fill="#ffdb83"/><path d="M56 47L64 55L56 65L48 55Z" fill={tone}/>
-   </g>
-  </svg>
-  <ItemArt index={6+loot}/><b>{label}</b>
+ const [item,grade]=label.split(' · ');
+ return <div className="treasure" style={{color:tones[6+loot]}}>
+  <div className="vault">
+   <div className="rays"/>
+   <div className="coffer"/>
+   {Array.from({length:28},(_,i)=><span key={i} style={{transform:'rotate('+i*137+'deg)'}}><i style={{animationDelay:(.85+i%7*.05)+'s',height:(3+i%5)+'px'}}/></span>)}
+   <div className="drop"><ItemArt index={6+loot}/></div>
+  </div>
+  <div className="treasure-name"><strong>{grade}</strong><h3>{item}</h3></div>
  </div>
 }

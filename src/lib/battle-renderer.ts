@@ -1,3 +1,4 @@
+import {watchPose} from './watch';
 import {insignia} from './adventure-art';
 import {footwork} from './footwork';
 import {perfume,shard} from './contact-art';
@@ -6,6 +7,7 @@ import rap27 from './rap27.json';
 import rap28 from './rap28.json';
 import {rapPose,rapArt,dodgeArt} from './rap-art';
 import {enemy} from './engine';
+import {scenery,drawProps} from './world-props';
 import {decks,TEAM_WIDTH,TEAM_HEIGHT,BASELINE,teamScene} from './decks';
 import {currentTechnique} from './engine';
 import {turnPose,wind} from './directional';
@@ -94,7 +96,7 @@ export class BattleRenderer{
  outfit?:number[];
  costumePixels=0;
  costumes=new Map<string,HTMLCanvasElement>();
- bossSite?:number;
+ bossSite?:number;watch?:number;watchSlot=-1;
  sky?:string[];
  private fallback?:HTMLImageElement;
  teamStage=false;localSlot=-1;
@@ -105,8 +107,8 @@ export class BattleRenderer{
  litFrames=new Map<string,HTMLCanvasElement>();
  private previousPose:[{sheet:string;index:number}|null,{sheet:string;index:number}|null]=[null,null];
  readonly directSprites:boolean;
- constructor(public canvas:HTMLCanvasElement,characters:readonly number[],arena:ArenaId=DEFAULT_ARENA,private hats:[boolean,boolean]=[false,false],private hands:[boolean,boolean]=[false,false],large=characters.length===4){
-  this.teamStage=large;this.bg=load(this.teamStage?teamScene(arena):ARENAS[arena].asset);
+ constructor(public canvas:HTMLCanvasElement,characters:readonly number[],arena:ArenaId=DEFAULT_ARENA,private hats:[boolean,boolean]=[false,false],private hands:[boolean,boolean]=[false,false],large=characters.length===4,story=false){
+  this.teamStage=large;this.bg=load(story&&arena==='hood'?'/world-hood.webp':this.teamStage?teamScene(arena):ARENAS[arena].asset);
   load('/animation/landings.webp');
   if(arena==='bathroom')load('/animation/harald-card-optic.webp');
   this.ctx=canvas.getContext('2d',{alpha:false})!;this.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -118,6 +120,8 @@ export class BattleRenderer{
   if(characters.includes(11))void decode("/animation/mike-hair.svg");
   const core=battleImages(characters,arena,large);
   if(characters.includes(26))void decode('/animation/train.webp');
+  if(story&&arena==='hood')core[0]='/world-hood.webp';
+  if(story)core.push('/world-props.webp','/watch.webp');
   this.ready=Promise.all(core.slice(1).map(decode)).then(()=>{this.stageDirty=true;});
   // Start loading during selection and never wait for optional effects or
   // alternate costumes before starting the countdown.
@@ -346,6 +350,7 @@ export class BattleRenderer{
   const c=this.ctx;let a=this.actors[slot];if(!a){a={x:p.x,y:p.y,action:p.action,age:0,buff:0,previousTime:p.actionTime,facing:p.facing,stride:0,dip:0,landing:0,pace:0};this.actors[slot]=a;}
   const isNew=a.action!==p.action||p.actionTime<a.previousTime-.02;if(isNew){a.age=0;if(p.action==='jump')this.ground(p.x,1,p.base);}
   const base=p.base??0,wasAir=a.y>base+8,oldX=a.x,previousStride=a.stride;a.previousTime=p.actionTime;a.action=p.action;a.age+=dt;a.x+=(p.x-a.x)*(1-Math.exp(-dt*(p.action==='hit'?36:25)));a.y+=(p.y-a.y)*(1-Math.exp(-dt*30));if(wasAir&&p.y===base&&a.y<=base+8){this.ground(a.x,1.25,base);a.landing=1;}
+  if(p.bounceAt!==undefined){a.y=p.y;a.x=p.x}
   a.landing=Math.max(0,a.landing-dt*4.8);
   a.pace+=((p.action==='walk'?Math.min(1,Math.abs(p.vx)/200):0)-a.pace)*(1-Math.exp(-dt*17));
   if(p.character===26&&p.action==='special3'){a.x=p.x;a.y=p.y;if(vanished(p))return;}
@@ -371,6 +376,11 @@ export class BattleRenderer{
   if(technique)c.save();
   const pose=technique?turnPose(c,p,technique,this.reduced):p;
   if(!this.reduced&&!technique)motion(c,p,a.stride,a.age,this.quality>.75);
+  if(slot===this.watchSlot&&this.watch!==undefined&&load('/watch.webp').naturalWidth){
+   watchPose(c,load('/watch.webp'),p,this.watch,a.stride,this.reduced);
+   if(technique)c.restore();
+   c.restore();return;
+  }
   if(p.rising&&(p.action==='punch'||p.action==='airKick')){
    const timing=STRIKE_TIMING[p.action];
    const tilt=clamp(p.actionTime/timing.active,0,1)*clamp((timing.duration-p.actionTime)/(timing.duration-timing.activeEnd),0,1);
@@ -721,7 +731,11 @@ export class BattleRenderer{
   c.save();c.translate(this.w/2-(team?this.w*TEAM_WIDTH/5200:this.cameraX*unit)+Math.sin(this.clock*95)*shake*unit,this.h*(team?BASELINE:.805)-FLOOR*unit+Math.cos(this.clock*112)*shake*.25*unit);c.scale(team?this.w/2600:unit,unit);c.imageSmoothingEnabled=false;
   if(team&&world.arena){
    const deck=decks[world.arena];
-   if(deck.name.startsWith('Steg')){
+   const props=world.partySize?scenery[world.arena]:undefined;
+   if(props){
+    const loads=world.players.filter(p=>p.bounceAt!==undefined);
+    drawProps(c,load('/world-props.webp'),props,FLOOR,loads);
+   }else if(deck.name.startsWith('Steg')){
     const y=FLOOR-deck.height;
     c.save();c.translate(deck.left,y);
     const width=deck.right-deck.left;

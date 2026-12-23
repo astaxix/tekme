@@ -1,0 +1,33 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {scenery} from '../src/lib/world-props';
+import {sites} from '../src/lib/expedition';
+import {createWorld,step} from '../src/lib/engine';
+
+test('Story scenery supports landing, a single trampoline bounce, and drop-through',()=>{
+ for(const site of sites){
+  const props=scenery[site.id]!;
+  assert.ok(props.length);
+  for(const d of props){
+   const w=createWorld(0,1);
+   w.partySize=1;w.arena=site.id;w.phase='fight';
+   const [p,q]=w.players;q.x=2400;p.x=(d.left+d.right)/2;
+   p.input.up=true;
+   let bounces=0,lowest=Infinity,peak=0;
+   for(let i=0;i<200;i++){
+    const loaded=p.bounceAt!==undefined;
+    step(w,1/60);
+    p.input.up=false;
+    if(p.bounceAt!==undefined)lowest=Math.min(lowest,p.y);
+    if(loaded&&p.bounceAt===undefined&&p.vy>1000)bounces++;
+    if(bounces)peak=Math.max(peak,p.y);
+   }
+   assert.equal(bounces,d.kind==='trampoline'?1:0,site.id);
+   if(d.kind==='trampoline'){assert.ok(lowest<65);assert.ok(peak>580)}
+   assert.equal(p.y,d.height,site.id+' '+d.kind);
+   p.input.down=true;
+   for(let i=0;i<60;i++)step(w,1/60);
+   assert.equal(p.y,0);
+  }
+ }
+});

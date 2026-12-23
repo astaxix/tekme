@@ -6,7 +6,8 @@ export const signatures=[
 export function adventureArt(c:CanvasRenderingContext2D,b:Encounter){
  const {attack,world:w}=b;
  if(w.phase!=='fight')return;
- const [name,color]=signatures[b.site];
+ const [,color]=signatures[b.site];
+ c.save();c.scale(c.canvas.width/2600,c.canvas.height/1300);
  for(const p of w.players){
   const cast=p.cast;
   if(!cast||cast.until<=w.time)continue;
@@ -31,7 +32,6 @@ export function adventureArt(c:CanvasRenderingContext2D,b:Encounter){
   }
   c.restore();
  }
- c.save();c.scale(c.canvas.width/2600,c.canvas.height/1300);
  c.textAlign='center';c.font='bold 41px sans-serif';c.lineWidth=8;c.strokeStyle='#130e20';
  function label(text:string,y:number){
   c.strokeText(text,1300,y);c.fillStyle=color;c.fillText(text,1300,y);
@@ -46,21 +46,17 @@ export function adventureArt(c:CanvasRenderingContext2D,b:Encounter){
  }
  if(attack){
   const remaining=attack.at-w.time;
-  label(name+' · '+(remaining>0?'Ausweichen oder blocken':'Trefferzone'),285);
   for(const x of attack.lanes){
-   const left=x+30-attack.radius,width=attack.radius*2;
-   const gradient=c.createLinearGradient(0,230,0,1180);
-   gradient.addColorStop(0,color+'00');gradient.addColorStop(1,color+(remaining>0?'60':'bc'));
-   c.fillStyle=gradient;c.fillRect(left,230,width,950);
-   c.fillStyle=color;c.fillRect(left,1170,width,12);
+   const progress=Math.min(1,Math.max(0,1-remaining/1.5));
+   c.save();c.translate(x+30,1180);c.scale(1,.21);
+   c.beginPath();c.arc(0,0,attack.radius,0,Math.PI*2);
+   c.fillStyle='#380f1caf';c.fill();c.strokeStyle='#ff7659';c.lineWidth=7;c.stroke();
+   c.beginPath();c.arc(0,0,attack.radius*progress,0,Math.PI*2);
+   c.fillStyle='#ff58296e';c.fill();c.strokeStyle='#ffe3a3';c.lineWidth=5;c.stroke();c.restore();
    if(remaining>0){
-    c.fillRect(left,1182,width*Math.max(0,1-remaining/1.5),12);
-    for(let i=0;i<5;i++){
-     const y=1140-((w.time*245+i*112)%560);
-     c.beginPath();c.moveTo(x,y);c.lineTo(x+60,y);c.lineTo(x+30,y+30);c.fill();
-    }
+    c.fillStyle='#ffcb81';c.strokeText('!',x+30,1150);c.fillText('!',x+30,1150);
    }else{
-    c.globalAlpha=Math.max(0,1+remaining/.38);
+    c.fillStyle="#ff9957";c.globalAlpha=Math.max(0,1+remaining/.38);
     for(let i=0;i<14;i++){
      c.save();c.translate(x+30,1180);c.rotate((i-7)*.21);
      c.beginPath();c.moveTo(-12,0);c.lineTo(0,remaining*(1400+i%3*700));c.lineTo(12,0);c.fill();c.restore();

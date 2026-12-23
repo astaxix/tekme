@@ -1,16 +1,16 @@
 'use client';
 import {Chest} from './Loot';
 import {useEffect,useRef,useState,type RefObject} from 'react';
-import {grades,relics,treasure,foes,simulate,sites,waves,type Encounter} from '@/lib/expedition';
+import {watchType,watchNames,grades,relics,treasure,foes,simulate,sites,waves,type Encounter} from '@/lib/expedition';
 import {blankInput,type Input} from '@/lib/engine';
 import {nodes} from '@/lib/world-build';
-import {FIGHTERS} from '@/lib/fighters';
+
 import {adventureArt} from '@/lib/adventure-art';
 import {daylight} from '@/lib/daylight';
 import {BattleRenderer} from '@/lib/battle-renderer';
 import {battleSound} from '@/lib/arena-audio';
 import BattleControls from './BattleControls';
-import {SquadHUD} from './PowerBar';
+import BattleHUD from './BattleHUD';
 
 const keys:Record<string,keyof Input>={arrowleft:'left',arrowright:'right',arrowup:'up',arrowdown:'down',a:'left',d:'right',w:'up',s:'down',j:'punch',k:'kick',l:'block',i:'special',o:'special2',p:'special3'};
 export default function StoryFight({battle,online,slot,input,muted,host,leave,advance,win,error}:{
@@ -19,12 +19,14 @@ export default function StoryFight({battle,online,slot,input,muted,host,leave,ad
 }){
  const ref=useRef<HTMLCanvasElement>(null),latest=useRef(battle);
  latest.current=battle;
- const [bars,setBars]=useState(battle.world.players.map(p=>({hp:p.hp,energy:p.energy})));
+ const [hudWorld,setHudWorld]=useState(battle.world);
  const [status,setStatus]=useState('Arena laden …');
+ const guard=watchType(battle.site,battle.wave,battle.mode);
  const self=battle.world.players[slot],site=sites[battle.site];
  useEffect(()=>{
-  const canvas=ref.current!,renderer=new BattleRenderer(canvas,battle.world.players.map(p=>p.character),site.id,undefined,undefined,true);
-  renderer.localSlot=slot;renderer.bossSite=battle.site;renderer.colors=[...battle.builds.map(m=>m.color),1+battle.site%3];
+  const canvas=ref.current!,renderer=new BattleRenderer(canvas,battle.world.players.map(p=>p.character),site.id,undefined,undefined,true,true);
+  renderer.watch=guard;renderer.watchSlot=battle.world.players.length-1;
+  renderer.localSlot=slot;renderer.bossSite=battle.site;renderer.colors=[...battle.builds.map(m=>m.color),guard===undefined?1+battle.site%3:0];
   const observer=new ResizeObserver(()=>renderer.resize());
   observer.observe(canvas);renderer.resize();
   const sound=battleSound();
@@ -51,7 +53,7 @@ export default function StoryFight({battle,online,slot,input,muted,host,leave,ad
     const ctx=renderer.ctx;ctx.save();ctx.resetTransform();adventureArt(ctx,view);ctx.restore();sound(w,muted||document.hidden);
     if(now>=hud){
      hud=now+65;
-     setBars(w.players.map(p=>({hp:Math.ceil(p.hp+p.tempHp),energy:Math.floor(p.energy)})));
+     setHudWorld({...w});
      setStatus(w.phase==='intro'?String(Math.ceil(w.phaseTime)):source.world.phase==='over'?'end':w.players[slot].hp<=0?'K.O. · Du schaust zu':'');
      if(!online&&!rewarded&&w.phase==='over'&&w.winner===0){rewarded=true;win()}
     }
@@ -65,13 +67,11 @@ export default function StoryFight({battle,online,slot,input,muted,host,leave,ad
  const won=battle.world.winner===0,more=won&&battle.wave<waves(battle.site,battle.mode);
  return <main className="app in-match team-match"><section className="match-screen">
   <canvas ref={ref} className="game-canvas" aria-label="Storykampf"/>
-  <SquadHUD slot={slot} allies={bars.length-1} bars={bars.map((bar,i)=>{
-   const p=battle.world.players[i];
-   return {...bar,max:p.maxHp??100,name:i===bars.length-1?(battle.wave===waves(battle.site,battle.mode)?foes[battle.site]:'Wache '+battle.wave):FIGHTERS[p.character].name};
-  })}/>
+  <BattleHUD characters={[self.character,site.boss]} names={['DU','GEGNER']} world={hudWorld} localSlot={slot}
+    story={{wave:battle.wave,foe:battle.wave===waves(battle.site,battle.mode)?foes[battle.site]:watchNames[guard??0]}}/>
   <button className="quest-exit" onClick={leave}>Verlassen</button>
-  {!status&&<BattleControls spellNames={self.build?.spells.map(i=>i?nodes[21+i][0]:'')} input={input} character={self.character} energy={bars[slot].energy} scale={1} opacity={.83} disabled={false}/>}
-  {status==='end'?<div className="quest-shade"><article className="quest-box">
+  {!status&&<BattleControls spellNames={self.build?.spells.map(i=>i?nodes[21+i][0]:'')} input={input} character={self.character} energy={hudWorld.players[slot].energy} scale={1} opacity={.83} disabled={false}/>}
+  {status==='end'?<div className="quest-shade"><article className={won?"quest-box prize":"quest-box"}>
     <small>{site.name} · {battle.wave} / {battle.mode==='endless'?'∞':waves(battle.site,battle.mode)}</small><h2>{won?more?'Raum geschafft':'Sieg!':'Niederlage'}</h2>
     {won&&<Chest loot={loot} label={relics[loot]+" · "+grades[loot]}/>}
     <div className={won?'loot-pop':''}>{won&&'◆ '} {won?'Münzen und EP gespeichert.':'Dein bisheriger Fortschritt bleibt erhalten.'}</div>

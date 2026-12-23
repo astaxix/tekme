@@ -5,7 +5,7 @@ export type Input={heal?:boolean;power?:boolean;ammo?:boolean;sword?:boolean;hal
 export const blankInput=():Input=>({left:false,right:false,up:false,down:false,punch:false,kick:false,block:false,special:false,special2:false,special3:false,heal:false,power:false,ammo:false,sword:false,halo:false});
 export type Action='idle'|'walk'|'jump'|'crouch'|'punch'|'kick'|'airKick'|'spinKick'|'special'|'special2'|'special3'|'kneel'|'knockdown'|'block'|'hit'|'frozen'|'ko';
 export type Technique='backfist'|'roundhouse'|'uppercut'|'sky'|'sweep'|'slide'|'leap';
-export type Player={build?:Build;saved?:boolean;rescued?:boolean;cast?:{spell:number;until:number;x:number;y:number};maxHp?:number;downHeld?:boolean;glassX?:number;slowUntil?:number;hasteUntil?:number;diagonal?:number;tap?:number;tapAt?:number;queuedDodge?:number;comboDir?:number;laura?:{x:number;y:number;dir:number;stride:number;running:boolean;strike?:number};dodge?:{flip:boolean;dir:number;start:number;distance:number;duration:number};base?:number;jumpHeld?:boolean;tech?:Technique;secondPass?:boolean;kickWasHeld?:boolean;kickUntil?:number;queuedAir?:boolean;queuedDir?:number;queuedVertical?:number;spinAt?:number;launch?:number;itemHeld?:boolean;rocketUsed?:boolean;rocketAt?:number;danceUntil?:number;helperUntil?:number;nextStrike?:number;turnedUntil?:number;rising?:boolean;character:number;x:number;y:number;vx:number;vy:number;hp:number;energy:number;wins:number;action:Action;actionTime:number;cooldown:number;facing:number;hit:boolean;combo:number;lastHit:number;input:Input;poison:number;hacked:number;stun:number;holdUntil:number;punchWasHeld:boolean;punchBufferedUntil:number;haze:number;buff:number;tempHp:number;lookBuff?:'sigma'|'coffee'|'fiveMinutes';frozenUntil?:number};
+export type Player={bounced?:boolean;bounceAt?:number;build?:Build;saved?:boolean;rescued?:boolean;cast?:{spell:number;until:number;x:number;y:number};maxHp?:number;downHeld?:boolean;glassX?:number;slowUntil?:number;hasteUntil?:number;diagonal?:number;tap?:number;tapAt?:number;queuedDodge?:number;comboDir?:number;laura?:{x:number;y:number;dir:number;stride:number;running:boolean;strike?:number};dodge?:{flip:boolean;dir:number;start:number;distance:number;duration:number};base?:number;jumpHeld?:boolean;tech?:Technique;secondPass?:boolean;kickWasHeld?:boolean;kickUntil?:number;queuedAir?:boolean;queuedDir?:number;queuedVertical?:number;spinAt?:number;launch?:number;itemHeld?:boolean;rocketUsed?:boolean;rocketAt?:number;danceUntil?:number;helperUntil?:number;nextStrike?:number;turnedUntil?:number;rising?:boolean;character:number;x:number;y:number;vx:number;vy:number;hp:number;energy:number;wins:number;action:Action;actionTime:number;cooldown:number;facing:number;hit:boolean;combo:number;lastHit:number;input:Input;poison:number;hacked:number;stun:number;holdUntil:number;punchWasHeld:boolean;punchBufferedUntil:number;haze:number;buff:number;tempHp:number;lookBuff?:'sigma'|'coffee'|'fiveMinutes';frozenUntil?:number};
 export type SkillEffect={kind:string;owner:number;target:number;sourceX:number;targetX:number;t:number;duration:number;locked?:boolean;cue?:number;hit?:boolean};
 export type World={partySize?:number;arena?:ArenaId;players:[Player,Player,...Player[]];time:number;round:number;phase:'intro'|'fight'|'roundover'|'over';phaseTime:number;winner:number;tick:number;effects:{id:number;kind:string;x:number;y:number;t:number;block:boolean;damage?:number}[];skills:SkillEffect[]};
 export const WIDTH=1280,HEIGHT=720,FLOOR=588;
@@ -99,13 +99,33 @@ function strike(p:Player,q:Player,amount:number,melee=false){
  hurt(q,amount);
 }
 
+import {scenery,type Prop} from './world-props';
 import {decks,TEAM_WIDTH,type Deck} from './decks';
 import type {ArenaId} from './arenas';
 function floorAt(p:Player){return p.base??0}
 export function grounded(p:Player){return p.y===floorAt(p)&&p.vy===0}
-function gravity(p:Player,dt:number,d?:Deck){
+function gravity(p:Player,dt:number,d:Deck|undefined,time:number,props?:Prop[]){
+ if(props){
+  d=props.find(item=>p.x>=item.left&&p.x<=item.right);
+  if(p.base!==d?.height)p.base=0;
+  if(d?.name!=='trampoline'){p.bounced=false;delete p.bounceAt}
+ }
  const above=d&&((p.x>=d.left&&p.x<=d.right)||(d.extra&&p.x>=d.extra[0]*2600-30&&p.x<=d.extra[1]*2600-30));
  const down=p.input.down&&!p.input.up&&!p.input.left&&!p.input.right;
+ if(p.bounceAt!==undefined&&d?.name==='trampoline'){
+  const age=time-p.bounceAt;
+  if(down){delete p.bounceAt;p.vy=-180}
+  else if(age<.24){
+   // A loaded mat slows to a stop, then unloads in half the time.
+   const angle=Math.PI/2*(age<.16?age/.16:(.24-age)/.08);
+   p.y=d.height-115*Math.sin(angle);
+   p.vy=age<.16?-720*Math.cos(angle):1100*Math.cos(angle);
+   return;
+  }else{
+   delete p.bounceAt;p.y=d.height;p.vy=1160;
+   return;
+  }
+ }
  const drop=!!p.base&&grounded(p)&&down&&!p.downHeld;
  p.downHeld=down;
  if(d&&(!above||drop))p.base=0;
@@ -113,7 +133,13 @@ function gravity(p:Player,dt:number,d?:Deck){
  const prev=p.y;
  p.vy-=1500*dt;
  p.y+=p.vy*dt;
- if(d&&above&&prev>=d.height&&p.y<=d.height&&p.vy<=0&&!drop)p.base=d.height;
+ if(d&&above&&prev>=d.height&&p.y<=d.height&&p.vy<=0&&!drop){
+  if(props&&d.name==='trampoline'&&!p.bounced&&!down&&prev>d.height){
+   p.y=d.height;p.vy=-720;p.base=0;p.bounced=true;p.bounceAt=time;
+   return;
+  }
+  p.base=d.height;
+ }
  if(p.y<=floorAt(p)){p.y=floorAt(p);p.vy=0}
 }
 export function stageEnd(w:World){return (w.partySize||w.players.length===4)?TEAM_WIDTH-EDGE:WIDTH+DUEL_EXTENSION-EDGE}
@@ -697,7 +723,8 @@ export function step(w:World,dt:number){
    const maxMove=Math.max(0,(q.x-p.x)*p.facing-BODY_DISTANCE);
    p.x=Math.max(stageStart(w),Math.min(stageEnd(w),p.x+p.facing*Math.min(maxMove,(u-prev)*MAUSIG.distance)));
    p.y=floorAt(p)+4*MAUSIG.height*u*(1-u);p.vy=0;
-  }else gravity(p,dt,w.arena?decks[w.arena]:undefined);
+  }else gravity(p,dt,w.arena?decks[w.arena]:undefined,w.time,w.partySize&&w.arena?scenery[w.arena]:undefined);
+  if(p.bounceAt!==undefined){p.vx=0;continue;}
   if(p.stun>0){p.vx=0;p.stun=Math.max(0,p.stun-dt);p.action='hit';p.actionTime=0;continue;}
   if(p.action==='hit'&&p.actionTime<.26){p.vx=0;continue;}
   if(attack&&p.actionTime<attack.duration){
@@ -826,7 +853,10 @@ export function step(w:World,dt:number){
   if(moveDiagonal(w,p,q,dt))continue;
   if(input.block&&grounded(p)){p.vx=0;p.action='block';continue;}
   if(input.up&&grounded(p)&&!p.jumpHeld){
-   p.vy=w.arena&&!p.base?Math.sqrt(3000*(decks[w.arena].height+44)):590;p.vy*=1+.05*(p.build?.r[18]??0);p.y+=1;
+   const props=w.partySize&&w.arena?scenery[w.arena]:undefined;
+   if(props)p.bounced=false;
+   const height=props?Math.max(...props.map(d=>d.height)):w.arena?decks[w.arena].height:0;
+   p.vy=props?Math.sqrt(3000*Math.max(180,height+44-floorAt(p))):w.arena&&!p.base?Math.sqrt(3000*(height+44)):590;p.vy*=1+.05*(p.build?.r[18]??0);p.y+=1;
    p.jumpHeld=true;
   }
   if(input.down&&grounded(p)&&!input.left&&!input.right){p.vx=0;p.action='crouch';continue;}
