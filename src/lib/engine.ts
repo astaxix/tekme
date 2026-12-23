@@ -99,30 +99,33 @@ function strike(p:Player,q:Player,amount:number,melee=false){
  hurt(q,amount);
 }
 
-import {scenery,type Prop} from './world-props';
+import {scenery,springFooting,type Prop} from './world-props';
 import {decks,TEAM_WIDTH,type Deck} from './decks';
 import type {ArenaId} from './arenas';
 function floorAt(p:Player){return p.base??0}
 export function grounded(p:Player){return p.y===floorAt(p)&&p.vy===0}
 function gravity(p:Player,dt:number,d:Deck|undefined,time:number,props?:Prop[]){
+ const support=props?.find(item=>p.x>=item.left&&p.x<=item.right);
  if(props){
-  d=props.find(item=>p.x>=item.left&&p.x<=item.right);
+  d=support;
   if(p.base!==d?.height)p.base=0;
   if(d?.name!=='trampoline'){p.bounced=false;delete p.bounceAt}
  }
  const above=d&&((p.x>=d.left&&p.x<=d.right)||(d.extra&&p.x>=d.extra[0]*2600-30&&p.x<=d.extra[1]*2600-30));
  const down=p.input.down&&!p.input.up&&!p.input.left&&!p.input.right;
- if(p.bounceAt!==undefined&&d?.name==='trampoline'){
+ if(p.bounceAt!==undefined&&support?.kind==='trampoline'){
   const age=time-p.bounceAt;
   if(down){delete p.bounceAt;p.vy=-180}
   else if(age<.24){
    // A loaded mat slows to a stop, then unloads in half the time.
    const angle=Math.PI/2*(age<.16?age/.16:(.24-age)/.08);
-   p.y=d.height-115*Math.sin(angle);
+   const target=springFooting(support,p.x);
+   p.x+=(target-p.x)*Math.min(1,dt/Math.max(.001,.12-age));
+   p.y=support.height-115*Math.sin(angle);
    p.vy=age<.16?-720*Math.cos(angle):1100*Math.cos(angle);
    return;
   }else{
-   delete p.bounceAt;p.y=d.height;p.vy=1160;
+   delete p.bounceAt;p.y=support.height;p.vy=1160;
    return;
   }
  }

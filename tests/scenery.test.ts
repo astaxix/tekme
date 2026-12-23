@@ -8,10 +8,10 @@ test('Story scenery supports landing, a single trampoline bounce, and drop-throu
  for(const site of sites){
   const props=scenery[site.id]!;
   assert.ok(props.length);
-  for(const d of props){
+  for(const d of props)for(const x of d.kind==='trampoline'?[d.left+1,(d.left+d.right)/2,d.right-1]:[(d.left+d.right)/2]){
    const w=createWorld(0,1);
    w.partySize=1;w.arena=site.id;w.phase='fight';
-   const [p,q]=w.players;q.x=2400;p.x=(d.left+d.right)/2;
+   const [p,q]=w.players;q.x=2400;p.x=x;
    p.input.up=true;
    let bounces=0,lowest=Infinity,peak=0;
    for(let i=0;i<200;i++){

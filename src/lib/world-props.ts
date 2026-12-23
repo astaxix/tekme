@@ -39,6 +39,12 @@ export const scenery:Partial<Record<ArenaId,Prop[]>>={
  schiller:[prop('fountain',1160,810),prop('flowers',1940,480)],
  kupfer:[prop('wall',895,785),prop('flowers',1680,580)]
 };
+// The outer rails carry the ladder. Only the fabric between them flexes.
+const rail=.14;
+export function springFooting(prop:Prop,x:number){
+ const margin=(rail+.09)*prop.width;
+ return Math.max(prop.x+margin,Math.min(prop.x+prop.width-margin,x));
+}
 export function drawProps(c:CanvasRenderingContext2D,image:HTMLImageElement,props:Prop[],floor:number,loads:{x:number;y:number}[]){
  if(!image.naturalWidth)return;
  c.save();c.imageSmoothingEnabled=true;
@@ -50,20 +56,25 @@ export function drawProps(c:CanvasRenderingContext2D,image:HTMLImageElement,prop
    // Fixed legs. Bend the mat around each contact point, including in co-op.
    const split=111,top=floor-size,mat=size*split/h;
    c.drawImage(image,u,v+split,w,h-split,x,top+mat,width,size-mat);
-   const strips=80;
+   for(const side of [0,1-rail]){
+    c.drawImage(image,u+w*side,v,w*rail,split,x+width*side,top,width*rail,mat);
+   }
+   const strips=64,step=(1-2*rail)/strips;
+   c.save();c.beginPath();c.rect(x+width*rail,top,width*(1-2*rail),size);c.clip();
    for(let i=0;i<strips;i++){
-    const t=(i+.5)/strips;
+    const start=rail+i*step,t=start+.5*step;
     let sag=0;
     for(const p of loads){
-     const center=Math.max(.16,Math.min(.84,(p.x-x)/width));
-     const dist=Math.abs(t-center)/(t<center?center:1-center);
+     const center=(p.x-x)/width;
+     const dist=Math.min(1,Math.abs(t-center)/Math.max(.001,(t<center?center:1-center)-rail));
      sag=Math.max(sag,(height-p.y)*(.5+.5*Math.cos(Math.PI*dist)));
     }
     const squeeze=sag*.22;
-    c.drawImage(image,u+w*i/strips,v,w/strips,split,x+width*i/strips,top+sag+squeeze,width/strips+1,mat-2*squeeze);
+    c.drawImage(image,u+w*start,v,w*step,split,x+width*start,top+sag+squeeze,width*step+1,mat-2*squeeze);
    }
+   c.restore();
   }else c.drawImage(image,u,v,w,h,x,floor-size,width,size);
-  if(kind==='trampoline')ladder(c,x+39,floor-size*.56,size*.56);
+  if(kind==='trampoline')ladder(c,x+12,floor-size*.68,size*.68);
  }
  c.restore();
 }
@@ -90,11 +101,15 @@ function safetyNet(c:CanvasRenderingContext2D,x:number,y:number,width:number){
  c.restore();
 }
 function ladder(c:CanvasRenderingContext2D,x:number,y:number,h:number){
- c.save();c.translate(x,y);c.transform(1,0,-.38,1,0,0);
+ c.save();c.translate(x,y);c.transform(.72,0,-.45,1,0,0);
  for(const offset of [0,4]){
-  c.fillStyle=offset?'#5dd4fc':'#163a74';
+  c.fillStyle=offset?'#8fcef1':'#193d72';
   for(const left of [0,78])c.fillRect(left+offset,0,13-offset*2,h);
   for(let i=1;i<=3;i++)c.fillRect(7,h*i/4+offset,77,14-offset*2);
+ }
+ for(const pin of [6,84]){
+  c.fillStyle='#132741';c.beginPath();c.arc(pin,0,10,0,2*Math.PI);c.fill();
+  c.fillStyle='#ddefff';c.beginPath();c.arc(pin,0,5,0,2*Math.PI);c.fill();
  }
  c.restore();
 }
