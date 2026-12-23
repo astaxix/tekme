@@ -1,6 +1,9 @@
 // Cap widths are relative to standing sprite height, with overrides for bulky silhouettes.
 const fit:Record<number,number>={0:.205,1:.203,2:.181,3:.18,4:.202,5:.19,6:.205,7:.164,8:.245,11:.191,15:.186,16:.17,17:.217,19:.18,23:.47,24:.254,25:.19,29:.209,30:.215};
-export function dress(c:CanvasRenderingContext2D,g:number[],helmet=true,night=false,id=0,cap?:HTMLImageElement,street=0,portrait=false){
+import {outfits} from './collection';
+export function dress(c:CanvasRenderingContext2D,g:number[],helmet=true,night=false,id=0,cap?:HTMLImageElement,street=0,portrait=false,styleId=0){
+ const suit=outfits[styleId-1];
+ const dyes=suit?.slice(1,3).map(hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)));
  const {width:w,height:h}=c.canvas,frame=c.getImageData(0,0,w,h),d=frame.data;
  let top=h,bottom=0;
  for(let i=3;i<d.length;i+=4)if(d[i]>150){
@@ -43,7 +46,7 @@ export function dress(c:CanvasRenderingContext2D,g:number[],helmet=true,night=fa
   if(d[i+3]<100)continue;
   const t=(y-top)/size;
   if(t>.31&&t<.42){chest+=j;n++}
-  const shoe=((street&4)||g[3]||night)&&t>.889,coat=((street&2)||g[1]||night)&&t>.225&&t<.58;
+  const shoe=((street&4)||g[3]||suit||night)&&t>.889,coat=((street&2)||g[1]||suit||night)&&t>.225&&t<.58;
   if(!shoe&&!coat)continue;
   const l=.27*d[i]+.59*d[i+1]+.14*d[i+2];
   if(shoe&&(street&4)){
@@ -55,6 +58,12 @@ export function dress(c:CanvasRenderingContext2D,g:number[],helmet=true,night=fa
    const v=l*.48+6;
    d[i]=v*.69;d[i+1]=v*.83;d[i+2]=v*1.35;continue;
   }
+  if(dyes){
+   const stripe=styleId%3===0?Math.abs(t-.4+(j-w/2)/size*.48)<.031:styleId%3===1?t>.48&&t<.51:Math.abs(j-w*.5)<size*.018;
+   const rgb=dyes[shoe||stripe||t>.55?1:0];
+   for(let k=0;k<3;k++)d[i+k]=rgb[k]*Math.min(1.22,l/95)+Math.max(0,l-106)*.57;
+   continue;
+  }
   const tier=shoe?g[3]:g[1],trim=shoe?t>.967:t>.56;
   const mix=Math.min(1,l/48)*(shoe?1:Math.min(1,(t-.225)*35,(.58-t)*55));
   const shine=Math.max(0,l-174)*.88;
@@ -62,6 +71,37 @@ export function dress(c:CanvasRenderingContext2D,g:number[],helmet=true,night=fa
   for(let k=0;k<3;k++)d[i+k]+=mix*(l*rgb[k]+shine*.7-d[i+k]);
  }
  c.putImageData(frame,0,0);
+ if(suit&&n&&count){
+  c.save();
+  c.translate(chest/n,top+size*.35);c.scale(size/100,size/100);
+  if(!(street&2)){
+   c.globalCompositeOperation='source-atop';c.fillStyle=suit[2];c.font='900 8px sans-serif';c.textAlign='center';c.fillText(suit[3],2,2,12);
+  }
+  if(portrait&&styleId>=11&&styleId<=15){
+   c.globalCompositeOperation='destination-over';
+   for(const side of [-1,1]){
+    c.save();c.scale(side,1);
+    for(let i=0;i<6;i++){
+     c.fillStyle=i%2?suit[1]:suit[2];c.strokeStyle='#191323';c.lineWidth=.85;
+     c.beginPath();c.moveTo(1,5);c.quadraticCurveTo(14,-6,32-i*2,-28+i*7);
+     c.quadraticCurveTo(30-i*2,-5+i*4,2,15);c.closePath();c.fill();c.stroke();
+    }
+    c.restore();
+   }
+  }else if(styleId>=16&&!(street&1)&&!g[0]){
+   c.translate((x/count-chest/n)*100/size,-33);
+   for(const side of [-1,1]){
+    c.save();c.scale(side,1);c.fillStyle=suit[2];c.strokeStyle='#181327';c.lineWidth=.9;
+    c.beginPath();
+    if(styleId===17||styleId===18){c.moveTo(2,0);c.lineTo(9,-7);c.lineTo(9,4)}
+    else{c.ellipse(6,-2,3,styleId===19?7:3,.2,0,Math.PI*2)}
+    c.closePath();c.fill();c.stroke();
+    if(styleId===16||styleId===20){c.fillStyle='#182234';c.fillRect(5,-3,2,3)}
+    c.restore();
+   }
+  }
+  c.restore();
+ }
  if((street&2)&&n){
   c.save();c.globalCompositeOperation='source-atop';c.fillStyle='#fff9ed';
   c.font='italic bold '+size*.082+'px serif';c.textAlign='center';

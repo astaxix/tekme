@@ -115,3 +115,52 @@ span.item-art{display:inline-block;background:url(/world-items.webp) no-repeat;b
 .kit .node *,.merchant button *{pointer-events:none}
 .kit .pack button[data-empty=true],.kit .paperdoll button[aria-pressed=false]{opacity:.75;filter:saturate(.6)}
 .kit .pack button[data-empty=true] .item-art{opacity:.64}
+.kit .tree-area{grid-template-columns:minmax(0,1fr) 29%;grid-template-rows:100%}
+.talent-board{display:grid;grid-template-rows:auto minmax(0,1fr);min-width:0;min-height:0;gap:6px}
+.kit .talent-board nav{display:flex;flex-direction:row;gap:4px;grid-column:auto}
+.kit .talent-board nav button{justify-content:center;min-width:0;padding:5px;font-size:13px;width:auto}
+.talent-scroll{overflow:auto;touch-action:pan-x pan-y;overscroll-behavior:contain;background:radial-gradient(ellipse,#29223f,#0d0e1e);border-radius:10px;scrollbar-width:thin}
+.talent-map{margin:auto;position:relative;display:grid;grid-template-columns:repeat(5,1fr);align-items:end}
+.talent-map:before{content:'';position:absolute;left:10%;right:10%;top:20%;height:2px;background:linear-gradient(90deg,#ff728c,#e6d9bb,#80e4aa,#7ac9ff,#cd9bff)}
+.talent-map .skill-web{height:94%;width:100%;grid-column:auto;grid-row:auto}
+.talent-map .skill-web:after,.kit .paperdoll:before,.kit .paperdoll:after{display:none}
+.talent-map .skill-web strong{position:absolute;top:-4%;width:100%;text-align:center;color:var(--gem);letter-spacing:.04em}
+.kit .talent-map .node{width:3.45em;height:3.45em;font-size:1em;border-radius:26%;touch-action:pan-x pan-y}
+.kit .talent-map .node span{font-size:.77em}
+.extras{display:grid;gap:7px;min-width:0}
+.extras nav{display:flex;gap:5px}
+.extras nav button{flex:1}
+.extra-shelf{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;max-height:40dvh;overflow:auto;touch-action:pan-y;scrollbar-width:thin}
+.extra-shelf button,.kit .extra-shelf button{padding:5px 1px;display:grid;justify-items:center;gap:3px;background:linear-gradient(#35324c,#131222);font-size:clamp(10px,1.3vw,14px);border:1px solid #fff2}
+.extra-shelf button[aria-pressed=true],.extras nav button[aria-pressed=true]{border-color:#ffbf80;background:linear-gradient(#724335,#271e28)}
+.extra-shelf small{color:#ffcb84;letter-spacing:0}
+.extra-shelf .dossier-sprite{width:100%;height:clamp(52px,12vh,95px);position:static;transform:none;aspect-ratio:auto}
+.supply-icon{display:block;width:min(12vh,72px);max-width:90%;aspect-ratio:1;background:url(/supplies.webp) no-repeat;background-size:500% 400%;filter:drop-shadow(0 3px 4px #080810)}
+.kit .extra-shelf{grid-template-columns:repeat(2,minmax(0,1fr));max-height:23dvh}
+.extras .offer{display:flex;gap:6px;align-items:center;justify-content:space-between}
+.extras .offer i{display:block;color:#ffcc93;font-size:.86em}
+.field-use{position:absolute;z-index:15;right:10%;top:29%;display:grid;justify-items:center;color:#fff4d8;background:#100e1bd9;border:1px solid #ffd69a;border-radius:10px;font-weight:700;font-size:clamp(10px,1vw,14px);padding:4px 8px;touch-action:manipulation}
+.field-use .supply-icon{width:min(8vh,56px)}
+.battle-entry{position:absolute;inset:0;z-index:19;display:flex;justify-content:space-evenly;align-items:center;background-size:cover;background-position:center;color:#ffe9cd;pointer-events:none;animation:arrival .4s ease-out}
+.battle-entry h2{font:italic 400 min(6vw,11vh)/1 TekmeDisplay,sans-serif;margin:2vh 0;color:white}
+.battle-entry small{letter-spacing:.16em;font-size:clamp(10px,1.4vw,16px)}
+.battle-entry strong{font-size:min(3vw,6vh);color:#ffc185}
+.battle-entry progress{width:100%;accent-color:#ffc185}
+.battle-entry .dossier-sprite{position:static;width:min(35vw,56vh);filter:drop-shadow(0 12px 18px #130a1b);animation:arrival .65s ease-out}
+@keyframes arrival{from{opacity:.4;transform:translateY(12px)}to{opacity:1;transform:none}}
+.story-town[data-party=true] .adventure-team{inset:18% 24% 14% 32%}
+@media(orientation:portrait){
+ .kit .tree-area{grid-template-columns:100%;grid-template-rows:56% minmax(0,1fr)}
+ .kit .tree-area aside{grid-column:1;grid-row:2}
+ .extra-shelf{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .story-town[data-party=true] .adventure-team{inset:15% 2% 28% 46%}
+}
+.merchant .extras .offer{margin:0;padding:5px 9px}
+.merchant .extras nav button{padding:5px}
+@media(orientation:landscape) and (max-height:520px){
+ .quest-box:has(.merchant .extras){padding:9px 13px}
+ .quest-box:has(.merchant .extras)>small{display:none}
+ .merchant:has(.extras) .collection-tabs{margin:0 0 4px}
+ .merchant .extra-shelf{max-height:calc(100dvh - 242px);min-height:84px}
+ .merchant .extras .offer button{padding:7px}
+}

@@ -1,4 +1,8 @@
 'use client';
+import {teamScene} from '@/lib/decks';
+import {Portrait} from './ArenaMenu';
+import {supplies} from '@/lib/collection';
+import {SupplyArt} from './Extras';
 import {Chest} from './Loot';
 import {useEffect,useRef,useState,type RefObject} from 'react';
 import {FIGHTERS} from '@/lib/fighters';
@@ -14,8 +18,8 @@ import BattleControls from './BattleControls';
 import BattleHUD from './BattleHUD';
 
 const keys:Record<string,keyof Input>={arrowleft:'left',arrowright:'right',arrowup:'up',arrowdown:'down',a:'left',d:'right',w:'up',s:'down',j:'punch',k:'kick',l:'block',i:'special',o:'special2',p:'special3'};
-export default function StoryFight({battle,online,slot,input,muted,host,leave,advance,win,error}:{
- battle:Encounter;online:boolean;slot:number;input:RefObject<Input>;muted:boolean;host:boolean;leave:()=>void;
+export default function StoryFight({battle,onLoaded,online,slot,input,muted,host,leave,advance,win,error}:{
+ onLoaded:()=>void;battle:Encounter;online:boolean;slot:number;input:RefObject<Input>;muted:boolean;host:boolean;leave:()=>void;
  advance:(next:boolean)=>void;win:()=>void;error:string;
 }){
  const ref=useRef<HTMLCanvasElement>(null),latest=useRef(battle);
@@ -34,7 +38,9 @@ export default function StoryFight({battle,online,slot,input,muted,host,leave,ad
   const sound=battleSound();
   let ready=false,last=performance.now(),frame=0,hud=0,clock=0,rewarded=false;
   let source=latest.current,view=online?structuredClone(source):source;
-  renderer.ready.then(()=>{ready=true});
+  const background=new Image();background.src=teamScene(site.id);
+  let live=true;
+  Promise.all([renderer.ready,background.decode().catch(()=>{})]).then(()=>{if(live){ready=true;onLoaded()}});
   const key=(e:KeyboardEvent)=>{const k=keys[e.key.toLowerCase()];if(k){e.preventDefault();input.current[k]=e.type==='keydown'}};
   const clear=()=>{input.current=blankInput()};
   clear();window.addEventListener('keydown',key);window.addEventListener('keyup',key);window.addEventListener('blur',clear);
@@ -48,7 +54,7 @@ export default function StoryFight({battle,online,slot,input,muted,host,leave,ad
     w.players[slot].input={...input.current};
     clock+=dt;
     while(clock>=1/60){
-     if(!online||w.tick-source.world.tick<12)simulate(view,1/60);
+     if(!online||source.waitSince===undefined&&w.tick-source.world.tick<12)simulate(view,1/60);
      clock-=1/60;
     }
     renderer.draw(w,dt);
@@ -63,8 +69,10 @@ export default function StoryFight({battle,online,slot,input,muted,host,leave,ad
    frame=requestAnimationFrame(loop);
   }
   frame=requestAnimationFrame(loop);
-  return ()=>{clear();cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('keydown',key);window.removeEventListener('keyup',key);window.removeEventListener('blur',clear)};
+  return ()=>{live=false;clear();cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('keydown',key);window.removeEventListener('keyup',key);window.removeEventListener('blur',clear)};
  },[battle.id]);
+ const item=self.build?.supply;
+ const foe=rival!==undefined?FIGHTERS[rival].name:battle.wave===waves(battle.site,battle.mode)?foes[battle.site]:watchNames[guard??0];
  const loot=treasure(battle.id,battle.difficulty,battle.mode);
  const won=battle.world.winner===0,more=won&&battle.wave<waves(battle.site,battle.mode);
  return <main className="app in-match team-match"><section className="match-screen">
@@ -72,6 +80,7 @@ export default function StoryFight({battle,online,slot,input,muted,host,leave,ad
   <BattleHUD characters={[self.character,site.boss]} names={['DU','GEGNER']} world={hudWorld} localSlot={slot}
     story={{wave:battle.wave,foe:rival!==undefined?FIGHTERS[rival].name:battle.wave===waves(battle.site,battle.mode)?foes[battle.site]:watchNames[guard??0]}}/>
   <button className="quest-exit" onClick={leave}>Verlassen</button>
+  {!status&&!!item&&!battle.used?.includes(slot)&&<button className="field-use" title={supplies[item-1][1]} onClick={()=>{input.current.supply=true}}><SupplyArt i={item-1}/>{supplies[item-1][0]}</button>}
   {!status&&<BattleControls spellNames={self.build?.spells.map(i=>i?nodes[21+i][0]:'')} input={input} character={self.character} energy={hudWorld.players[slot].energy} scale={1} opacity={.83} disabled={false}/>}
   {status==='end'?<div className="quest-shade"><article className={won?"quest-box prize":"quest-box"}>
     <small>{site.name} · {battle.wave} / {battle.mode==='endless'?'∞':waves(battle.site,battle.mode)}</small><h2>{won?more?'Raum geschafft':'Sieg!':'Niederlage'}</h2>
@@ -79,7 +88,10 @@ export default function StoryFight({battle,online,slot,input,muted,host,leave,ad
     <div className={won?'loot-pop':''}>{won&&'◆ '} {won?'Münzen und EP gespeichert.':'Dein bisheriger Fortschritt bleibt erhalten.'}</div>
     {host&&more&&<button onClick={()=>advance(false)}>Zur Lobby</button>}
     {host?<button onClick={()=>advance(more)}>{more?'Nächster Raum':'Zur Lobby'}</button>:<p>Die Gruppenleitung entscheidet …</p>}
-  </article></div>:status&&<div className="round-call"><small>{battle.mode==='endless'?site.name:site.title} · {battle.wave}/{battle.mode==='endless'?'∞':waves(battle.site,battle.mode)}</small><strong>{status}</strong></div>}
+  </article></div>:hudWorld.phase==='intro'?<div className="battle-entry" style={{backgroundImage:'linear-gradient(90deg,#0b0a19f5,#11102040),url('+teamScene(site.id)+')'}}>
+   <div><small>RAUM {battle.wave}　 /　 {battle.ids.length} SPIELER</small><h2>{site.name}</h2><strong>VS　{foe}</strong><p>{status==='Arena laden …'?'Arena laden …':battle.waitSince!==undefined?'Team lädt …':'Kampf in '+Math.ceil(hudWorld.phaseTime)}</p><progress max={2.8} value={2.8-hudWorld.phaseTime}/></div>
+   <Portrait id={battle.world.players.at(-1)!.character}/>
+  </div>:status&&<div className="round-call"><small>{battle.mode==='endless'?site.name:site.title} · {battle.wave}/{battle.mode==='endless'?'∞':waves(battle.site,battle.mode)}</small><strong>{status}</strong></div>}
   {error&&<div className="quest-warning">{error}</div>}
  </section></main>;
 }

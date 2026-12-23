@@ -1,4 +1,5 @@
 import {watchPose} from './watch';
+import {outfits} from './collection';
 import {insignia} from './adventure-art';
 import {footwork} from './footwork';
 import {perfume,shard} from './contact-art';
@@ -92,7 +93,7 @@ export function preloadBattle(characters:readonly number[],arena:ArenaId){
 const SIGMA_SPRITE='/animation/deno-sigma-baked.webp';
 
 export class BattleRenderer{
- colors:number[]=[];looks:ReturnType<typeof unpack>[]=[];look=0;
+ colors:number[]=[];looks:ReturnType<typeof unpack>[]=[];look=0;styleId=0;
  setAppearances(values:unknown[]){this.looks=values.map(unpack)}
  night=false;
  outfit?:number[];
@@ -245,10 +246,10 @@ export class BattleRenderer{
   const harald=sheetName.startsWith('harald'),sx=s*(harald?1.10:1),sy=s*(harald?.976:1);
   const top=-(harald?f.h:f.baseline)*sy;
   const g=this.outfit;
-  const dressed=g&&(this.look||this.night||g.some(Boolean));
+  const dressed=g&&(this.styleId||this.look||this.night||g.some(Boolean));
   const depth=dressed||this.directSprites||sheetName==='cameos'||this.quality<.8?undefined:this.litSprite(sheetName,index,image,f);
   if(g&&dressed){
-   const key=sheetName+':'+index+':'+this.night+':'+this.look+':'+g.join('');
+   const key=sheetName+':'+index+':'+this.night+':'+this.look+':'+this.styleId+':'+g.join('');
    let frame=this.costumes.get(key);
    if(frame){
     this.costumes.delete(key);
@@ -258,7 +259,7 @@ export class BattleRenderer{
     frame=document.createElement('canvas');frame.width=f.w;frame.height=f.h+Math.ceil(f.h*.1);
     const c=frame.getContext('2d')!;
     c.drawImage(image,r.x,r.y,r.w,r.h,r.left,r.top+frame.height-f.h,r.w,r.h);
-    dress(c,g,sheetName===names[character]||sheetName.endsWith('poses'),this.night,character,load(this.look&1?'/gg.webp':'/world-helm.webp'),this.look);
+    dress(c,g,sheetName===names[character]||sheetName.endsWith('poses'),this.night,character,load(this.look&1?'/gg.webp':'/world-helm.webp'),this.look,false,this.styleId);
     // Limit RGBA backing stores to 24 MiB even with large animation sheets.
     const pixels=frame.width*frame.height,limit=6*1024*1024;
     if(pixels<=limit){
@@ -449,6 +450,22 @@ export class BattleRenderer{
   }
   if(p.character===12&&p.buff>0)glow(c,true,this.clock);
   if(p.character===13&&p.action==='special')glow(c,false,p.actionTime);
+  if(this.styleId>=11&&this.styleId<=15&&p.hp>0){
+   const [,dark,light]=outfits[this.styleId-1];
+   const lift=this.reduced?0:Math.sin(time*4+slot)*.1+clamp(p.vy/1500,-.3,.3);
+   for(const side of [-1,1]){
+    c.save();c.translate(-15,-174);c.scale(side,1);c.rotate(-lift);
+    const grad=c.createLinearGradient(10,24,110,-75);
+    grad.addColorStop(0,dark);grad.addColorStop(.75,light);grad.addColorStop(1,'#fff9ec');
+    c.strokeStyle='#19112a';c.lineWidth=2.5;
+    for(let i=0;i<6;i++){
+     c.fillStyle=grad;c.beginPath();c.moveTo(6,20);
+     c.quadraticCurveTo(64,-10,124-i*9,-98+i*25);
+     c.quadraticCurveTo(98-i*8,2+i*11,8,42);c.closePath();c.fill();c.stroke();
+    }
+    c.restore();
+   }
+  }
   if(p.character===12&&p.action==='special2'&&p.actionTime>.18){
    const u=Math.sin(p.actionTime*24);
    c.translate(8*u-10,-9+4*u);c.rotate(.16);
@@ -521,7 +538,6 @@ export class BattleRenderer{
    }
   }
   if(p.action==='walk'&&Math.floor(a.stride/(3*styles[p.character][1]))!==Math.floor(previousStride/(3*styles[p.character][1])))this.ground(a.x-(a.x-oldX>0?25:-25),.65,base);
-  if(p.buff>0){c.save();c.translate(a.x,FLOOR+4);c.scale(1,.17);c.strokeStyle=`rgba(255,201,133,${.35*a.buff})`;c.lineWidth=3;c.beginPath();c.arc(0,0,100*grow,0,Math.PI*2);c.stroke();c.restore();}
   if((p.poison>0||p.haze>0||p.stun>0)&&!this.reduced){
    c.save();c.fillStyle=p.poison>0?'#abdf69':p.haze>0?'#ffabd3':'#bbdcff';
    for(let j=0;j<7;j++){
@@ -778,9 +794,9 @@ export class BattleRenderer{
    const cosmetic=this.looks[i],tint=this.colors[i]??cosmetic?.color;
    this.night=tint===4;
    if(tint&&tint!==4){c.save();c.filter=['none','hue-rotate(190deg)','hue-rotate(285deg) saturate(1.6)','sepia(.8) saturate(1.7)'][tint]}
-   this.look=p.build?.street??cosmetic?.street??0;this.outfit=p.build?.gear??cosmetic?.gear;
+   this.styleId=p.build?.style??cosmetic?.style??0;this.look=p.build?.street??cosmetic?.street??0;this.outfit=p.build?.gear??cosmetic?.gear;
    this.actor(p,i,drawDt,world.time);
-   this.outfit=undefined;this.look=0;
+   this.outfit=undefined;this.look=0;this.styleId=0;
    if(tint&&tint!==4)c.restore();
    this.night=false;
   });

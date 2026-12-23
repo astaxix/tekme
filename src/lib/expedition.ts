@@ -3,6 +3,7 @@ import {hurt,blankInput,createWorld,enemy,sanitizeInput,step,type World} from '.
 import {FIGHTERS} from './fighters';
 import type {ArenaId} from './arenas';
 
+import {activate} from './extras';
 export type Mode='world'|'normal'|'raid'|'daily'|'endless';
 export const today=()=>Math.floor(Date.now()/86400000);
 export const talents=['Vitalität · mehr LP','Fokus · mehr Startenergie','Regeneration · Heilung'];
@@ -34,7 +35,7 @@ export const sites=[
 export const trainSite=20;
 export const foes=sites.map(({boss},i)=>['Gleiswache','Der Zeitdieb','Maskenkönigin','Der Kellermeister'][i-11]??FIGHTERS[boss].name);
 export const keys=[{x:520,y:226,name:'Weinberg'},{x:985,y:210,name:'Kirche'},{x:831,y:924,name:'Freibad'}];
-export type Save={streetOwned?:number;routeVersion?:number;step?:number;mainz?:boolean;bought?:number[];loadouts?:Record<number,Build>;colors?:Record<number,number>;paths?:Record<number,number>;skills?:Record<number,number>;worldDay?:number;ranked?:boolean;relics?:number[];equipped?:Record<number,number>;raidWeek?:number;talents?:Record<number,number>;daily?:number;best?:number;fighter:number;xp:Record<number,number>;coins:number;x:number;y:number;done:number[];keys:number[];job:number;wins:number;claims:string[];boost:number};
+export type Save={styles?:number;supplies?:number;streetOwned?:number;routeVersion?:number;step?:number;mainz?:boolean;bought?:number[];loadouts?:Record<number,Build>;colors?:Record<number,number>;paths?:Record<number,number>;skills?:Record<number,number>;worldDay?:number;ranked?:boolean;relics?:number[];equipped?:Record<number,number>;raidWeek?:number;talents?:Record<number,number>;daily?:number;best?:number;fighter:number;xp:Record<number,number>;coins:number;x:number;y:number;done:number[];keys:number[];job:number;wins:number;claims:string[];boost:number};
 export const journey=[0,1,2,7,8,15,9,10,trainSite,11,12,13,14,21];
 export function journeyStep(s:Save){
  if(s.step!==undefined)return s.routeVersion!==2&&s.step>journey.indexOf(15)?s.step+1:s.step;
@@ -80,8 +81,8 @@ export function reward(s:Save,id:string,site:number,wave:number,mode:Mode="norma
 }
 export const waves=(site:number,mode:Mode="normal")=>mode==="daily"||mode==="world"?1:mode==="raid"?5:mode==="endless"?Infinity:site<3||site>=15||(site>=7&&site<=10)?1:3;
 export type Member={build?:Build;color?:number;path?:number;skill?:number;relic?:number;talent?:number;id:string;name:string;fighter:number;level:number;x:number;y:number;last:number;ready:boolean};
-export type Encounter={strikes:number;hits:{x:number;y:number;at:number;amount:number;crit:boolean}[];builds:{rank:number;skill:number;path:number;color:number}[];attack?:{lanes:number[];radius:number;at:number;hit?:boolean};next?:number;left?:number[];revived?:number[];rescue?:number;combo?:number;mode:Mode;difficulty:number;id:string;site:number;wave:number;ids:string[];world:World;max:number;at:number};
-export type Party={public?:boolean;loot?:{mode:Mode;difficulty:number;id:string;site:number;wave:number;ids:string[]}[];members:Member[];battle?:Encounter};
+export type Encounter={loaded?:string[];waitSince?:number;used?:number[];useTime?:Record<number,number>;strikes:number;hits:{x:number;y:number;at:number;amount:number;crit:boolean}[];builds:{rank:number;skill:number;path:number;color:number}[];attack?:{lanes:number[];radius:number;at:number;hit?:boolean};next?:number;left?:number[];revived?:number[];rescue?:number;combo?:number;mode:Mode;difficulty:number;id:string;site:number;wave:number;ids:string[];world:World;max:number;at:number};
+export type Party={scene?:{panel:string|number;step:number;difficulty:number;mode:Mode;mainz:boolean};public?:boolean;loot?:{mode:Mode;difficulty:number;id:string;site:number;wave:number;ids:string[]}[];members:Member[];battle?:Encounter};
 export const watchNames=['Gleiswache','Rote Kapuze','Schrauber'];
 export function namedRival(site:number,wave:number,mode:Mode='normal'){
  if(mode==='endless'||site>=11&&site<=14)return undefined;
@@ -117,10 +118,10 @@ export function encounter(members:Member[],site:number,wave:number,id:string,now
   Object.assign(p,{regen:(m.talent===2?rank+1:0)+r[3]});
   return p;
  }));
- foe.x=1680;foe.hp=foe.maxHp=Math.round((endless?100+15*(wave-1):75+site*7+(final?30:0))*(1+(members.length-1)*.68)*(1+difficulty*.4)*(mode==="world"?2.2:mode==="raid"?1.65:1));
+ foe.x=1680;foe.hp=foe.maxHp=Math.round((endless?100+15*(wave-1):75+site*7+(final?30:0))*(1+(members.length-1)*.92)*(1+difficulty*.4)*(mode==="world"?2.2:mode==="raid"?1.65:1));
  foe.energy=endless?Math.min(100,5*(wave-1)):final?50:0;
- if(endless)foe.strikeScale=1+.06*(wave-1);
- w.phaseTime=1.5;
+ if(endless||members.length>1)foe.strikeScale=(1+(endless?.06*(wave-1):0))*(1+.14*(members.length-1));
+ w.phaseTime=2.8;
  const builds=members.map(m=>({rank:Math.min(5,1+Math.floor(m.level/10)),skill:m.skill??0,path:m.path??0,color:m.color??0}));
  return {builds,hits:[],strikes:0,mode,difficulty,id,site,wave,ids:members.map(m=>m.id),world:w,max:foe.hp,at:now};
 }
@@ -132,16 +133,16 @@ export function simulate(b:Encounter,dt:number){
  if(target.y>boss.y+115)input.up=true;
  if(boss.base&&target.y<boss.y-115)input.down=true;
  else if(dist>148){input.right=dx>0;input.left=dx<0;}
- const interval=(boss.hp<b.max*.4?.94:1.35)-b.difficulty*.1;
+ const interval=(boss.hp<b.max*.4?.94:1.35)-b.difficulty*.1-(n-1)*.07;
  if(w.phase==='fight'){
   const allies=w.players.slice(0,n);
   const phase=boss.hp<b.max*.33?3:boss.hp<b.max*.66?2:1;
-  if(!b.attack&&w.time>=(b.next??5)){
+  if(!b.attack&&w.time>=(b.next??3.8)){
    const x=target.x;
    const pattern=b.site%4;
    const lanes=pattern===0?[x]:pattern===1?[x-190,x+190]:pattern===2?[x-460,x,x+460]:[x-320,x+320];
    b.attack={lanes,at:w.time+1.6-phase*.15,radius:pattern===1?150:185};
-   b.next=w.time+8-phase-b.difficulty*.35;
+   b.next=w.time+8-phase-b.difficulty*.35-(n-1)*.55;
   }
   const attack=b.attack;
   if(attack&&w.time>=attack.at&&!attack.hit){
@@ -186,6 +187,13 @@ export function simulate(b:Encounter,dt:number){
  }
  boss.input=input;
  const before=w.players.map(p=>p.hp);
+ if(w.phase==='fight')for(let i=0;i<n;i++){
+  const p=w.players[i],item=p.build?.supply;
+  if(item&&p.hp>0&&p.input.supply&&!b.used?.includes(i)){
+   (b.used??=[]).push(i);(b.useTime??={})[i]=w.time;
+   activate(item,p,w.players.slice(0,n),boss,w.time);
+  }
+ }
  step(w,dt);
  if(w.phase!=='fight')return;
  for(let i=0;i<n;i++){
@@ -230,7 +238,14 @@ export function update(room:Party,id:string,cmd:Record<string,unknown>,now:numbe
   const slot=b.ids.indexOf(id);
   const input=sanitizeInput(cmd.input);
   for(const k of ['heal','power','ammo','sword','halo'] as const)input[k]=false;
+  input.supply=(cmd.input as {supply?:boolean}|undefined)?.supply===true;
   if(slot>=0)b.world.players[slot].input=input;
+  if(b.waitSince!==undefined&&b.world.phase==='intro'){
+   if(cmd.loaded===b.id&&!b.loaded?.includes(id))(b.loaded??=[]).push(id);
+   b.at=now;
+   if(now-b.waitSince<12000&&!room.members.every(m=>b.loaded?.includes(m.id)))return;
+   delete b.waitSince;
+  }
   for(const m of room.members)if(now-m.last>650)b.world.players[b.ids.indexOf(m.id)].input=blankInput();
   const elapsed=Math.max(0,Math.min(400,now-b.at));
   const frames=Math.floor(elapsed*60/1000);
@@ -241,14 +256,21 @@ export function update(room:Party,id:string,cmd:Record<string,unknown>,now:numbe
   }
  }
  if(room.members[0].id!==id)return;
+ if(!b&&cmd.scene&&typeof cmd.scene==='object'){
+  const {panel,step,mode,difficulty,mainz}=cmd.scene as NonNullable<Party['scene']>;
+  room.scene={panel:typeof panel==='number'&&Number.isInteger(panel)&&sites[panel]?panel:['story','dungeons','endless'].includes(String(panel))?String(panel):'lobby',
+   step:Math.max(0,Math.min(journey.length,step|0)),difficulty:Math.max(0,Math.min(3,difficulty|0)),mainz:!!mainz,
+   mode:mode==='daily'||mode==='raid'||mode==='world'||mode==='endless'?mode:'normal'};
+ }
  if(cmd.op==='start'&&!b&&room.members.every((m,i)=>!i||m.ready)){
   const site=Number(cmd.site);
   if(Number.isInteger(site)&&sites[site])room.battle=encounter(room.members,site,1,nonce,now,cmd.mode==="world"||cmd.mode==="raid"||cmd.mode==="endless"||cmd.mode==="daily"?cmd.mode:"normal",Math.max(0,Math.min(3,Number(cmd.difficulty)|0)));
  }
  if(b&&cmd.battle===b.id&&b.world.phase==='over'){
   if(cmd.op==='next'&&b.world.winner===0&&b.wave<waves(b.site,b.mode))room.battle=encounter(room.members,b.site,b.wave+1,nonce,now,b.mode,b.difficulty,b);
-  else if(cmd.op==='back'){delete room.battle;room.members.forEach(m=>m.ready=false);}
+  else if(cmd.op==='back'){delete room.scene;delete room.battle;room.members.forEach(m=>m.ready=false);}
  }
+ if(room.battle&&room.battle!==b){room.battle.waitSince=now;delete room.scene}
 }
 function readMember(cmd:Record<string,unknown>,id:string,last:number):Member{
  const number=(v:unknown,max:number)=>Math.max(0,Math.min(max,Math.floor(Number(v)||0)));

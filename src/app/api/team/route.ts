@@ -41,7 +41,7 @@ export async function POST(req:Request){
   const owner=s.accounts[slot];
   const row=owner?(await db`SELECT data FROM tekme_adventure WHERE owner=${owner}`)[0]:null;
   const owned=owner?(row?.data?.streetOwned??0):Number(b.owned)&7;
-  const look=owner?appearance(row?.data,fighter):Number(b.look)&262143;
+  const look=owner?appearance(row?.data,fighter):Number(b.look)&8388607;
   return {owned,look:(look&~7)|(look&owned&7)};
  }
  const valid=(n:number)=>Number.isInteger(n)&&!!FIGHTERS[n];

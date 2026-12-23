@@ -19,7 +19,7 @@ const stops=[
  ['Die letzte Bestellung','Hinter dem Tor liegt ein Handy. Im Livestream siehst du die goldenen Bögen und deine Schwester am Fenster. Deno hält einen Bon in die Kamera.','Zum Restaurant'],
  ['Mainz · 03:19','Auf dem Bon steht „Tisch am Fenster“. Dort wartet deine Schwester. Gemeinsam tretet ihr ins Morgenlicht. Am Bahnhof fahren die Züge wieder nach Plan.','Zurück zur Lobby']
 ];
-export function Journey({step,next}:{step:number;next:()=>void}){
+export function Journey({step,next,follow}:{follow?:boolean;step:number;next:()=>void}){
  const [ride,setRide]=useState(false);
  const train=journey[step]===trainSite;
  const [name,story,action]=stops[step];
@@ -31,6 +31,6 @@ export function Journey({step,next}:{step:number;next:()=>void}){
    <h2>{ride?'Unterwegs nach Mainz':name}</h2>
   </div>
   <p>{ride?'Die Weinberge ziehen vorbei. Im Tunnel erlischt das Licht. Als es wieder angeht, steht Jason vor der Tür zum letzten Wagen. Der Zug bremst.':story}</p>
-  <button onClick={()=>train&&!ride?setRide(true):next()}>{ride?'Jason stellen':action} →</button>
+  <button disabled={follow} onClick={()=>train&&!ride?setRide(true):next()}>{follow?'Die Leitung wählt …':ride?'Jason stellen':action} →</button>
  </>
 }

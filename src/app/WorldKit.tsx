@@ -1,9 +1,10 @@
-import {useState,type CSSProperties} from 'react';
+import {useRef,useState,type CSSProperties} from 'react';
 import {HeartBreak,Heartbeat,FirstAid,Feather,Spiral,ArrowsOut,ShieldChevron,ShieldPlus,ShieldCheck,ArrowFatUp,SneakerMove,Flame,BatteryCharging,Boot,Hoodie,HandFist,MagicWand,Sun,Crown,Heart,Shield,Sword,Lightning,StarFour,LockKey,Fire,Snowflake,Check} from '@phosphor-icons/react';
 import {FIGHTERS} from '@/lib/fighters';
 import {THIRD} from '@/lib/special-three';
 import {talentValue,dependents,branches,nodes,points,normalize,required,equipment,collections,gearIndex,tierOf,ownsGear,toggleGear,type Build} from '@/lib/world-build';
 import {grades,relics,level,sites,type Save} from '@/lib/expedition';
+import {Extras} from './Extras';
 import {Street} from './Street';
 import {Outfit} from './Outfit';
 import {ItemArt} from './Loot';
@@ -37,30 +38,53 @@ export function WorldKit({save,commit,skills,change}:{save:Save;commit:(s:Save)=
  }
 
  const rank=r[selected],dependency=dependents(r,selected),Selected=talents[selected];
+ const viewport=useRef<HTMLDivElement>(null),pinch=useRef(0);
+ const [zoom,setZoom]=useState(1);
+ function scale(factor:number){
+  const el=viewport.current;
+  if(!el)return;
+  const next=Math.max(.24,Math.min(2.4,zoom*factor)),x=(el.scrollLeft+el.clientWidth/2)/zoom,y=(el.scrollTop+el.clientHeight/2)/zoom;
+  setZoom(next);
+  requestAnimationFrame(()=>{el.scrollLeft=x*next-el.clientWidth/2;el.scrollTop=y*next-el.clientHeight/2});
+ }
+ function focusBranch(index:number){
+  pick(index*5);confirmReset(false);
+  const el=viewport.current;
+  if(el)el.scrollTo({top:0,left:el.scrollWidth*(index+.5)/5-el.clientWidth/2,behavior:'smooth'});
+ }
  const colorslot=colors[item%6];
  return <section className="kit">
   <header><small>{f.name} · LV. {lv}</small><strong>{skills?'Fähigkeiten':'Ausrüstung'}</strong>
    <button onClick={()=>change(!skills)}>{skills?'Inventar':'Skillbaum'} →</button></header>
   {skills?<div className="tree-area" style={tint(colors[(branch+5)%6])}>
-   <nav>{branches.map((name,i)=>{
-    const Icon=icons[i],used=r.slice(i*5,i*5+5).reduce((a,b)=>a+b,0);
-    return <button key={i} style={tint(colors[(i+5)%6])} aria-pressed={i===branch} onClick={()=>{pick(i*5);confirmReset(false)}}>
-     <Icon weight="fill"/>{i===3?'Geschwindigkeit':name}<b>{used}</b><i style={{width:used*5+'%'}}/>
-    </button>
-   })}</nav>
-   <div className={'skill-web '+(branch===4?'magic':'')}>
+   <div className="talent-board">
+    <nav>{branches.map((name,i)=>{
+     const Icon=icons[i];
+     return <button key={i} title={name} aria-label={name} aria-pressed={i===branch} style={tint(colors[(i+5)%6])} onClick={()=>focusBranch(i)}><Icon weight="fill"/></button>
+    })}<button aria-label="Verkleinern" onClick={()=>scale(.8)}>−</button><button title="Übersicht / Originalgröße" onClick={()=>{const el=viewport.current;if(el)scale(zoom<.95?1/zoom:Math.min(el.clientWidth/1100,el.clientHeight/340,.9)/zoom)}}>{Math.round(zoom*100)}%</button><button aria-label="Vergrößern" onClick={()=>scale(1.25)}>+</button></nav>
+    <div ref={viewport} className="talent-scroll" onWheel={e=>{if(!e.shiftKey)scale(e.deltaY>0?.9:1.1)}} onTouchMove={e=>{
+     if(e.touches.length!==2)return;
+     const a=e.touches[0],b=e.touches[1],d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+     if(pinch.current)scale(d/pinch.current);
+     pinch.current=d;
+    }} onTouchEnd={()=>pinch.current=0}>
+    <div className="talent-map" style={{width:1100*zoom,height:340*zoom,fontSize:zoom*13}}>
+    {branches.map((label,k)=><div key={k} className={'skill-web '+(k===4?'magic':'')} style={tint(colors[(k+5)%6])}>
+    <strong>{label}</strong>
     <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-     {(branch===4?magicPaths:paths).map((d,j)=>{
-      const i=branch*5+j+1;
+     {(k===4?magicPaths:paths).map((d,j)=>{
+      const i=k*5+j+1;
       return <path key={j} d={d} className={r[i]?'learned':r[required(i)]?'available':''}/>
      })}
     </svg>
-    {nodes.slice(branch*5,branch*5+5).map(([name],j)=>{
-     const i=branch*5+j,Icon=talents[i],blocked=required(i)>=0&&!r[required(i)];
-     return <button key={i} className={'node n'+j} data-lit={!!r[i]} data-locked={blocked} aria-pressed={i===selected} aria-label={name+' · Rang '+r[i]+' von 4'} onPointerUp={e=>{if(e.pointerType==="touch"){pick(i);confirmReset(false)}}} onClick={()=>{pick(i);confirmReset(false)}}>
+    {nodes.slice(k*5,k*5+5).map(([name],j)=>{
+     const i=k*5+j,Icon=talents[i],blocked=required(i)>=0&&!r[required(i)];
+     return <button key={i} className={'node n'+j} data-lit={!!r[i]} data-locked={blocked} aria-pressed={i===selected} aria-label={name+' · Rang '+r[i]+' von 4'} onClick={()=>{pick(i);confirmReset(false)}}>
       <Icon weight="fill"/><b>{blocked?<LockKey weight="fill"/>:r[i]===4?<Check weight="bold"/>:r[i]}</b><span>{name}</span>
      </button>
     })}
+    </div>)}
+    </div></div>
    </div>
    <aside>
     <small>◆ {free} {free===1?'Punkt':'Punkte'} frei</small>
@@ -68,18 +92,18 @@ export function WorldKit({save,commit,skills,change}:{save:Save;commit:(s:Save)=
     <div className="ranks" aria-label={'Rang '+rank+' von 4'}>{[1,2,3,4].map(n=><i key={n} data-lit={rank>=n}/>)}</div>
     <p>{nodes[selected][1]}{selected<22?' pro Rang':' · 50 PP'}</p>
     <div className="preview-rank">{talentValue(selected,rank)}{rank<4&&<> → <strong>{talentValue(selected,rank+1)}</strong></>}</div>
-    {locked?<button onClick={()=>pick(prev)}>Erst {nodes[prev][0]} →</button>:<button className="gold" disabled={!free||rank===4} onClick={()=>store({r:r.map((v,i)=>i===selected?v+1:v)})}>{rank===4?'Maximaler Rang':free?(selected>=22&&!rank?'Freischalten':'Rang erhöhen')+' · 1 P':'Keine Punkte frei'}</button>}
+    {locked?<button onClick={()=>{pick(prev);viewport.current?.querySelectorAll(".node")[prev]?.scrollIntoView({block:"nearest",inline:"nearest"})}}>Erst {nodes[prev][0]} →</button>:<button className="gold" disabled={!free||rank===4} onClick={()=>store({r:r.map((v,i)=>i===selected?v+1:v)})}>{rank===4?'Maximaler Rang':free?(selected>=22&&!rank?'Freischalten':'Rang erhöhen')+' · 1 P':'Keine Punkte frei'}</button>}
     {selected>=22&&rank>0&&<button onClick={()=>{open(1);change(false)}}>Zauber einsetzen</button>}
     {rank>0&&<button disabled={rank===1&&dependency!==-1} onClick={()=>store({r:r.map((v,i)=>i===selected?v-1:v)})}>{rank===1&&dependency!==-1?'Benötigt für '+nodes[dependency][0]:'1 Punkt zurückholen'}</button>}
     <button className="reset-tree" disabled={!cost} onClick={()=>reset?store({r:[],spells:[]}):confirmReset(true)}>{reset?'Alle '+cost+' Punkte erstatten?':'Baum zurücksetzen'}</button>
     {reset&&<button onClick={()=>confirmReset(false)}>Abbrechen</button>}
    </aside>
   </div>:<div className="kit-grid">
-   <div className="paperdoll" data-color={save.colors?.[id]}><Outfit id={id} street={build.street} gear={gear} night={save.colors?.[id]===4}/>
+   <div className="paperdoll" data-color={save.colors?.[id]}><Outfit styleId={build.style} id={id} street={build.street} gear={gear} night={save.colors?.[id]===4}/>
     {items.map((_,slot)=>{const i=gearIndex(slot,gear[slot]);return <button key={i} title={equipment[i][0]} style={tint(colors[slot])} aria-label={equipment[i][0]} aria-pressed={active(i)} onClick={()=>{inspect(i);setCollection(tierOf(i)-1);open(0)}}><ItemArt index={i} gear/></button>})}
    </div>
-   <section><nav>{['Tasche','Zauber','Funde','Skin'].map((name,i)=><button key={i} aria-pressed={tab===i} onClick={()=>open(i)}>{name}</button>)}</nav>
-   {tab===0?<><div className="collection-tabs">{collections.map((t,i)=><button key={i} aria-pressed={collection===i} onClick={()=>{setCollection(i);inspect(i*6)}}>{t}</button>)}</div><div className="pack">{Array.from({length:12},(_,j)=>{
+   <section><nav>{['Tasche','Zauber','Funde','Skin','Extras'].map((name,i)=><button key={i} aria-pressed={tab===i} onClick={()=>open(i)}>{name}</button>)}</nav>
+   {tab===4?<Extras save={save} commit={commit}/>:tab===0?<><div className="collection-tabs">{collections.map((t,i)=><button key={i} aria-pressed={collection===i} onClick={()=>{setCollection(i);inspect(i*6)}}>{t}</button>)}</div><div className="pack">{Array.from({length:12},(_,j)=>{
     const i=j<6?collection*6+j:18+j-6;
 
     return <button key={i} style={tint(colors[i%6])} aria-label={i<18?equipment[i][0]:relics[i-18]} aria-pressed={item===i} data-empty={!has(i)} onClick={()=>inspect(i)}><ItemArt index={i<18?i:i-12} gear={i<18}/>{active(i)?<Check/>:!has(i)?<LockKey/>:null}</button>
@@ -92,7 +116,7 @@ export function WorldKit({save,commit,skills,change}:{save:Save;commit:(s:Save)=
     {save.done.map(i=><div key={i}><ItemArt index={12+i}/> {sites[i].item}</div>)}
     <button disabled={save.boost===save.done.length} onClick={()=>commit({...save,boost:save.done.length})}>Alle anlegen</button></>}
    </section>
-   {tab===0?<aside style={tint(colorslot)}><ItemArt index={relic?ri+6:item} gear={!relic}/><small>{relic?grades[ri]:collections[tierOf(item)-1]+' · Ausrüstung'}</small><h3>{relic?relics[ri]:equipment[item][0]}</h3>
+   {tab===4?<aside><small>Aktive Extras</small><h3>Loadout</h3><p>Lege einen Look und ein Kampfitem an. Das Item lädt sich vor jedem Raum wieder auf. Im PvP wird nur dein Look übertragen.</p></aside>:tab===0?<aside style={tint(colorslot)}><ItemArt index={relic?ri+6:item} gear={!relic}/><small>{relic?grades[ri]:collections[tierOf(item)-1]+' · Ausrüstung'}</small><h3>{relic?relics[ri]:equipment[item][0]}</h3>
     <p>{relic?'+'+(ri+1)*4+' LP':equipment[item][1]}</p>
     {has(item)?<button className="gold" onClick={()=>equip(item)}>{active(item)?'Ablegen':'Anlegen'}</button>:<p>{relic?'Aus Beutetruhen':sites[item-1].name+' abschließen oder beim Händler kaufen'}</p>}
    </aside>:tab===3?<aside><small>Charakter-Skin</small><h3>{['Original','Polar','Neon','Gold','Nachtzug'][save.colors?.[id]??0]}</h3><p>Kaufe die Teile beim Händler unter Streetwear. Dein Look gilt für diesen Kämpfer auch in 1vs1 und 2vs2. Im PvP zählt nur das Aussehen.</p></aside>:<aside><small>{tab===1?'Zauberkunst':'Sammlung'}</small><h3>{tab===1?'50 PP':save.done.length+' / '+sites.length}</h3>

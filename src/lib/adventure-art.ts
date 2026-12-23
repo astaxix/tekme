@@ -1,7 +1,8 @@
+import {supplies} from './collection';
 import type {Encounter} from './expedition';
 export const signatures=[
  ['Gleisblitz','#ffb748'],['Pausengong','#54d9ff'],['Chilifeuer','#ff5e39'],['Eissplitter','#90f6ff'],
- ['Blutmond','#fe5988'],['Kettenstoß','#a0dd54'],['Jackpot','#ffce46'],['Drachenfeuer','#ff6834'],['Schallwelle','#eeac58'],['Hofgewitter','#b68dff'],['Zündfunke','#ff4e46'],['Gleissperre','#ffd563'],['Stromstoß','#3de2ff'],['Maskenwirbel','#ee7ecf'],['Kupferbeben','#ff9843'],['Parkplatzduell','#dc9eff'],['Ladenschluss','#ff725a'],['Marktgong','#ffc330'],['Sendepause','#a6bbff'],['Spiegelbild','#86e3ff'],['Notbremse','#ff8046']
+ ['Blutmond','#fe5988'],['Kettenstoß','#a0dd54'],['Jackpot','#ffce46'],['Drachenfeuer','#ff6834'],['Schallwelle','#eeac58'],['Hofgewitter','#b68dff'],['Zündfunke','#ff4e46'],['Gleissperre','#ffd563'],['Stromstoß','#3de2ff'],['Maskenwirbel','#ee7ecf'],['Kupferbeben','#ff9843'],['Parkplatzduell','#dc9eff'],['Ladenschluss','#ff725a'],['Marktgong','#ffc330'],['Sendepause','#a6bbff'],['Spiegelbild','#86e3ff'],['Notbremse','#ff8046'],['Fritteusenfeuer','#ffd648']
 ] as const;
 export function adventureArt(c:CanvasRenderingContext2D,b:Encounter){
  const {attack,world:w}=b;
@@ -24,7 +25,7 @@ export function adventureArt(c:CanvasRenderingContext2D,b:Encounter){
    }
   }
   for(let i=0;i<14;i++){
-   c.rotate(Math.PI/7);c.save();c.translate((40+230*t)*(i%2?.75:1),0);
+   c.save();c.translate(Math.sin(i*42)*145*t,Math.cos(i*13)*68-180*t);c.rotate(healing?0:i*.7);
    c.beginPath();c.moveTo(-14,0);c.lineTo(30,0);
    if(healing){c.moveTo(8,-22);c.lineTo(8,22)}
    if(cast.spell===3){c.moveTo(0,-16);c.lineTo(15,0);c.lineTo(0,16)}
@@ -35,6 +36,19 @@ export function adventureArt(c:CanvasRenderingContext2D,b:Encounter){
  c.textAlign='center';c.font='bold 41px sans-serif';c.lineWidth=8;c.strokeStyle='#130e20';
  function label(text:string,y:number){
   c.strokeText(text,1300,y);c.fillStyle=color;c.fillText(text,1300,y);
+ }
+ for(const i of b.used??[]){
+  const p=w.players[i],elapsed=w.time-(b.useTime?.[i]??-10);
+  if(elapsed>1||!p.build?.supply)continue;
+  c.save();c.translate(p.x+30,925-p.y-100*elapsed);
+  c.globalAlpha=Math.min(1,3-3*elapsed);
+  c.fillStyle='#ffdc87';
+  for(let j=0;j<12;j++){
+   const x=Math.sin(j*31)*116,y=Math.cos(j*16)*60+200-170*elapsed;
+   c.fillRect(x,y,5,16);
+  }
+  const name=supplies[p.build.supply-1][0];
+  c.strokeText(name,0,0);c.fillText(name,0,0);c.restore();
  }
  for(const hit of b.hits){
   const age=w.time-hit.at;
@@ -49,9 +63,9 @@ export function adventureArt(c:CanvasRenderingContext2D,b:Encounter){
   for(const x of attack.lanes){
    const progress=Math.min(1,Math.max(0,1-remaining/1.5));
    c.save();c.translate(x+30,1180);c.scale(1,.21);
-   c.beginPath();c.arc(0,0,attack.radius,0,Math.PI*2);
+   c.beginPath();c.rect(-attack.radius,-40,attack.radius*2,80);
    c.fillStyle='#380f1caf';c.fill();c.strokeStyle='#ff7659';c.lineWidth=7;c.stroke();
-   c.beginPath();c.arc(0,0,attack.radius*progress,0,Math.PI*2);
+   c.beginPath();c.rect(-attack.radius,-40,attack.radius*2*progress,80);
    c.fillStyle='#ff58296e';c.fill();c.strokeStyle='#ffe3a3';c.lineWidth=5;c.stroke();c.restore();
    if(remaining>0){
     c.fillStyle='#ffcb81';c.strokeText('!',x+30,1150);c.fillText('!',x+30,1150);
@@ -80,7 +94,7 @@ export function insignia(c:CanvasRenderingContext2D,site:number,time:number){
   c.moveTo(0,0);c.lineTo(d*74,-26);c.lineTo(d*51,3);c.lineTo(d*67,0);c.lineTo(d*40,18);c.lineTo(0,12);
  }
  c.closePath();c.stroke();c.fill();
- c.beginPath();c.arc(0,0,31,0,Math.PI*2);c.fillStyle='#181326';c.fill();c.strokeStyle=color;c.stroke();
+ c.beginPath();c.moveTo(0,-37);c.lineTo(34,0);c.lineTo(0,37);c.lineTo(-34,0);c.closePath();c.fillStyle='#181326';c.fill();c.strokeStyle=color;c.stroke();
  c.fillStyle=color;c.textAlign='center';c.textBaseline='middle';c.font='bold 40px sans-serif';
- c.fillText(['ϟ','♟','✦','❄','☾','★','7','♛','♦','⚡','⚙','⌚','↯','♧','✧','◆','✦','★','▶','◇','ϟ'][site],0,2);c.restore();
+ c.fillText(['ϟ','♟','✦','❄','☾','★','7','♛','♦','⚡','⚙','⌚','↯','♧','✧','◆','✦','★','▶','◇','ϟ','M'][site],0,2);c.restore();
 }
