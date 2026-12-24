@@ -1,6 +1,6 @@
 'use client';
 import {finish,routes} from '@/lib/bahnhofstrasse';
-import {preloadBattle} from '@/lib/battle-renderer';
+import {preloadBattle,preloadStreet} from '@/lib/battle-renderer';
 import {teamScene} from '@/lib/decks';
 import {Portrait} from './ArenaMenu';
 import {supplies} from '@/lib/collection';
@@ -44,7 +44,7 @@ export default function StoryFight({battle,onLoaded,online,slot,input,muted,host
   const background=new Image();background.src=route?.asset??teamScene(site.id);
   if(route)preloadBattle(route.patrols.map(p=>p.id),site.id);
   let live=true;
-  Promise.all([renderer.ready,background.decode().catch(()=>{})]).then(()=>{if(live){ready=true;onLoaded()}});
+  Promise.all([renderer.ready,route&&preloadStreet(battle.site),background.decode().catch(()=>{})]).then(()=>{if(live){ready=true;onLoaded()}});
   const key=(e:KeyboardEvent)=>{const k=keys[e.key.toLowerCase()];if(k){e.preventDefault();input.current[k]=e.type==='keydown'}};
   const clear=()=>{input.current=blankInput()};
   clear();window.addEventListener('keydown',key);window.addEventListener('keyup',key);window.addEventListener('blur',clear);

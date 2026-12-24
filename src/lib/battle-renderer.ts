@@ -76,6 +76,32 @@ const poseScale=[
 const names=['dennis','robin','florian','backennecker','laura','karin','bettina','harald','mila','crew9','crew10','crew11','crew12','crew13','crew14','crew15','crew16','crew17','crew18','crew19','crew20','crew21','crew22','crew23','crew24','crew25','crew26','crew27','crew28','crew29','crew30'];
 const images=new Map<string,HTMLImageElement>();
 function load(src:string){let image=images.get(src);if(!image){image=new Image();image.decoding='async';image.src=src;images.set(src,image);}return image;}
+// The facade and its neighbors share a world coordinate, including on the return trip.
+const fronts:Partial<Record<number,{start:number;end:number;top:number;height:number}>>={
+ 0:{start:8500,end:12800,top:1,height:338},
+ 2:{start:19200,end:23550,top:343,height:381},
+ 7:{start:19200,end:23550,top:728,height:296}
+};
+const streetAsset='/street-fronts.webp';
+let streetCanvas:HTMLCanvasElement|undefined;
+function streetLayer(){
+ if(streetCanvas)return streetCanvas;
+ const image=load(streetAsset);
+ if(!image.naturalWidth)return;
+ const layer=document.createElement('canvas');
+ layer.width=image.naturalWidth;layer.height=image.naturalHeight;
+ const ctx=layer.getContext('2d')!;
+ ctx.drawImage(image,0,0);
+ const edge=ctx.createLinearGradient(0,0,layer.width,0);
+ edge.addColorStop(0,'transparent');edge.addColorStop(.025,'black');
+ edge.addColorStop(.975,'black');edge.addColorStop(1,'transparent');
+ ctx.globalCompositeOperation='destination-in';
+ ctx.fillStyle=edge;ctx.fillRect(0,0,layer.width,layer.height);
+ return streetCanvas=layer;
+}
+export function preloadStreet(site:number){
+ if(fronts[site])return load(streetAsset).decode().catch(()=>{});
+}
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
 const ease=(t:number)=>1-Math.pow(1-clamp(t,0,1),3);
 type Particle={x:number;y:number;vx:number;vy:number;life:number;max:number;size:number;warm:boolean;dust:boolean};
@@ -745,11 +771,11 @@ export class BattleRenderer{
      const x=(i*strip-offset)*this.w/2600;
      if(x<this.w&&x+sw>0)c.drawImage(image,0,256*i+(road.site===7?5:2),1536,250,x,0,sw+1,this.h);
     }
-    // Blend into the existing venue as this player reaches the last block.
-    if((road.site===2||road.site===7)&&offset>19000){
-     c.globalAlpha=Math.min(1,(offset-19000)/1200);
-     c.drawImage(this.stage,0,0,this.w,this.h);
-     c.globalAlpha=1;
+    const front=fronts[road.site??0];
+    if(front&&offset+2600>front.start&&offset<front.end){
+     const layer=streetLayer();
+     if(layer)c.drawImage(layer,0,front.top,1536,front.height,
+      (front.start-offset)*this.w/2600,0,(front.end-front.start)*this.w/2600,this.h);
     }
     const shade=c.createLinearGradient(0,0,0,this.h);
     this.sky?.forEach((color,i)=>shade.addColorStop(i/2,color));
