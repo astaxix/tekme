@@ -101,7 +101,7 @@ function strike(p:Player,q:Player,amount:number,melee=false){
  hurt(q,amount);
 }
 
-import {scenery,roadProps,springFooting,type Prop} from './world-props';
+import {scenery,routeProps,springFooting,type Prop} from './world-props';
 import {decks,TEAM_WIDTH,type Deck} from './decks';
 import type {ArenaId} from './arenas';
 function floorAt(p:Player){return p.base??0}
@@ -728,7 +728,7 @@ export function step(w:World,dt:number){
    const maxMove=Math.max(0,(q.x-p.x)*p.facing-BODY_DISTANCE);
    p.x=Math.max(stageStart(w),Math.min(stageEnd(w),p.x+p.facing*Math.min(maxMove,(u-prev)*MAUSIG.distance)));
    p.y=floorAt(p)+4*MAUSIG.height*u*(1-u);p.vy=0;
-  }else gravity(p,dt,w.arena?decks[w.arena]:undefined,w.time,w.road?roadProps:w.partySize&&w.arena?scenery[w.arena]:undefined);
+  }else gravity(p,dt,w.arena?decks[w.arena]:undefined,w.time,w.road?routeProps(w.road.site):w.partySize&&w.arena?scenery[w.arena]:undefined);
   if(p.bounceAt!==undefined){p.vx=0;continue;}
   if(p.stun>0){p.vx=0;p.stun=Math.max(0,p.stun-dt);p.action='hit';p.actionTime=0;continue;}
   if(p.action==='hit'&&p.actionTime<.26){p.vx=0;continue;}
@@ -858,7 +858,7 @@ export function step(w:World,dt:number){
   if(moveDiagonal(w,p,q,dt))continue;
   if(input.block&&grounded(p)){p.vx=0;p.action='block';continue;}
   if(input.up&&grounded(p)&&!p.jumpHeld){
-   const props=w.road?roadProps:w.partySize&&w.arena?scenery[w.arena]:undefined;
+   const props=w.road?routeProps(w.road.site):w.partySize&&w.arena?scenery[w.arena]:undefined;
    if(props)p.bounced=false;
    const height=props?Math.max(...props.map(d=>d.height)):w.arena?decks[w.arena].height:0;
    p.vy=props?Math.sqrt(3000*Math.max(180,height+44-floorAt(p))):w.arena&&!p.base?Math.sqrt(3000*(height+44)):590;p.vy*=1+.05*(p.build?.r[18]??0);p.y+=1;

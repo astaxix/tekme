@@ -62,7 +62,7 @@ test('Story advances in sequence, stops for the train and ends in Mainz',()=>{
 });
 
 test('Online story uses the original rivals and preserves existing train and Mainz saves',()=>{
- assert.deepEqual(journey.slice(4,8),[8,15,9,10]);
+ assert.deepEqual(journey.slice(2,8),[8,2,7,15,9,10]);
  for(const [site,ids] of [[0,[26]],[1,[30]],[2,[9]],[7,[11]],[8,[10]],[15,[5]],[9,[5]],[10,[2]],[trainSite,[26]],[16,[0]],[17,[18]],[18,[13]],[19,[6]]] as const){
   assert.equal(waves(site),ids.length);
   ids.forEach((id,i)=>{
@@ -126,4 +126,12 @@ test('PvP transfers only the chosen fighter’s appearance',()=>{
  assert.deepEqual(unpack(appearance(s,1)),{street:5,color:4,gear:[3,2,1,2,3,1]});
  assert.equal(appearance(s,2),0);
  assert.deepEqual(unpack(appearance(s,1)),unpack(appearance({...s,loadouts:{1:{...s.loadouts[1],r:[],spells:[]}}},1)));
+});
+
+test('Hall route preserves old clears but a reset replays Express',()=>{
+ const old={...starter(1),routeVersion:2,step:4,done:[0,1,2,7]};
+ assert.equal(journeyStep(old),2);
+ const side=reward(old,'side',12,1);
+ assert.equal(journeyStep(reward(side,'hall',8,1)),5);
+ assert.equal(journeyStep(reward({...old,routeVersion:3,step:2},'new',8,1)),3);
 });

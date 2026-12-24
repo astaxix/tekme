@@ -9,7 +9,7 @@ import rap28 from './rap28.json';
 import {rapPose,rapArt,dodgeArt} from './rap-art';
 import {enemy} from './engine';
 import {scrollX,strip,pickups,routes} from './bahnhofstrasse';
-import {scenery,drawProps,roadProps} from './world-props';
+import {scenery,drawProps,routeProps} from './world-props';
 import {decks,TEAM_WIDTH,TEAM_HEIGHT,BASELINE,teamScene} from './decks';
 import {currentTechnique} from './engine';
 import {turnPose,wind} from './directional';
@@ -99,7 +99,12 @@ function streetLayer(){
  ctx.fillStyle=edge;ctx.fillRect(0,0,layer.width,layer.height);
  return streetCanvas=layer;
 }
+const hallStops=[
+ {start:0,src:'/team-villa.webp'},
+ {start:15750,src:'/world-hood.webp'}
+];
 export function preloadStreet(site:number){
+ if(site===8)return Promise.all(hallStops.map(({src})=>load(src).decode().catch(()=>{})));
  if(fronts[site])return load(streetAsset).decode().catch(()=>{});
 }
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
@@ -771,6 +776,11 @@ export class BattleRenderer{
      const x=(i*strip-offset)*this.w/2600;
      if(x<this.w&&x+sw>0)c.drawImage(image,0,256*i+(road.site===7?5:2),1536,250,x,0,sw+1,this.h);
     }
+    if(road.site===8)for(const {start,src} of hallStops){
+     const x=(start-offset)*this.w/2600;
+     const stop=load(src);
+     if(x<this.w&&x>-this.w&&stop.naturalWidth)c.drawImage(stop,x,0,this.w+1,this.h);
+    }
     const front=fronts[road.site??0];
     if(front&&offset+2600>front.start&&offset<front.end){
      const layer=streetLayer();
@@ -801,7 +811,7 @@ export class BattleRenderer{
    c.translate(-offset,0);
    pickups.forEach((x,i)=>{
     if(road.collected&(1<<i)||x<offset-100||x>offset+2700)return;
-    const y=FLOOR-roadProps[i].height-132+Math.sin(this.clock*4+i)*12;
+    const y=FLOOR-routeProps(road.site)[i].height-132+Math.sin(this.clock*4+i)*12;
     c.save();c.translate(x,y);c.rotate(Math.PI/4);c.shadowBlur=15;c.shadowColor='#ffd15c';
     c.fillStyle='#ffae32';c.fillRect(-24,-24,48,48);c.fillStyle='#fff7bd';c.fillRect(-15,-15,30,30);c.restore();
    });
@@ -812,7 +822,7 @@ export class BattleRenderer{
     if(train.naturalWidth)c.drawImage(train,80,FLOOR-900,2380,705);
    }
    const deck=decks[world.arena];
-   const props=road?roadProps.filter(p=>p.x+p.width>=offset-60&&p.x<=offset+2700):world.partySize?scenery[world.arena]:undefined;
+   const props=road?routeProps(road.site).filter(p=>p.x+p.width>=offset-60&&p.x<=offset+2700):world.partySize?scenery[world.arena]:undefined;
    if(props){
     const loads=world.players.filter(p=>p.bounceAt!==undefined);
     drawProps(c,load('/world-props.webp'),props,FLOOR,loads);

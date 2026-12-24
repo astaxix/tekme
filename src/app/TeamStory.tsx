@@ -240,7 +240,7 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
  {panel!=='gear'&&panel!=='skills'&&(panel!=='lobby'||!save)&&<div className="town-overlay"><article className="quest-box" data-mission={typeof panel==="number"&&!!site} data-stop={panel==="story"}>
  {save&&panel==='story'&&<Journey follow={!host} key={step} step={step} reset={()=>{
   if(!host||!record.current)return;
-  commit({...record.current,routeVersion:2,step:0});
+  commit({...record.current,routeVersion:3,step:0});
   city(false);
   message('Story neu gestartet · Bahnhof Sprendlingen');
  }} next={()=>{

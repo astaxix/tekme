@@ -4,7 +4,7 @@ import {FIGHTERS} from './fighters';
 import type {ArenaId} from './arenas';
 
 import {routes,pickups} from './bahnhofstrasse';
-import {roadProps} from './world-props';
+import {routeProps} from './world-props';
 import {activate} from './extras';
 export type Mode='world'|'normal'|'raid'|'daily'|'endless';
 export const today=()=>Math.floor(Date.now()/86400000);
@@ -19,7 +19,7 @@ export const sites=[
  {id:'igs',name:'IGS',x:1195,y:797,boss:20,item:'Teamabzeichen',title:'Die Schulhof-Liga',story:'Drei Gegner, ein Pokal. Gewinne das Turnier am Klettergerüst und hol dir das Teamabzeichen.'},
  {id:'casino',name:'Casino Fun',x:1240,y:370,boss:1,item:'Goldener Chip',title:'Tresor 777',story:'Drei goldene Schlüssel öffnen den Tresor. Im Inneren lauert die Jackpot-Crew.'},
  {id:'asia',name:'Asia Bistro',x:1310,y:557,boss:11,item:'Drachenschuppe',title:'Der goldene Drache',story:'Die drei Fragmente zeigen auf das Bistro. Mike hält die Zeit an. Bring die Bahnhofsuhr wieder zum Laufen!'},
- {id:'halle',name:'Wißberghalle',x:0,y:0,boss:10,item:'Siegerband',title:'Letzte Runde',story:'Thorsten hält den Seiteneingang verschlossen. Gewinne das Turnier auf dem Vorplatz.'},
+ {id:'halle',name:'Wißberghalle',x:0,y:0,boss:10,item:'Siegerband',title:'Letzte Runde',story:'Lauf von der Villa zur IGS. Hinter der Alten Hood führt die Stettiner Straße zur Halle. Dort wartet Thorsten.'},
  {id:'hood',name:'Alte Hood',x:0,y:0,boss:5,item:'Hausschlüssel',title:'Zurück im Hof',story:'Karin fordert eine Revanche. Besiege sie, um den Garagenschlüssel zu bekommen.'},
  {id:'morchel',name:'Autohaus Morchel',x:0,y:0,boss:2,item:'Zündkerze',title:'Volle Drehzahl',story:'Ein Motor heult auf. Kämpfe dich am Showroom vorbei und fordere Florian heraus.'},
  {id:'mainz',name:'Mainz Hauptbahnhof',x:0,y:0,boss:10,item:'Messingfahrkarte',title:'Gleis null',story:'Der Zug aus Sprendlingen rollt in Mainz ein. Die Bahnhofsuhr zeigt wieder 03:17. Hinter der Gleiswache liegt eine Fahrkarte ohne Ziel.'},
@@ -38,9 +38,13 @@ export const trainSite=20;
 export const foes=sites.map(({boss},i)=>['Gleiswache','Der Zeitdieb','Maskenkönigin','Der Kellermeister'][i-11]??FIGHTERS[boss].name);
 export const keys=[{x:520,y:226,name:'Weinberg'},{x:985,y:210,name:'Kirche'},{x:831,y:924,name:'Freibad'}];
 export type Save={styles?:number;supplies?:number;streetOwned?:number;routeVersion?:number;step?:number;mainz?:boolean;bought?:number[];loadouts?:Record<number,Build>;colors?:Record<number,number>;paths?:Record<number,number>;skills?:Record<number,number>;worldDay?:number;ranked?:boolean;relics?:number[];equipped?:Record<number,number>;raidWeek?:number;talents?:Record<number,number>;daily?:number;best?:number;fighter:number;xp:Record<number,number>;coins:number;x:number;y:number;done:number[];keys:number[];job:number;wins:number;claims:string[];boost:number};
-export const journey=[0,1,2,7,8,15,9,10,trainSite,11,12,13,14,21];
+export const journey=[0,1,8,2,7,15,9,10,trainSite,11,12,13,14,21];
 export function journeyStep(s:Save){
- if(s.step!==undefined)return s.routeVersion!==2&&s.step>journey.indexOf(15)?s.step+1:s.step;
+ if(s.step!==undefined){
+  if((s.routeVersion??1)<2&&s.step>journey.indexOf(15))return s.step+1;
+  if((s.routeVersion??1)<3&&s.step>=2&&s.step<=4)return 2;
+  return s.step;
+ }
  // Older saves have only a list of first clears. Keep the train interlude.
  const missing=journey.findIndex(i=>!s.done.includes(i));
  return missing<0?journey.length:missing;
@@ -79,7 +83,14 @@ export function reward(s:Save,id:string,site:number,wave:number,mode:Mode="norma
  if(mode==='daily')next.daily=today();
  if(mode==='endless')next.best=Math.max(s.best||0,wave);
  const step=journeyStep(s);
- return {...next,routeVersion:2,step:final&&journey[step]===site?step+1:step,claims:[...s.claims.slice(-49),id],wins:s.wins+1,done:first?[...s.done,site]:s.done};
+ let nextStep=step;
+ if(final&&journey[step]===site){
+  nextStep++;
+  // Older saves may have cleared Express and the bistro before the hall.
+  if(site===8&&(s.routeVersion??1)<3)nextStep=Math.max(nextStep,(s.step??2)+1);
+ }
+ const pendingHall=step===2&&nextStep===2&&s.step!==undefined&&(s.routeVersion??1)<3;
+ return {...next,routeVersion:pendingHall?s.routeVersion:3,step:pendingHall?s.step:nextStep,claims:[...s.claims.slice(-49),id],wins:s.wins+1,done:first?[...s.done,site]:s.done};
 }
 export const waves=(site:number,mode:Mode="normal")=>mode==="daily"||mode==="world"?1:mode==="raid"?5:mode==="endless"?Infinity:site<3||site>=15||(site>=7&&site<=10)?1:3;
 export type Member={build?:Build;color?:number;path?:number;skill?:number;relic?:number;talent?:number;id:string;name:string;fighter:number;level:number;x:number;y:number;last:number;ready:boolean};
@@ -143,7 +154,7 @@ export function simulate(b:Encounter,dt:number){
   if(dist<950)road.alert=true;
   pickups.forEach((x,i)=>{
    if(road.collected&(1<<i))return;
-   const collector=team.find(p=>p.hp>0&&Math.abs(p.x-x)<112&&p.y>=roadProps[i].height-10);
+   const collector=team.find(p=>p.hp>0&&Math.abs(p.x-x)<112&&p.y>=routeProps(road.site)[i].height-10);
    if(!collector)return;
    road.collected|=1<<i;
    collector.energy=Math.min(100,collector.energy+15);

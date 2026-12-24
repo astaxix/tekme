@@ -124,3 +124,11 @@ export const roadProps=[
  prop('wall',12100,780),prop('flowers',13700,610),prop('bench',15900,620),
  prop('crates',17500,580),prop('crates',19500,490),prop('cart',20500,490)
 ];
+
+const hallProps=[
+ prop('bench',1150,480),prop('flowers',2650,410),prop('coupe',3980,820),
+ prop('bins',6110,450),prop('bench',7550,600),prop('flowers',9480,480),
+ prop('wagon',12100,820),prop('vault',13700,490),prop('bins',15900,470),
+ prop('trampoline',17500,600),prop('flowers',19500,510),prop('vault',20500,490)
+];
+export const routeProps=(site:number)=>site===8?hallProps:roadProps;

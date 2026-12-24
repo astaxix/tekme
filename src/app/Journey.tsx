@@ -5,10 +5,10 @@ import {ARENAS} from '@/lib/arenas';
 const stops=[
  ['Gleis 1 · Sprendlingen','Die Bahnhofsuhr springt von 03:17 auf 03:17. Ein Zug ohne Licht rauscht durch den Bahnhof. Auf der Bank liegt die halbe Fahrkarte deiner Schwester. Die Spur führt zum Netto am Ende der Bahnhofstraße.','Fahrkarte aufheben'],
  ['Der Schulweg','Auf der Rückseite steht „Wenn die Glocke zweimal schlägt“. Du hörst einen einzelnen Schlag vom Schulhof.','Dem Echo folgen'],
- ['Die Pausenhalle','Im Glockenturm hängt eine warme Tüte. Auf dem Bon steht eine Lieferzeit von morgen. Der Fahrer wartet noch am Imbiss.','Bon mitnehmen'],
+ ['Die Durchsage','Auf dem Schulhof knistert der Lautsprecher. „Treffpunkt Villa. Über die IGS durch den alten Hof zur Halle. Unter der Tribüne liegt etwas für dich.“','Zur Villa'],
+ ['Unter der Tribüne','Zwischen den Sitzreihen liegt euer Mannschaftsfoto. Auf der Rückseite klebt ein Bon von Express. Das Lieferdatum ist morgen.','Zum Imbiss'],
  ['Am Küchentisch','Du legst die drei Papierstücke zusammen. Heißer Dampf lässt goldene Schrift erscheinen. Ein Drache windet sich um die Adresse des Bistros.','Spur aufnehmen'],
- ['Die Durchsage','03:18. Endlich. Aus dem Lautsprecher knistert die Stimme deiner Schwester. „In der Halle … unter der Tribüne …“ Dann bricht die Verbindung ab.','Zur Halle laufen'],
- ['Unter der Tribüne','Zwischen den Sitzreihen findest du euer altes Mannschaftsfoto. Auf dem Bild steht Karins Nummer. Sie bestellt dich zum Parkplatz in der Elisabethenstraße.','Karin treffen'],
+ ['Die Nummer','Auf dem Foto wird eine Telefonnummer sichtbar. Karin geht sofort ran. „Komm zum Parkplatz in der Elisabethenstraße.“','Karin treffen'],
  ['Der rote Kreis','Karin dreht das Foto um. Ein roter Kreis markiert euren alten Innenhof. „Ich nehme die Abkürzung. Wer zuerst da ist, bekommt die Revanche!“','Zum Innenhof'],
  ['Die alte Garage','Der Schlüssel passt. Im Staub liegt ein defektes Zündmodul der Bahn. Nur die Werkstatt an der Kreuznacher Straße hat noch Ersatz.','Modul einpacken'],
  ['Sprendlingen · Gleis 1','Mit der Zündkerze erwacht der Triebwagen. Im letzten Fenster siehst du deine Schwester. Die Türen öffnen sich nur für einen Moment.','In den Zug steigen'],

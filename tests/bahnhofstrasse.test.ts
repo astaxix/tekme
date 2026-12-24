@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {encounter,simulate} from '../src/lib/expedition';
 import {finish,scrollX} from '../src/lib/bahnhofstrasse';
 
-for(const site of [0,1,2,7])for(const size of [1,4])test('Route '+site+' with '+size+' players',()=>{
+for(const site of [0,1,2,7,8])for(const size of [1,4])test('Route '+site+' with '+size+' players',()=>{
  const members=Array.from({length:size},(_,i)=>({id:String(i),name:'A',level:1,fighter:1,x:0,y:0,ready:true,last:0}));
  const battle=encounter(members,site,1,'run',0),w=battle.world;
  w.phase='fight';
@@ -20,11 +20,11 @@ for(const site of [0,1,2,7])for(const size of [1,4])test('Route '+site+' with '+
  assert.deepEqual([...seen],[0,1,2,3,4,5]);
  assert.ok(w.players[0].x>=finish);
  assert.equal(w.phase,'fight');
- assert.equal(w.players[size].character,({0:0,1:30,2:9,7:11} as Record<number,number>)[site]);
+ assert.equal(w.players[size].character,({0:0,1:30,2:9,7:11,8:10} as Record<number,number>)[site]);
  w.players[size].hp=0;
  simulate(battle,1/60);
  assert.equal(w.winner,0);
- assert.equal(encounter(members,8,1,'later',0).world.road,undefined);
+ assert.equal(encounter(members,15,1,'later',0).world.road,undefined);
 });
 
 test('A guest can run ahead without moving the leader camera',()=>{
