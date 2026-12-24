@@ -1,5 +1,5 @@
 'use client';
-import {finish,routes} from '@/lib/bahnhofstrasse';
+import {routeFinish,routes} from '@/lib/bahnhofstrasse';
 import {preloadBattle,preloadStreet} from '@/lib/battle-renderer';
 import {teamScene} from '@/lib/decks';
 import {Portrait} from './ArenaMenu';
@@ -28,6 +28,7 @@ export default function StoryFight({battle,onLoaded,online,slot,input,muted,host
  latest.current=battle;
  const [hudWorld,setHudWorld]=useState(battle.world);
  const [status,setStatus]=useState('Arena laden …');
+ const finish=routeFinish(battle.site);
  const route=battle.world.road?routes[battle.site]:undefined;
  const rival=battle.mode==="endless"?battle.world.players.at(-1)!.character:namedRival(battle.site,battle.wave,battle.mode);
  const guard=watchType(battle.site,battle.wave,battle.mode);

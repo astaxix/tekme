@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {encounter,simulate} from '../src/lib/expedition';
-import {finish,scrollX} from '../src/lib/bahnhofstrasse';
+import {routeFinish,scrollX} from '../src/lib/bahnhofstrasse';
 
 for(const site of [0,1,2,7,8])for(const size of [1,4])test('Route '+site+' with '+size+' players',()=>{
+ const finish=routeFinish(site);
  const members=Array.from({length:size},(_,i)=>({id:String(i),name:'A',level:1,fighter:1,x:0,y:0,ready:true,last:0}));
  const battle=encounter(members,site,1,'run',0),w=battle.world;
  w.phase='fight';

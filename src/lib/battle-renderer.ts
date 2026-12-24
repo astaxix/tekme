@@ -8,7 +8,7 @@ import rap27 from './rap27.json';
 import rap28 from './rap28.json';
 import {rapPose,rapArt,dodgeArt} from './rap-art';
 import {enemy} from './engine';
-import {scrollX,strip,pickups,routes} from './bahnhofstrasse';
+import {scrollX,strip,routes} from './bahnhofstrasse';
 import {scenery,drawProps,routeProps} from './world-props';
 import {decks,TEAM_WIDTH,TEAM_HEIGHT,BASELINE,teamScene} from './decks';
 import {currentTechnique} from './engine';
@@ -99,13 +99,53 @@ function streetLayer(){
  ctx.fillStyle=edge;ctx.fillRect(0,0,layer.width,layer.height);
  return streetCanvas=layer;
 }
+// Each block occupies a permanent world interval, shared by every camera.
 const hallStops=[
- {start:0,src:'/team-villa.webp'},
- {start:15750,src:'/world-hood.webp'}
+ ...[0,1,2,3].map(row=>({start:row*3600,src:'/kronau.webp',row})),
+ ...[0,1].map(row=>({start:14400+row*3600,src:'/hofstrasse.webp',row})),
+ {start:21600,src:'/hallenweg.webp',row:2},
+ {start:24200,src:'/hofstrasse.webp',row:2},
+ {start:27800,src:'/world-hood.webp',row:-1},
+ {start:30400,src:'/hofstrasse.webp',row:3}
 ];
+const oak='/street-oak.webp',pavement='/world-hood.webp';
 export function preloadStreet(site:number){
- if(site===8)return Promise.all(hallStops.map(({src})=>load(src).decode().catch(()=>{})));
- if(fronts[site])return load(streetAsset).decode().catch(()=>{});
+ const assets=[oak,pavement];
+ if(site===8)assets.push('/hofstrasse.webp','/hallenweg.webp');
+ if(fronts[site])assets.push(streetAsset);
+ return Promise.all(assets.map(src=>load(src).decode().catch(()=>{})));
+}
+
+// Both edges of each mirrored paving tile share the same pixels as its neighbor.
+function streetscape(c:CanvasRenderingContext2D,w:number,h:number,offset:number,site:number){
+ const ground=load(pavement),tree=load(oak);
+ const curb=Math.round(h*.79);
+ if(ground.naturalWidth){
+  const tile=w*.65;
+  const first=Math.floor(offset/1690);
+  for(let i=first;i<=first+2;i++){
+   const x=Math.round((i*1690-offset)*w/2600);
+   c.save();c.translate(x+(i%2?Math.ceil(tile):0),curb);
+   if(i%2)c.scale(-1,1);
+   c.drawImage(ground,0,ground.naturalHeight*.79,ground.naturalWidth*.65,ground.naturalHeight*.21,0,0,Math.ceil(tile)+1,h-curb);
+   c.restore();
+  }
+  const shade=c.createLinearGradient(0,curb,0,h);
+  shade.addColorStop(0,'#1b1422aa');shade.addColorStop(.18,'#24192518');shade.addColorStop(1,'#23152855');
+  c.fillStyle=shade;c.fillRect(0,curb,w,h-curb);
+ }
+ if(!tree.naturalWidth)return;
+ const joins=site===8?hallStops.slice(1).map(stop=>stop.start):[strip,2*strip,3*strip];
+ if(site===0)joins.push(8500);
+ for(const [i,at] of joins.entries()){
+  const x=(at-offset)*w/2600;
+  if(x<-.23*w||x>1.23*w)continue;
+  const width=w*(i%2?.34:.41),height=h*(i%2?.87:1.04);
+  c.save();c.translate(x,h*.81);
+  if(i%2)c.scale(-1,1);
+  c.drawImage(tree,-width*.485,-height,width,height);
+  c.restore();
+ }
 }
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
 const ease=(t:number)=>1-Math.pow(1-clamp(t,0,1),3);
@@ -772,21 +812,25 @@ export class BattleRenderer{
    const image=load(routes[road.site??0]!.asset);
    if(image.naturalWidth){
     const sw=this.w*strip/2600;
-    for(let i=0;i<4;i++){
+    if(road.site!==8)for(let i=0;i<4;i++){
      const x=(i*strip-offset)*this.w/2600;
-     if(x<this.w&&x+sw>0)c.drawImage(image,0,256*i+(road.site===7?5:2),1536,250,x,0,sw+1,this.h);
+     if(x<this.w&&x+sw>0)c.drawImage(image,0,256*i+(road.site===7?5:2),1536,250,x,0,sw+1,this.h*.86);
     }
-    if(road.site===8)for(const {start,src} of hallStops){
-     const x=(start-offset)*this.w/2600;
-     const stop=load(src);
-     if(x<this.w&&x>-this.w&&stop.naturalWidth)c.drawImage(stop,x,0,this.w+1,this.h);
-    }
+    if(road.site===8)hallStops.forEach(({start,src,row},i)=>{
+     const end=hallStops[i+1]?.start??34000;
+     if(end<offset||start>offset+2600)return;
+     const stop=load(src),x=(start-offset)*this.w/2600,width=(end-start)*this.w/2600+1;
+     if(!stop.naturalWidth)return;
+     if(row<0)c.drawImage(stop,x,0,width,this.h);
+     else c.drawImage(stop,0,row*256+2,src==='/hallenweg.webp'?980:1536,250,x,0,width,this.h*.86);
+    });
     const front=fronts[road.site??0];
     if(front&&offset+2600>front.start&&offset<front.end){
      const layer=streetLayer();
      if(layer)c.drawImage(layer,0,front.top,1536,front.height,
-      (front.start-offset)*this.w/2600,0,(front.end-front.start)*this.w/2600,this.h);
+      (front.start-offset)*this.w/2600,0,(front.end-front.start)*this.w/2600,this.h*.86);
     }
+    streetscape(c,this.w,this.h,offset,road.site??0);
     const shade=c.createLinearGradient(0,0,0,this.h);
     this.sky?.forEach((color,i)=>shade.addColorStop(i/2,color));
     c.fillStyle=shade;c.fillRect(0,0,this.w,this.h);
@@ -809,9 +853,10 @@ export class BattleRenderer{
   c.save();c.translate(this.w/2-(team?this.w*TEAM_WIDTH/5200:this.cameraX*unit)+Math.sin(this.clock*95)*shake*unit,this.h*(team?BASELINE:.805)-FLOOR*unit+Math.cos(this.clock*112)*shake*.25*unit);c.scale(team?this.w/2600:unit,unit);c.imageSmoothingEnabled=false;
   if(road){
    c.translate(-offset,0);
-   pickups.forEach((x,i)=>{
+   routeProps(road.site).forEach((prop,i)=>{
+    const x=prop.x+prop.width/2;
     if(road.collected&(1<<i)||x<offset-100||x>offset+2700)return;
-    const y=FLOOR-routeProps(road.site)[i].height-132+Math.sin(this.clock*4+i)*12;
+    const y=FLOOR-prop.height-132+Math.sin(this.clock*4+i)*12;
     c.save();c.translate(x,y);c.rotate(Math.PI/4);c.shadowBlur=15;c.shadowColor='#ffd15c';
     c.fillStyle='#ffae32';c.fillRect(-24,-24,48,48);c.fillStyle='#fff7bd';c.fillRect(-15,-15,30,30);c.restore();
    });

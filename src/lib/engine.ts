@@ -1,4 +1,4 @@
-import {finish,type Road} from './bahnhofstrasse';
+import {routeFinish,type Road} from './bahnhofstrasse';
 import type {Build} from './world-build';
 import {FIGHTERS} from './fighters';
 import {THIRD} from './special-three';
@@ -147,7 +147,7 @@ function gravity(p:Player,dt:number,d:Deck|undefined,time:number,props?:Prop[]){
  }
  if(p.y<=floorAt(p)){p.y=floorAt(p);p.vy=0}
 }
-export function stageEnd(w:World){if(w.road)return finish+1000;return (w.partySize||w.players.length===4)?TEAM_WIDTH-EDGE:WIDTH+DUEL_EXTENSION-EDGE}
+export function stageEnd(w:World){if(w.road)return routeFinish(w.road.site)+1000;return (w.partySize||w.players.length===4)?TEAM_WIDTH-EDGE:WIDTH+DUEL_EXTENSION-EDGE}
 export function teamWorld(ids:number[],round:number,power:number,arena:ArenaId="mcdonalds"){
  if(ids.length!==4)throw Error('Vier Kämpfer erforderlich');
  const w=createWorld(ids[0],ids[1]);

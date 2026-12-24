@@ -3,7 +3,7 @@ import {hurt,blankInput,createWorld,enemy,sanitizeInput,step,type World} from '.
 import {FIGHTERS} from './fighters';
 import type {ArenaId} from './arenas';
 
-import {routes,pickups} from './bahnhofstrasse';
+import {routes} from './bahnhofstrasse';
 import {routeProps} from './world-props';
 import {activate} from './extras';
 export type Mode='world'|'normal'|'raid'|'daily'|'endless';
@@ -152,9 +152,10 @@ export function simulate(b:Encounter,dt:number){
  const front=Math.max(...team.filter(p=>p.hp>0).map(p=>p.x));
  if(road&&w.phase==='fight'){
   if(dist<950)road.alert=true;
-  pickups.forEach((x,i)=>{
+  routeProps(road.site).forEach((prop,i)=>{
+    const x=prop.x+prop.width/2;
    if(road.collected&(1<<i))return;
-   const collector=team.find(p=>p.hp>0&&Math.abs(p.x-x)<112&&p.y>=routeProps(road.site)[i].height-10);
+   const collector=team.find(p=>p.hp>0&&Math.abs(p.x-x)<112&&p.y>=prop.height-10);
    if(!collector)return;
    road.collected|=1<<i;
    collector.energy=Math.min(100,collector.energy+15);
