@@ -133,4 +133,13 @@ const hallProps=[
  prop('coupe',25800,810),prop('bins',28350,470),prop('trampoline',29400,600),
  prop('flowers',30750,510),prop('vault',31500,490)
 ];
-export const routeProps=(site:number)=>site===8?hallProps:roadProps;
+const schoolProps=[...hallProps.slice(0,10),prop('vault',21500,520)];
+const hoodProps=[
+ prop('bins',1150,400),prop('vault',2530,530),prop('bench',4130,540),
+ prop('coupe',5700,790),prop('flowers',7280,420),prop('trampoline',9120,590),
+ prop('wall',11200,680),prop('wagon',12900,810),prop('crates',14400,490),
+ prop('bench',16100,560),prop('flowers',17700,430),prop('bins',19300,460),
+ prop('vault',21000,480),prop('coupe',22600,820),prop('flowers',24300,460),
+ prop('trampoline',25600,570),prop('bench',27300,580),prop('vault',29200,510)
+];
+export const routeProps=(site:number)=>site===8?hallProps:site===9?hoodProps:site===23?schoolProps:roadProps;

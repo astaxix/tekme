@@ -3,14 +3,14 @@ import {journey,sites,trainSite} from '@/lib/expedition';
 import {ARENAS} from '@/lib/arenas';
 
 const stops=[
- ['Gleis 1 · Sprendlingen','Die Bahnhofsuhr springt von 03:17 auf 03:17. Ein Zug ohne Licht rauscht durch den Bahnhof. Auf der Bank liegt die halbe Fahrkarte deiner Schwester. Die Spur führt zum Netto am Ende der Bahnhofstraße.','Fahrkarte aufheben'],
- ['Der Schulweg','Auf der Rückseite steht „Wenn die Glocke zweimal schlägt“. Du hörst einen einzelnen Schlag vom Schulhof.','Dem Echo folgen'],
- ['Die Durchsage','Auf dem Schulhof knistert der Lautsprecher. „Treffpunkt Villa. Über die IGS durch den alten Hof zur Halle. Unter der Tribüne liegt etwas für dich.“','Zur Villa'],
- ['Unter der Tribüne','Zwischen den Sitzreihen liegt euer Mannschaftsfoto. Auf der Rückseite klebt ein Bon von Express. Das Lieferdatum ist morgen.','Zum Imbiss'],
- ['Am Küchentisch','Du legst die drei Papierstücke zusammen. Heißer Dampf lässt goldene Schrift erscheinen. Ein Drache windet sich um die Adresse des Bistros.','Spur aufnehmen'],
- ['Die Nummer','Auf dem Foto wird eine Telefonnummer sichtbar. Karin geht sofort ran. „Komm zum Parkplatz in der Elisabethenstraße.“','Karin treffen'],
- ['Der rote Kreis','Karin dreht das Foto um. Ein roter Kreis markiert euren alten Innenhof. „Ich nehme die Abkürzung. Wer zuerst da ist, bekommt die Revanche!“','Zum Innenhof'],
- ['Die alte Garage','Der Schlüssel passt. Im Staub liegt ein defektes Zündmodul der Bahn. Nur die Werkstatt an der Kreuznacher Straße hat noch Ersatz.','Modul einpacken'],
+ ['Bahnhof → Netto','Die Bahnhofsuhr springt von 03:17 auf 03:17. Ein Zug ohne Licht rauscht durch den Bahnhof. Auf der Bank liegt die halbe Fahrkarte deiner Schwester. Die Spur führt zum Netto am Ende der Bahnhofstraße.','Fahrkarte aufheben'],
+ ['Netto → Elisabethenstraße','Auf dem Kassenzettel steht 03:17. Als du ihn gegen das Licht hältst, erkennst du die Umrisse einer Schulglocke. Aus der Elisabethenstraße antwortet ein zweiter Schlag.','Dem Echo folgen'],
+ ['Grundschule → Express Döner','Am Schultor steckt ein Abholschein im Zaun. Zwei Döner, einer ohne Zwiebeln. Genau so hat deine Schwester immer bestellt.','Zum Express'],
+ ['Express Döner → Villa','Chengiz legt den Bon auf den heißen Grill. Zwischen den Zeilen erscheint eine Adresse. Das Licht in der Villa blinkt dreimal.','Zur Villa'],
+ ['Villa → IGS','Im Briefkasten liegt eine Skizze. Vom Spielplatz in der Kronau führt ein Pfeil durch die Gärten bis zur IGS.','Der Skizze folgen'],
+ ['IGS → Alte Hood','Auf dem Hofplan hat deine Schwester einen Baum eingekreist. Du kennst die Stelle an der Genlisstraße. Dort habt ihr früher eure Nachrichten versteckt.','Zum alten Hof'],
+ ['Alte Hood → Wißberghalle','Unter der Rinde steckt eine Karte für die Wißberghalle. Auf der Rückseite steht „Reihe 3, Sitz 17“. Die letzte Runde läuft schon.','Zur Tribüne'],
+ ['Die Werkstatt','Unter Sitz 17 liegt ein defektes Zündmodul der Bahn. Nur die Werkstatt an der Kreuznacher Straße hat noch Ersatz.','Modul einpacken'],
  ['Sprendlingen · Gleis 1','Mit der Zündkerze erwacht der Triebwagen. Im letzten Fenster siehst du deine Schwester. Die Türen öffnen sich nur für einen Moment.','In den Zug steigen'],
  ['Mainz · Ankunft','Die Sitze sind leer. An der Scheibe steht in beschlagenem Glas „Gleis 0“. Auf der anderen Seite der Sperre hebt die Wache eine Messingkarte.','Aussteigen'],
  ['Bahnhofsunterführung','Die Messingkarte wird warm, als du an der Treppe zur Alicenstraße vorbeikommst. Über dir klingelt eine Straßenbahn.','Treppe hinauf'],

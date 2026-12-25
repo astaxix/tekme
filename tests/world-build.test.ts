@@ -62,7 +62,7 @@ test('Story advances in sequence, stops for the train and ends in Mainz',()=>{
 });
 
 test('Online story uses the original rivals and preserves existing train and Mainz saves',()=>{
- assert.deepEqual(journey.slice(2,8),[8,2,7,15,9,10]);
+ assert.deepEqual(journey.slice(0,8),[0,1,2,22,23,9,8,10]);
  for(const [site,ids] of [[0,[26]],[1,[30]],[2,[9]],[7,[11]],[8,[10]],[15,[5]],[9,[5]],[10,[2]],[trainSite,[26]],[16,[0]],[17,[18]],[18,[13]],[19,[6]]] as const){
   assert.equal(waves(site),ids.length);
   ids.forEach((id,i)=>{
@@ -74,7 +74,7 @@ test('Online story uses the original rivals and preserves existing train and Mai
   assert.equal(encounter([hero],site,waves(site),'boss',0).world.players[1].character,id);
   assert.equal(watchType(site,waves(site),'normal'),undefined);
  }
- for(const step of [5,6,7,8,12])assert.equal(journeyStep({...starter(1),step}),step===5?5:step+1);
+ for(const step of [5,6,7,8,12])assert.equal(journeyStep({...starter(1),step}),step===5?2:step+1);
 });
 
 test('Endless changes arena and rival and increases HP and damage each round',()=>{
@@ -128,12 +128,12 @@ test('PvP transfers only the chosen fighter’s appearance',()=>{
  assert.deepEqual(unpack(appearance(s,1)),unpack(appearance({...s,loadouts:{1:{...s.loadouts[1],r:[],spells:[]}}},1)));
 });
 
-test('Hall route preserves old clears but a reset replays Express',()=>{
+test('Old Express clears resume at the new Villa route, a reset replays Express',()=>{
  const old={...starter(1),routeVersion:2,step:4,done:[0,1,2,7]};
- assert.equal(journeyStep(old),2);
+ assert.equal(journeyStep(old),3);
  const side=reward(old,'side',12,1);
- assert.equal(journeyStep(reward(side,'hall',8,1)),5);
- assert.equal(journeyStep(reward({...old,routeVersion:3,step:2},'new',8,1)),3);
+ assert.equal(journeyStep(reward(side,'villa',22,1)),4);
+ assert.equal(journeyStep(reward({...old,routeVersion:4,step:2},'new',8,1)),2);
 });
 
 test('ring prices apply to each rank and both mastery purchases',()=>{

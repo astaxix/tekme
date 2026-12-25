@@ -10,7 +10,7 @@ import rap27 from './rap27.json';
 import rap28 from './rap28.json';
 import {rapPose,rapArt,dodgeArt} from './rap-art';
 import {enemy} from './engine';
-import {scrollX,strip,routes} from './bahnhofstrasse';
+import {scrollX,strip,routes,routeFinish} from './bahnhofstrasse';
 import {scenery,drawProps,routeProps} from './world-props';
 import {decks,TEAM_WIDTH,TEAM_HEIGHT,BASELINE,teamScene} from './decks';
 import {currentTechnique} from './engine';
@@ -102,18 +102,17 @@ function streetLayer(){
  return streetCanvas=layer;
 }
 // Each block occupies a permanent world interval, shared by every camera.
-const hallStops=[
- ...[0,1,2,3].map(row=>({start:row*3600,src:'/kronau.webp',row})),
- ...[0,1].map(row=>({start:14400+row*3600,src:'/hofstrasse.webp',row})),
- {start:21600,src:'/hallenweg.webp',row:2},
- {start:24200,src:'/hofstrasse.webp',row:2},
- {start:27800,src:'/world-hood.webp',row:-1},
- {start:30400,src:'/hofstrasse.webp',row:3}
-];
+const block=(start:number,src:string,row=-1)=>({start,src:'/'+src+'.webp',row});
+const blocks:Partial<Record<number,ReturnType<typeof block>[]>>={
+ 22:[block(0,'team-express'),block(3200,'marktroute',0),block(7400,'marktroute',1),block(11700,'marktroute',2),block(15900,'kronau',0),block(19300,'team-villa')],
+ 23:[...[0,1,2,3].map(row=>block(row*3600,'kronau',row)),block(14400,'hofstrasse',0),block(18000,'hofstrasse',1),block(21600,'team-igs')],
+ 9:[block(0,'team-igs'),block(3300,'hallenweg',2),block(6900,'hofstrasse',1),block(10800,'hofstrasse',2),block(14100,'hallenweg',1),block(18100,'kronau',3),block(21700,'hofstrasse',0),block(25500,'team-hood'),block(28100,'world-hood')],
+ 8:[block(0,'world-hood'),block(3700,'hofstrasse',0),block(7600,'kronau',3),block(11200,'hofstrasse',2),block(15200,'hallenweg',1),block(19000,'kronau',1),block(22700,'hallenweg',2),block(26000,'hallenweg',3),block(29900,'hofstrasse',3)]
+};
 const oak='/street-oak.webp',pavement='/world-hood.webp';
 export function preloadStreet(site:number){
  const assets=[oak,pavement];
- if(site===8)assets.push('/hofstrasse.webp','/hallenweg.webp');
+ for(const stop of blocks[site]??[])if(!assets.includes(stop.src))assets.push(stop.src);
  if(fronts[site])assets.push(streetAsset);
  return Promise.all(assets.map(src=>load(src).decode().catch(()=>{})));
 }
@@ -137,7 +136,7 @@ function streetscape(c:CanvasRenderingContext2D,w:number,h:number,offset:number,
   c.fillStyle=shade;c.fillRect(0,curb,w,h-curb);
  }
  if(!tree.naturalWidth)return;
- const joins=site===8?hallStops.slice(1).map(stop=>stop.start):[strip,2*strip,3*strip];
+ const joins=blocks[site]?.slice(1).map(stop=>stop.start)??[strip,2*strip,3*strip];
  if(site===0)joins.push(8500);
  for(const [i,at] of joins.entries()){
   const x=(at-offset)*w/2600;
@@ -814,12 +813,13 @@ export class BattleRenderer{
    const image=load(routes[road.site??0]!.asset);
    if(image.naturalWidth){
     const sw=this.w*strip/2600;
-    if(road.site!==8)for(let i=0;i<4;i++){
+    const stops=blocks[road.site];
+    if(!stops)for(let i=0;i<4;i++){
      const x=(i*strip-offset)*this.w/2600;
      if(x<this.w&&x+sw>0)c.drawImage(image,0,256*i+(road.site===7?5:2),1536,250,x,0,sw+1,this.h*.86);
     }
-    if(road.site===8)hallStops.forEach(({start,src,row},i)=>{
-     const end=hallStops[i+1]?.start??34000;
+    stops?.forEach(({start,src,row},i)=>{
+     const end=stops[i+1]?.start??routeFinish(road.site)+1800;
      if(end<offset||start>offset+2600)return;
      const stop=load(src),x=(start-offset)*this.w/2600,width=(end-start)*this.w/2600+1;
      if(!stop.naturalWidth)return;
@@ -833,6 +833,20 @@ export class BattleRenderer{
       (front.start-offset)*this.w/2600,0,(front.end-front.start)*this.w/2600,this.h*.86);
     }
     streetscape(c,this.w,this.h,offset,road.site??0);
+    if(stops){
+     c.save();c.scale(this.w/2600,this.h/720);
+     for(const stop of stops){
+      const x=stop.start+510-offset;
+      if(x< -500||x>2650)continue;
+      const label=routes[road.site]!.name(stop.start+650);
+      c.fillStyle='#484a54';c.fillRect(x+12,255,13,323);
+      c.font='bold 30px sans-serif';const width=c.measureText(label).width+86;
+      c.fillStyle='#ece8da';c.fillRect(x,230,width,56);
+      c.fillStyle='#163a62';c.fillRect(x+4,234,width-8,48);
+      c.fillStyle='#fff';c.textAlign='left';c.fillText(label+' →',x+16,267);
+     }
+     c.restore();
+    }
     const shade=c.createLinearGradient(0,0,0,this.h);
     this.sky?.forEach((color,i)=>shade.addColorStop(i/2,color));
     c.fillStyle=shade;c.fillRect(0,0,this.w,this.h);

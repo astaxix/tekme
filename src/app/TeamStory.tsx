@@ -241,7 +241,7 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
   <aside className="next-up">
    <div className="mission-art" style={{backgroundImage:'url('+ARENAS[sites[goal<0?14:goal].id].asset+')'}}/>
    <small>{goal===-1?'ABGESCHLOSSEN':'HAUPTQUEST'} · {step}/{journey.length}</small>
-   <h2>{goal<0?'Wieder vereint':sites[goal].title}</h2>
+   <h2>{goal<0?'Wieder vereint':routes[goal]?.title??sites[goal].title}</h2>
    <progress value={level(xp)===100?150:xp%150} max={150}/>
    <span>{level(xp)===100?'Max. Stufe':(xp%150)+' / 150 EP'}</span>
    <span className="save-label">{cloud}</span>
@@ -252,7 +252,7 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
  {panel!=='gear'&&panel!=='skills'&&(panel!=='lobby'||!save)&&<div className="town-overlay"><article className="quest-box" data-mission={typeof panel==="number"&&!!site} data-stop={panel==="story"}>
  {save&&panel==='story'&&<Journey follow={!host} key={step} step={step} reset={()=>{
   if(!host||!record.current)return;
-  commit({...record.current,routeVersion:3,step:0});
+  commit({...record.current,routeVersion:4,step:0});
   city(false);
   message('Story neu gestartet · Bahnhof Sprendlingen');
  }} next={()=>{
@@ -273,9 +273,9 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
   <div className="difficulty cities"><button aria-pressed={!browseMainz} onClick={()=>city(false)}>01 · Sprendlingen</button><button aria-pressed={browseMainz} onClick={()=>city(true)}>02 · Mainz</button></div>
   <button onClick={()=>setPanel('journal')}>Aufträge & Schlüssel</button>
   <p>Wähle einen Ort und sichere dir die Beute.</p>
-  <div className="town-list">{(browseMainz?[11,12,13,14,21]:[2,3,4,5,6,7,8,15,9,10,16,17,18,19,trainSite]).map(i=>
+  <div className="town-list">{(browseMainz?[11,12,13,14,21]:[0,1,2,22,23,9,8,3,4,5,6,7,15,10,16,17,18,19,trainSite]).map(i=>
    <button disabled={!host} key={i} onClick={()=>{setMode('normal');setPanel(i)}}>
-    <img alt="" src={ARENAS[sites[i].id].asset}/><span>{sites[i].name}<i>{save.done.includes(i)?'✓ ':''}{sites[i].title}</i></span>
+    <img alt="" src={ARENAS[sites[i].id].asset}/><span>{routes[i]?.title??sites[i].name}<i>{save.done.includes(i)?'✓ ':''}{sites[i].title}</i></span>
    </button>)}</div>
  </>}
  {(!save||panel==='hero')&&<>
@@ -325,7 +325,7 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
  </>}
  {save&&typeof panel==='number'&&(site?<>
    <div className="quest-cover" style={{backgroundImage:'linear-gradient(transparent,#140e1d),url('+ARENAS[site.id].asset+')'}}><small>{mode==="normal"&&routes[panel]?routes[panel].title:<>{site.name} · {mode==="endless"?"∞":waves(panel,mode)} {waves(panel,mode)>1?'Räume':'Duell'}</>}</small><h2>{site.title}</h2></div>
-   <div className="dialogue"><Portrait id={site.boss}/><p><strong>{foes[panel]}</strong><br/>„{['Für den letzten Zug brauchst du mehr als ein Ticket.','Erst wenn die Glocke fällt, gebe ich das Fragment frei.','Dein Paket? Das hab ich längst weitergeschickt.','Die Uhr ist eingefroren. Genau wie du gleich.','Nach Mitternacht gehört die Villa uns.','Den Pokal musst du dir verdienen.','Drei Schlüssel machen dich noch lange nicht reich.','Du willst die Zeit zurückdrehen? Dann versuch es!','Die letzte Runde gehört mir.','Du kennst die Straßen. Aber kennst du noch die Regeln?','Hörst du den Motor? Jetzt geht es los.','Ohne Fahrkarte kommst du hier nicht raus.','Du bist eine Minute zu spät. Schon wieder.','Wer die Maske abnimmt, sieht die Wahrheit.','Diese Stunde gehört mir!','Du willst wissen, was hinten draufsteht? Dann zeig mir, was du kannst!','Den Bon gibt’s nur gegen einen Sieg.','Die Münze gehört mir!','Ich drücke erst wieder auf Play, wenn du gewinnst.','Schau lieber hinter dich.','Endstation für dich!','Bestellung 317? Den Bon musst du dir verdienen.'][panel]}“</p></div>
+   <div className="dialogue"><Portrait id={site.boss}/><p><strong>{foes[panel]}</strong><br/>„{['Für den letzten Zug brauchst du mehr als ein Ticket.','Erst wenn die Glocke fällt, gebe ich das Fragment frei.','Dein Paket? Das hab ich längst weitergeschickt.','Die Uhr ist eingefroren. Genau wie du gleich.','Nach Mitternacht gehört die Villa uns.','Den Pokal musst du dir verdienen.','Drei Schlüssel machen dich noch lange nicht reich.','Du willst die Zeit zurückdrehen? Dann versuch es!','Die letzte Runde gehört mir.','Du kennst die Straßen. Aber kennst du noch die Regeln?','Hörst du den Motor? Jetzt geht es los.','Ohne Fahrkarte kommst du hier nicht raus.','Du bist eine Minute zu spät. Schon wieder.','Wer die Maske abnimmt, sieht die Wahrheit.','Diese Stunde gehört mir!','Du willst wissen, was hinten draufsteht? Dann zeig mir, was du kannst!','Den Bon gibt’s nur gegen einen Sieg.','Die Münze gehört mir!','Ich drücke erst wieder auf Play, wenn du gewinnst.','Schau lieber hinter dich.','Endstation für dich!','Bestellung 317? Den Bon musst du dir verdienen.','Der Briefkasten bleibt zu!','Den Hofplan bekommst du nur über mich.'][panel]}“</p></div>
    <p>{mode==='normal'?site.story:mode==='world'?'Weltboss · '+foes[panel]:mode==='daily'?'Kopfgeld · '+foes[panel]:mode==='raid'?'Raid · Fünf Räume':'Endlos · '+site.name}</p>
    {job&&job[0]===panel&&<button onClick={()=>{commit({...earn(record.current!,65,55),job:save.job+1});message('+65 EP · +55 Münzen');setPanel('lobby')}}>{job[1]}</button>}
    <div className="difficulty">{difficulties.map((d,i)=><button key={d} disabled={!host} aria-pressed={difficulty===i} onClick={()=>setDifficulty(i)}>{d}</button>)}</div>

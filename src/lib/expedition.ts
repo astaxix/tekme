@@ -12,15 +12,15 @@ export const talents=['Vitalität · mehr LP','Fokus · mehr Startenergie','Rege
 export const difficulties=['Normal','Schwer','Episch','Albtraum'];
 export const sites=[
  {id:'bahnhof',name:'Bahnhof',x:315,y:798,boss:26,item:'Schaffnermütze',title:'Der letzte Zug',story:'Folge der Bahnhofstraße bis zum Netto. Springe auf Hindernisse, sammle Energie und stelle Deno am Eingang.'},
- {id:'schule',name:'Grundschule',x:374,y:445,boss:30,item:'Kreidestaub',title:'Die stumme Glocke',story:'Die Uhr steht still. Hinter dem Schultor verteidigt Ayla den zweiten Teil des Fahrplans.'},
- {id:'express',name:'Express Döner',x:650,y:621,boss:9,item:'Feuersauce',title:'Mit alles?',story:'Chengiz hat den letzten Teil der Route in einer Bestellung versteckt. Gewinne das Duell vor dem Imbiss.'},
+ {id:'schule',name:'Grundschule',x:374,y:445,boss:30,item:'Kreidestaub',title:'Die zweite Glocke',story:'Folge dem Schulweg vom Netto bis zur Elisabethenstraße. Ayla wartet hinter dem Kreisel.'},
+ {id:'express',name:'Express Döner',x:650,y:621,boss:9,item:'Feuersauce',title:'Eine Bestellung für zwei',story:'Starte an der Grundschule und folge der Kirchgasse zum Express Döner. Chengiz hat einen Bon für dich.'},
  {id:'venezia',name:'Eiscafé Venezia',x:860,y:534,boss:10,item:'Frostherz',title:'Eiskalt erwischt',story:'Das Kühlhaus friert die Stadt ein. Kämpfe dich durch drei Räume und schalte den Eisvorrat frei.'},
  {id:'villa',name:'Villa',x:741,y:327,boss:6,item:'Wappenring',title:'Die Nachtwache',story:'Aus den Rundfenstern blinkt ein Notsignal. Überwinde die drei Wächter der Villa.'},
  {id:'igs',name:'IGS',x:1195,y:797,boss:20,item:'Teamabzeichen',title:'Die Schulhof-Liga',story:'Drei Gegner, ein Pokal. Gewinne das Turnier am Klettergerüst und hol dir das Teamabzeichen.'},
  {id:'casino',name:'Casino Fun',x:1240,y:370,boss:1,item:'Goldener Chip',title:'Tresor 777',story:'Drei goldene Schlüssel öffnen den Tresor. Im Inneren lauert die Jackpot-Crew.'},
  {id:'asia',name:'Asia Bistro',x:1310,y:557,boss:11,item:'Drachenschuppe',title:'Der goldene Drache',story:'Die drei Fragmente zeigen auf das Bistro. Mike hält die Zeit an. Bring die Bahnhofsuhr wieder zum Laufen!'},
- {id:'halle',name:'Wißberghalle',x:0,y:0,boss:10,item:'Siegerband',title:'Letzte Runde',story:'Lauf von der Villa zur IGS. Hinter der Alten Hood führt die Stettiner Straße zur Halle. Dort wartet Thorsten.'},
- {id:'hood',name:'Alte Hood',x:0,y:0,boss:5,item:'Hausschlüssel',title:'Zurück im Hof',story:'Karin fordert eine Revanche. Besiege sie, um den Garagenschlüssel zu bekommen.'},
+ {id:'halle',name:'Wißberghalle',x:0,y:0,boss:10,item:'Siegerband',title:'Unter der Tribüne',story:'Vom alten Hof geht es zurück zur Stettiner Straße. Kämpfe dich an der Elisabethenschule vorbei bis zur Wißberghalle.'},
+ {id:'hood',name:'Alte Hood',x:0,y:0,boss:5,item:'Hausschlüssel',title:'Zurück im Hof',story:'Überquere die Hofstraße und folge der Genlisstraße bis zum großen Baum. Karin wartet in der Alten Hood.'},
  {id:'morchel',name:'Autohaus Morchel',x:0,y:0,boss:2,item:'Zündkerze',title:'Volle Drehzahl',story:'Ein Motor heult auf. Kämpfe dich am Showroom vorbei und fordere Florian heraus.'},
  {id:'mainz',name:'Mainz Hauptbahnhof',x:0,y:0,boss:10,item:'Messingfahrkarte',title:'Gleis null',story:'Der Zug aus Sprendlingen rollt in Mainz ein. Die Bahnhofsuhr zeigt wieder 03:17. Hinter der Gleiswache liegt eine Fahrkarte ohne Ziel.'},
  {id:'hbf2',name:'Mainz Hbf 2.0',x:0,y:0,boss:1,item:'Streckenplan',title:'Die letzte Linie',story:'Du hältst die Fahrkarte unter das Glasdach an der Alicenstraße. Im Licht erscheint eine Linie zum Schillerplatz. Der Zeitdieb will den Plan zurück.'},
@@ -33,16 +33,19 @@ export const sites=[
  {id:'bathroom',name:'Badezimmer',x:0,y:0,boss:6,item:'Taschenspiegel',title:'Spiegelschrift',story:'Im beschlagenen Spiegel erscheint eine Nummer. Bettina stellt sich dir in den Weg.'},
  {id:'bahnhof',name:'Zug nach Mainz',x:0,y:0,boss:26,item:'Zugticket',title:'Abfahrt nach Mainz',story:'Bei einem kurzen Halt versperrt Jason die Tür zum letzten Wagen. Besiege ihn, bevor der Zug weiterfährt.'},
  {id:'mcmainz',name:'McDonald’s Mainz',x:0,y:0,boss:0,item:'Bestellbon',title:'Bestellung 317',story:'Um 03:19 springt die Anzeige zurück auf 317. Deno filmt die letzte Nachricht deiner Schwester. Gewinne das Duell vor dem Eingang und hol dir den Bon mit ihrem Treffpunkt.'},
+ {id:'villa',name:'Döner → Villa',x:0,y:0,boss:6,item:'Haustürcode',title:'Die Adresse auf dem Bon',story:'Folge der Spur vom Express über den Marktplatz zur Villa. Bettina bewacht den Briefkasten mit dem nächsten Hinweis.'},
+ {id:'igs',name:'Villa → IGS',x:0,y:0,boss:20,item:'Hofplan',title:'Durch die Gassen',story:'Lauf durch die Lettengasse und am Spielplatz vorbei. Biege hinter den Gärten in die Hofstraße ein und hol dir am Schultor den Hofplan.'},
 ] as const;
 export const trainSite=20;
 export const foes=sites.map(({boss},i)=>['Gleiswache','Der Zeitdieb','Maskenkönigin','Der Kellermeister'][i-11]??FIGHTERS[boss].name);
 export const keys=[{x:520,y:226,name:'Weinberg'},{x:985,y:210,name:'Kirche'},{x:831,y:924,name:'Freibad'}];
 export type Save={styles?:number;supplies?:number;streetOwned?:number;routeVersion?:number;step?:number;mainz?:boolean;bought?:number[];loadouts?:Record<number,Build>;colors?:Record<number,number>;paths?:Record<number,number>;skills?:Record<number,number>;worldDay?:number;ranked?:boolean;relics?:number[];equipped?:Record<number,number>;raidWeek?:number;talents?:Record<number,number>;daily?:number;best?:number;fighter:number;xp:Record<number,number>;coins:number;x:number;y:number;done:number[];keys:number[];job:number;wins:number;claims:string[];boost:number};
-export const journey=[0,1,8,2,7,15,9,10,trainSite,11,12,13,14,21];
+export const journey=[0,1,2,22,23,9,8,10,trainSite,11,12,13,14,21];
 export function journeyStep(s:Save){
  if(s.step!==undefined){
-  if((s.routeVersion??1)<2&&s.step>journey.indexOf(15))return s.step+1;
-  if((s.routeVersion??1)<3&&s.step>=2&&s.step<=4)return 2;
+  // The train and Mainz retain their positions. Resume older local runs at the first new leg.
+  if((s.routeVersion??1)<2&&s.step>5)return s.step+1;
+  if((s.routeVersion??1)<4&&s.step>=2&&s.step<7)return s.done.includes(2)?3:2;
   return s.step;
  }
  // Older saves have only a list of first clears. Keep the train interlude.
@@ -86,11 +89,8 @@ export function reward(s:Save,id:string,site:number,wave:number,mode:Mode="norma
  let nextStep=step;
  if(final&&journey[step]===site){
   nextStep++;
-  // Older saves may have cleared Express and the bistro before the hall.
-  if(site===8&&(s.routeVersion??1)<3)nextStep=Math.max(nextStep,(s.step??2)+1);
  }
- const pendingHall=step===2&&nextStep===2&&s.step!==undefined&&(s.routeVersion??1)<3;
- return {...next,routeVersion:pendingHall?s.routeVersion:3,step:pendingHall?s.step:nextStep,claims:[...s.claims.slice(-49),id],wins:s.wins+1,done:first?[...s.done,site]:s.done};
+ return {...next,routeVersion:4,step:nextStep,claims:[...s.claims.slice(-49),id],wins:s.wins+1,done:first?[...s.done,site]:s.done};
 }
 export const waves=(site:number,mode:Mode="normal")=>mode==="daily"||mode==="world"?1:mode==="raid"?5:mode==="endless"?Infinity:site<3||site>=15||(site>=7&&site<=10)?1:3;
 export type Member={build?:Build;color?:number;path?:number;skill?:number;relic?:number;talent?:number;id:string;name:string;fighter:number;level:number;x:number;y:number;last:number;ready:boolean};
@@ -133,7 +133,7 @@ export function encounter(members:Member[],site:number,wave:number,id:string,now
   return p;
  }));
  if(route)w.road={site,index:0,collected:0,wins:0,alert:true};
- foe.x=1680;foe.hp=foe.maxHp=Math.round((endless?100+15*(wave-1):75+site*7+(final?30:0))*(1+(members.length-1)*.92)*(1+difficulty*.4)*(mode==="world"?2.2:mode==="raid"?1.65:1));
+ foe.x=1680;foe.hp=foe.maxHp=Math.round((endless?100+15*(wave-1):75+(site===22?4:site===23?5:site)*7+(final?30:0))*(1+(members.length-1)*.92)*(1+difficulty*.4)*(mode==="world"?2.2:mode==="raid"?1.65:1));
  foe.energy=endless?Math.min(100,5*(wave-1)):final?50:0;
  if(endless||members.length>1)foe.strikeScale=(1+(endless?.06*(wave-1):0))*(1+.14*(members.length-1));
  w.phaseTime=2.8;
