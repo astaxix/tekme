@@ -1,5 +1,5 @@
 import {routeFinish,type Road} from './bahnhofstrasse';
-import type {Build} from './world-build';
+import {crowned,hasSet,type Build} from './world-build';
 import {FIGHTERS} from './fighters';
 import {THIRD} from './special-three';
 export type Input={supply?:boolean;heal?:boolean;power?:boolean;ammo?:boolean;sword?:boolean;halo?:boolean;left:boolean;right:boolean;up:boolean;down:boolean;punch:boolean;kick:boolean;block:boolean;special:boolean;special2:boolean;special3:boolean};
@@ -80,7 +80,7 @@ export function hurt(p:Player,amount:number){
  const build=p.build,max=p.maxHp??100;
  if(build){
   const {r,gear}=build;
-  amount*=1-.03*r[5]-.05*gear[1]-(p.hp<max*.4?.05*r[8]:0)-(p.input.block?.1*r[6]:0);
+  amount*=1-.03*r[5]-.05*gear[1]-(p.hp<max*.4?.05*r[8]:0)-(p.input.block?.1*r[6]:0)-(crowned(r,1)?.06:0)-(hasSet(gear,1,6)?.06:0);
   if(amount>=1)p.energy=Math.min(100,p.energy+r[9]*2);
  }
  const absorbed=Math.min(p.tempHp,amount);p.tempHp-=absorbed;
@@ -95,9 +95,9 @@ function strike(p:Player,q:Player,amount:number,melee=false){
  if(p.build){
   const {r,gear}=p.build;
   if(melee){
-   amount*=1+.05*r[10]+.1*gear[2]+.07*r[p.action==='punch'?11:12]+(p.hp<(p.maxHp??100)*.4?.1*r[13]:0);
-   p.energy=Math.min(100,p.energy+2*r[14]);
-  }else amount*=1+.06*r[20]+.12*gear[4];
+   amount*=1+.05*r[10]+.1*gear[2]+.07*r[p.action==='punch'?11:12]+(p.hp<(p.maxHp??100)*.4?.1*r[13]:0)+(crowned(r,2)?.1:0)+(hasSet(gear,3,3)?.08:0)+(hasSet(gear,3,6)?.12:0);
+   p.energy=Math.min(100,p.energy+2*r[14]+(hasSet(gear,2,6)?4:0));
+  }else amount*=1+.06*r[20]+.12*gear[4]+(crowned(r,4)?.15:0)+(hasSet(gear,3,6)?.12:0);
  }
  hurt(q,amount);
 }
@@ -888,7 +888,7 @@ export function step(w:World,dt:number){
   }
   if(input.down&&grounded(p)&&!input.left&&!input.right){p.vx=0;p.action='crouch';continue;}
   const dir=Number(input.right)-Number(input.left);
-  const pace=p.build?1+p.build.gear[3]*.08+.04*p.build.r[15]+(!grounded(p)?.06*p.build.r[16]:0)+(p.hp<(p.maxHp??100)*.4?.08*p.build.r[17]:0):1;
+  const pace=p.build?1+p.build.gear[3]*.08+.04*p.build.r[15]+(!grounded(p)?.06*p.build.r[16]:0)+(p.hp<(p.maxHp??100)*.4?.08*p.build.r[17]:0)+(crowned(p.build.r,3)?.08:0):1;
   const maxSpeed=(w.road&&slot<w.partySize!?1.65:1)*pace*((p.slowUntil??0)>w.time?.3:1)*(!grounded(p)&&p.action==='jump'?380:235)*f.speedFactor*((p.hasteUntil??0)>w.time?1.8:1)*(p.haze>0?.5:1);
   // Release stops at the next step. Reverse instantly but build up the new step,
   // rather than using facing to decide a screen-left or screen-right input.

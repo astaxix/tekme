@@ -5,6 +5,7 @@ import {level,type Save} from '@/lib/expedition';
 import {streetItems,buyStreet} from '@/lib/street';
 import {Extras} from './Extras';
 import {ItemArt} from './Loot';
+import './talents.css';
 
 export function Merchant({save,commit}:{save:Save;commit:(save:Save)=>void}){
  const [extra,show]=useState(false);
@@ -32,7 +33,7 @@ export function Merchant({save,commit}:{save:Save;commit:(save:Save)=>void}){
    <img alt="" className="item-art" style={{aspectRatio:1,objectFit:'contain'}} src={image}/><strong>{name}</strong>
    <span>{(save.streetOwned??0)&(1<<i)?((build.street??0)&(1<<i)?'Aktiv':'Im Besitz'):<><Coins weight="fill"/>{price}</>}</span>
   </button>):equipment.map(([name],i)=>tierOf(i)===tierOf(selected)&&
-   <button key={i} aria-pressed={i===selected} onClick={()=>select(i)}>
+   <button key={i} data-rarity={tierOf(i)} aria-pressed={i===selected} onClick={()=>select(i)}>
     <ItemArt index={i} gear/><strong>{name}</strong>
     <span>{owns(i)?<><CheckCircle weight="fill"/>{build.gear[i%6]===tierOf(i)?'Aktiv':'Im Besitz'}</>:<><Coins weight="fill"/>{100*i}</>}</span>
    </button>)}</div>

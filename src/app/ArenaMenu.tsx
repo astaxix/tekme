@@ -5,12 +5,30 @@ import {FIGHTERS} from '@/lib/fighters';
 import {fighterGuide} from '@/lib/fighter-guide';
 import {SKILL_COST} from '@/lib/engine';
 import './arena-menu.css';
+import './title-screen.css';
+
+// Rotating title-screen line-up; each fighter lights the stage in their own colour.
+const LINEUP=[1,0,8,2,4,7,30,3,17];
+
+function HeroSplash(){
+ const [turn,setTurn]=useState(0),f=FIGHTERS[LINEUP[turn%LINEUP.length]];
+ useEffect(()=>{
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const timer=setInterval(()=>setTurn(n=>n+1),5200);return()=>clearInterval(timer);
+ },[]);
+ return <div className="hero-splash" aria-hidden="true" style={{'--hero':f.color} as CSSProperties}>
+  <div className="hero-rays"/><div className="hero-ring"/>
+  <div className="hero-fighter" key={f.id}><b>{f.name}</b><Portrait id={f.id}/><span>{f.style}</span></div>
+  <div className="hero-embers">{Array.from({length:14},(_,i)=><i key={i} style={{left:(i*37)%100+'%',animationDelay:-(i*.83)+'s',animationDuration:5+(i%5)*1.1+'s'}}/>)}</div>
+ </div>;
+}
 
 export function ArenaMenu({story,team,online,training,campaign,xp,coins,shop,account}:{story:()=>void;xp:number;coins:number;shop:()=>void;account:()=>void;team:(kind:"both"|"relay")=>void;online:()=>void;training:()=>void;campaign:()=>void}){
  const [pvp,choose]=useState(false);
  return <section className="command-menu" aria-labelledby="command-title">
+  <HeroSplash/>
   <div className="command-hero">
-   <div><p className="menu-kicker"><i/> TEKME ARCADE <button className="jason-entry" onClick={()=>window.location.assign("/jason/index.html")}>3D ↗</button></p><h1 id="command-title">BEREIT FÜRS<br/><em>DUELL?</em></h1><div className="home-balance">
+   <div className="command-title"><p className="menu-kicker"><i/> TEKME ARCADE <button className="jason-entry" onClick={()=>window.location.assign("/jason/index.html")}>3D ↗</button></p><h1 id="command-title">BEREIT FÜRS<br/><em>DUELL?</em></h1><div className="home-balance">
     <button onClick={account}><Medal weight="fill"/><span>Level {1+Math.floor(xp/250)}<small>{xp%250} / 250 XP</small></span><i style={{width:(xp%250)/2.5+'%'}}/></button>
     <button onClick={shop}><Coins weight="duotone"/><span>{coins.toLocaleString('de-DE')}<small>Münzen · Shop</small></span></button>
    </div></div>

@@ -16,7 +16,7 @@ const QUALITIES=[1,.85,.72] as const;
 function hudSignature(w:World){
  let key=`${w.phase}:${w.phase==='intro'&&w.phaseTime>.9}:${w.round}:${w.winner}`;
  for(const p of w.players){
-  key+=`:${Math.ceil(p.hp)}:${Math.floor(p.energy)}:${p.wins}:${Math.ceil(p.tempHp)}:${p.holdUntil>w.time||(p.frozenUntil??0)>w.time?p.action:'-'}:${Number(p.poison>0)}${Number(p.hacked>0)}${Number(p.haze>0)}${Number(p.stun>0)}${Number(p.buff>0)}`;
+  key+=`:${Math.ceil(p.hp)}:${Math.floor(p.energy)}:${p.wins}:${Math.ceil(p.tempHp)}:${p.holdUntil>w.time||(p.frozenUntil??0)>w.time?p.action:'-'}:${Math.ceil(p.poison)}${Math.ceil(p.hacked)}${Math.ceil(p.haze)}${Number(p.stun>0)}${Math.ceil(p.buff)}${Math.ceil(Math.max(0,p.holdUntil-w.time,(p.frozenUntil??0)-w.time,(p.slowUntil??0)-w.time))}`;
  }
  return key;
 }

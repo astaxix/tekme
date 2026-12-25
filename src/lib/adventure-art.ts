@@ -11,30 +11,6 @@ export function adventureArt(c:CanvasRenderingContext2D,b:Encounter,slot=0){
  const [,color]=signatures[b.site];
  c.save();c.scale(c.canvas.width/2600,c.canvas.height/1300);
  const offset=w.road?scrollX(w,slot):0;c.translate(-offset,0);
- for(const p of w.players){
-  const cast=p.cast;
-  if(!cast||cast.until<=w.time)continue;
-  const t=1-(cast.until-w.time)/.6,healing=cast.spell===2;
-  const x=(healing?p.x:cast.x)+30,y=1030-(healing?p.y:cast.y);
-  c.save();c.translate(x,y);
-  c.globalAlpha=Math.max(0,1-t*t);c.lineCap='round';
-  c.strokeStyle=['','#ff8734','#69f6b6','#93dbff'][cast.spell];
-  if(cast.spell===1){
-   const dx=p.x-cast.x,dy=cast.y-p.y;
-   for(let j=0;j<3;j++){
-    c.beginPath();c.moveTo(dx,dy);c.quadraticCurveTo(dx*.4,dy*.4-(j-1)*240*t,0,0);
-    c.lineWidth=[36,14,5][j];c.strokeStyle=['#ff552780','#ffae3d','#fff4ba'][j];c.stroke();
-   }
-  }
-  for(let i=0;i<14;i++){
-   c.save();c.translate(Math.sin(i*42)*145*t,Math.cos(i*13)*68-180*t);c.rotate(healing?0:i*.7);
-   c.beginPath();c.moveTo(-14,0);c.lineTo(30,0);
-   if(healing){c.moveTo(8,-22);c.lineTo(8,22)}
-   if(cast.spell===3){c.moveTo(0,-16);c.lineTo(15,0);c.lineTo(0,16)}
-   c.lineWidth=9;c.stroke();c.restore();
-  }
-  c.restore();
- }
  c.textAlign='center';c.font='bold 41px sans-serif';c.lineWidth=8;c.strokeStyle='#130e20';
  function label(text:string,y:number){
   c.strokeText(text,1300+offset,y);c.fillStyle=color;c.fillText(text,1300+offset,y);

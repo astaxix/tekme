@@ -6,8 +6,11 @@ import {FIGHTERS} from '@/lib/fighters';
 import {SKILL_COST,type Input} from '@/lib/engine';
 import {symbols} from '@/lib/signatures';
 import {THIRD} from '@/lib/special-three';
+import {ELEMENTS,slotElement} from '@/lib/elements';
 
-type Props={spellNames?:string[];input:RefObject<Input>;character:number;energy:number;scale:number;opacity:number;disabled:boolean;handWeapon?:boolean};
+// Line art for the three World spells; personal attacks keep the fighter's symbol.
+const spellSymbols=['','M12 2C15 7 20 9 19 15C18 20 15 22 12 22C8 22 5 19 5 15C5 12 7 10 8 8C9 10 10 11 11 11C12 8 11 5 12 2ZM12 22C10 19 11 17 13 15C14 18 15 19 12 22','M12 21L4 12C0 6 8 1 12 8C16 1 24 6 20 12ZM12 10V16M9 13H15','M12 2V22M3 7L21 17M21 7L3 17M9 3L12 6L15 3M9 21L12 18L15 21M3 11L7 9L6 5M21 13L17 15L18 19M21 11L17 9L18 5M3 13L7 15L6 19'].map(d=>d||undefined);
+type Props={spellNames?:string[];spells?:number[];input:RefObject<Input>;character:number;energy:number;scale:number;opacity:number;disabled:boolean;handWeapon?:boolean};
 const directions=['left','right','up','down'] as const;
 
 type AxialDirection=-1|0|1;
@@ -184,7 +187,7 @@ function ActionButton({input,control,label,className,ready=true,children,style}:
  }} onPointerUp={release} onPointerCancel={cancel} onLostPointerCapture={release} onKeyDown={e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();e.stopPropagation();if(ready){key.current=true;rememberTap();sync();}}}} onKeyUp={e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();e.stopPropagation();key.current=false;sync();}}} onBlur={()=>{if(key.current){key.current=false;sync();}}}>{children}</button>;
 }
 
-export default function BattleControls({spellNames,input,character,energy,scale,opacity,disabled,handWeapon=false}:Props){
+export default function BattleControls({spellNames,spells,input,character,energy,scale,opacity,disabled,handWeapon=false}:Props){
  useEffect(()=>{
   const suppress=(e:Event)=>{
    const target=e.target;
@@ -200,7 +203,7 @@ export default function BattleControls({spellNames,input,character,energy,scale,
  return <div className="battle-controls" style={style}>
   <Joystick input={input} disabled={disabled}/>
   <div className="combat-cluster" aria-label="Angriffssteuerung">
-   <div className="ability-pair">{specials.map(({control,name,key,roman},index)=>{const cost=SKILL_COST[index],ready=!disabled&&energy>=cost;return <ActionButton key={control} input={input} control={control} label={index===0?'Spezialangriff':`Spezialangriff ${index+1}`} ready={ready} className={`ability-control ${ready?'is-ready':''}`} style={{'--charge':`${Math.min(1,energy/cost)*100}%`,'gridColumn':index+1} as CSSProperties}><span className="ability-number"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"><path d={symbols[character]?.[index]??symbols[0][index]}/></svg>{roman}</span><span className="ability-copy"><strong title={name}>{name}</strong><small>{ready?'BEREIT':`${cost} PP`}</small></span><kbd>{key}</kbd></ActionButton>;})}</div>
+   <div className="ability-pair">{specials.map(({control,name,key,roman},index)=>{const cost=SKILL_COST[index],ready=!disabled&&energy>=cost,tone=ELEMENTS[slotElement(character,index,spells?.[index])];return <ActionButton key={control} input={input} control={control} label={index===0?'Spezialangriff':`Spezialangriff ${index+1}`} ready={ready} className={`ability-control ${ready?'is-ready':''}`} style={{'--charge':`${Math.min(1,energy/cost)*100}%`,'gridColumn':index+1,'--el':tone.main,'--el-hi':tone.core,'--el-lo':tone.deep} as CSSProperties}><span className="ability-number"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"><path d={spellSymbols[spells?.[index]??0]??symbols[character]?.[index]??symbols[0][index]}/></svg>{roman}</span><span className="ability-copy"><strong title={name}>{name}</strong><small>{ready?'BEREIT':`${cost} PP`}</small></span><kbd>{key}</kbd></ActionButton>;})}</div>
    <div className="combat-actions">
    <ActionButton input={input} control="block" label="Blocken" ready={!disabled} className="combat-button guard-control"><Shield weight="duotone"/><span>BLOCK</span><kbd>L</kbd></ActionButton>
    <ActionButton input={input} control="punch" label={handWeapon?"Mit Bierflasche schlagen":"Schlagen"} ready={!disabled} className="combat-button punch-control"><HandFist weight="fill"/><span>{handWeapon?"FLASCHE":"SCHLAG"}</span><kbd>J</kbd></ActionButton>

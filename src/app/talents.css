@@ -1,0 +1,65 @@
+/* Skill tree and equipment. Rarity colours: Stahl blue, Frost violet, Glut gold. */
+[data-rarity="1"]{--rare:#54b4ff}[data-rarity="2"]{--rare:#c07bff}[data-rarity="3"]{--rare:#ffa928}[data-rarity=relic]{--rare:#5ff0b4}
+.story-town .kit{inset:max(56px,9.5dvh) 3vw 2.5dvh;border:0;border-radius:12px;background:radial-gradient(ellipse at 40% 110%,#3b1c5a,#140a22 60%,#0b0614);box-shadow:0 0 0 2px #0b0614,0 0 0 3.5px #c48b3c,0 0 0 100vmax #070410c9,0 24px 70px #000}
+.kit header{border-bottom:2px solid #c48b3c66;background:linear-gradient(90deg,#c48b3c33,transparent 40% 60%,#c48b3c22)}
+.kit header strong{color:#fff2cf;text-shadow:0 2px 0 #6a2b18,0 0 18px #ffae4a88}
+.story-town .kit button{border-color:#ffffff2e;background:linear-gradient(#382750,#1a1029)}
+.story-town .kit button[aria-pressed=true]{border-color:var(--gem);background:linear-gradient(color-mix(in srgb,var(--gem) 42%,#1a1029),#1d112c);color:#fff}
+.story-town .kit .gold{background:linear-gradient(#fff0b0,#ffc13d 48%,#f08a1a);border-color:#fff0b8;color:#2b1204;font-weight:900;box-shadow:0 3px 0 #8a3f0b,0 6px 16px #0008}
+.story-town .kit .gold:active{transform:translateY(2px);box-shadow:0 1px 0 #8a3f0b}
+.kit aside,.kit-grid>section,.kit .paperdoll{background:linear-gradient(160deg,#25163ae6,#0f0819e6);border:1px solid #ffffff1f}
+.kit .talent-board nav button svg{filter:drop-shadow(0 0 6px var(--gem))}
+.story-town .kit .talent-scroll:has(.constellation){border:1px solid #ffffff1f;background:radial-gradient(circle at 50% 50%,#38205a,#170c28 55%,#0a0512)}
+.constellation{background:radial-gradient(#fff .8px,transparent 1.4px) 7px 11px/83px 71px,radial-gradient(#cbb0ff .7px,transparent 1.2px) 31px 40px/47px 59px,radial-gradient(#ffd58c 1px,transparent 1.6px) 60px 20px/139px 127px}
+.constellation text{paint-order:stroke;stroke:#0b0614;stroke-width:6px;stroke-linejoin:round;font-weight:800}
+.constellation .branch-name{font-family:TekmeDisplay,sans-serif;font-style:italic;letter-spacing:.02em;text-transform:uppercase;pointer-events:none}
+.constellation .points{stroke:none}
+.constellation .node-name{fill:#fff3d8}
+.constellation g[role=button]:focus{outline:none}
+.constellation g[role=button]:focus-visible{filter:brightness(1.35) drop-shadow(0 0 7px #fff)}
+.constellation g[aria-pressed=true]{filter:none}
+.core-portrait{width:150px;height:290px;overflow:hidden}
+.core-portrait .dossier-sprite{height:auto;width:186px;aspect-ratio:180/256;margin:-2px 0 0 -18px;position:static}
+@media(prefers-reduced-motion:no-preference){
+ .rune-ring{transform-origin:500px 500px;animation:rune-turn 160s linear infinite}@keyframes rune-turn{to{transform:rotate(360deg)}}
+ .energy{animation:energy-flow 1.5s linear infinite}@keyframes energy-flow{to{stroke-dashoffset:-43}}
+ .ready-ring{animation:ready-pulse 1.6s ease-out infinite}@keyframes ready-pulse{from{transform:scale(.9);opacity:1}to{transform:scale(1.22);opacity:0}}
+}
+.talent-hero{display:flex;align-items:center;gap:.7em}
+.kit .talent-hero>svg{flex:none;width:2.6em;height:2.6em;padding:.5em;border-radius:12px;color:#fff;background:radial-gradient(circle at 35% 25%,#fff9,var(--gem) 34%,#1c0d2b);box-shadow:0 0 0 2px #0b0614,0 0 0 3.5px #c48b3c,0 0 18px color-mix(in srgb,var(--gem) 55%,transparent)}
+.kit .talent-hero h3{margin:0;line-height:1.05;display:block}
+.capstone-card{display:flex;gap:.6em;align-items:center;padding:.5em .6em;border-radius:8px;border:1px dashed #ffffff3d;background:#0b061480;font-size:.88em;line-height:1.2}
+.capstone-card svg{flex:none;width:1.7em;height:1.7em;color:#7c6e92}
+.capstone-card strong,.capstone-card span,.capstone-card i{display:block}
+.capstone-card i{font-style:normal;color:#b9abc9;font-size:.88em}
+.capstone-card[data-lit=true]{border:1px solid #ffce55;background:linear-gradient(110deg,#6b4412,#2a1730);box-shadow:0 0 16px #ffae3a4d}
+.capstone-card[data-lit=true] :is(svg,strong,i){color:#ffe08a}
+.kit .pack button[data-rarity],.kit .paperdoll button[data-rarity]{border:2px solid var(--rare);background:radial-gradient(circle at 50% 32%,color-mix(in srgb,var(--rare) 62%,#fff1),color-mix(in srgb,var(--rare) 24%,#0f0819) 62%,#0f0819);box-shadow:inset 0 0 0 2px #0b0614,0 0 12px color-mix(in srgb,var(--rare) 36%,transparent)}
+.kit .pack button[data-rarity][aria-pressed=true]{outline:3px solid #fff3c9;outline-offset:1px;background:radial-gradient(circle at 50% 32%,color-mix(in srgb,var(--rare) 88%,#fff),color-mix(in srgb,var(--rare) 38%,#0f0819) 66%)}
+.kit .pack button[data-empty=true]{filter:saturate(.35) brightness(.72);opacity:1}
+.story-town .kit .pack{grid-template-columns:repeat(6,minmax(0,1fr));width:100%;margin:.55em 0}
+.story-town .kit .pack button{min-width:0;font-size:min(2.3vw,5.6vh)}
+.kit .item-stage{display:grid;place-items:center;position:relative;min-height:5.6em;border-radius:10px;overflow:hidden;isolation:isolate;background:radial-gradient(circle,color-mix(in srgb,var(--rare) 75%,#fff2),color-mix(in srgb,var(--rare) 20%,#0f0819) 68%);border:2px solid var(--rare);flex:none}
+.item-stage:before{content:'';position:absolute;inset:-60%;z-index:-1;background:repeating-conic-gradient(#ffffff2e 0 9deg,transparent 9deg 24deg)}
+.kit .item-stage .item-art{width:4.7em;height:4.7em;font-size:1em;filter:drop-shadow(0 6px 6px #000a)}
+.item-sheet small{color:var(--rare)}
+.item-sheet h3{margin:0;font:italic 900 1.5em/1 TekmeDisplay,sans-serif;color:#fff}
+.kit .compare{font-size:.82em;color:#b9abc9}
+.totals{margin:auto 0 0;display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;font-size:.84em}
+.totals div{display:flex;justify-content:space-between;gap:5px;border-bottom:1px solid #ffffff17;padding:2px 0}
+.totals dt{color:#b9abc9}.totals dd{margin:0;font-weight:800;color:#ffe3a0;white-space:nowrap}
+.set-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;font-size:.82em}
+.set-list>div{padding:.55em .6em;border-radius:8px;border:1px solid color-mix(in srgb,var(--rare) 45%,transparent);background:color-mix(in srgb,var(--rare) 10%,#0b0614)}
+.set-list strong{display:flex;justify-content:space-between;color:var(--rare)}
+.set-list span{display:block;margin-top:4px;line-height:1.2;color:#8f82a3}
+.set-list span[data-lit=true]{color:#fff4d2;font-weight:800;text-shadow:0 0 9px var(--rare)}
+.merchant .wares button[data-rarity]{border:2px solid color-mix(in srgb,var(--rare) 62%,#0b0614);background:radial-gradient(circle at 50% 28%,color-mix(in srgb,var(--rare) 52%,#fff1),#150b22 76%)}
+.merchant .wares button[data-rarity][aria-pressed=true]{border-color:#fff3c9;box-shadow:0 0 0 2px var(--rare),0 0 20px color-mix(in srgb,var(--rare) 60%,transparent)}
+@keyframes rays-turn{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:no-preference){.item-stage:before{animation:rays-turn 26s linear infinite}}
+@media(max-height:500px){.story-town .kit{inset:50px 2vw 1.5dvh}.kit .item-stage{min-height:3.6em}.kit .item-stage .item-art{width:3.3em;height:3.3em}
+ .kit .talent-board{grid-template-rows:minmax(0,1fr);grid-template-columns:42px minmax(0,1fr)}
+ .story-town .kit .talent-board nav{flex-direction:column;gap:3px;width:42px;height:100%;min-height:0}
+ .story-town .kit .talent-board nav button{flex:1 1 0;width:42px;min-width:0;height:auto;padding:0;min-height:0;font-size:11px}
+}
+@media(orientation:portrait){.story-town .kit .pack{grid-template-columns:repeat(4,minmax(0,1fr))}.set-list{grid-template-columns:1fr}}

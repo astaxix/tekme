@@ -61,3 +61,30 @@ export function talentValue(i:number,rank:number){
 export function dependents(r:number[],i:number){
  return nodes.findIndex((_,j)=>r[j]>0&&required(j)===i);
 }
+
+// Learning every talent of a branch at least once lights its crown. Derived from ranks, so old saves gain it automatically.
+export const capstones=[
+ ['Unsterblich','+20 maximale LP'],['Festung','−6 % Schaden'],['Berserker','+10 % Nahkampfschaden'],['Blitzschritt','+8 % Lauftempo'],['Erzmagier','+15 % Zauberschaden']
+] as const;
+export const branchProgress=(r:number[],branch:number)=>[0,1,2,3,4].filter(j=>r[branch*5+j]>0).length;
+export const crowned=(r:number[],branch:number)=>branchProgress(r,branch)===5;
+// Bonuses for three and six equipped pieces of the same collection.
+export const setBonuses=[
+ ['+15 LP','−6 % Schaden'],
+ ['+10 PP beim Start','+4 PP pro Nahkampftreffer'],
+ ['+8 % Nahkampfschaden','+12 % Schaden mit allem']
+] as const;
+export const rarities=['Selten','Episch','Legendär'];
+export const setCount=(gear:number[],tier:number)=>gear.filter(v=>v===tier).length;
+export const hasSet=(gear:number[],tier:number,pieces:3|6)=>setCount(gear,tier)>=pieces;
+export function totals({r,gear}:Build){
+ const percent=(v:number)=>'+'+Math.round(v)+' %';
+ return [
+  ['Leben','+'+(gear[0]*10+r[0]*6+(hasSet(gear,1,3)?15:0)+(crowned(r,0)?20:0))+(r[1]?' · +'+3*r[1]+' %':'')],
+  ['Schutz',percent(3*r[5]+5*gear[1]+(hasSet(gear,1,6)?6:0)+(crowned(r,1)?6:0))],
+  ['Nahkampf',percent(5*r[10]+10*gear[2]+(hasSet(gear,3,3)?8:0)+(hasSet(gear,3,6)?12:0)+(crowned(r,2)?10:0))],
+  ['Tempo',percent(8*gear[3]+4*r[15]+(crowned(r,3)?8:0))],
+  ['Zauber',percent(6*r[20]+12*gear[4]+(hasSet(gear,3,6)?12:0)+(crowned(r,4)?15:0))],
+  ['Start-PP','+'+(5*r[21]+10*gear[5]+(hasSet(gear,2,3)?10:0))]
+ ];
+}

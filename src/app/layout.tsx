@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import './battle.css';
 import './mobile.css';
+import './hud.css';
 export const metadata: Metadata = {
   title: 'TekMe — Deine Crew. Deine Arena.',
   description: 'Zwölf Fighter. 36 Specials. Fordere deine Freunde zum 1v1 heraus — direkt im Browser.',
