@@ -128,3 +128,11 @@ export function battleSound(emit=play){
   for(const id of contacts)if(id<2*(w.tick-60))contacts.delete(id);
  };
 }
+/** One short syllable for the story typewriter. */
+export function blip(pitch:number,machine=false){
+ if(!ctx||ctx.state!=='running'||document.hidden)return;
+ const voice=ctx.createOscillator(),gain=ctx.createGain(),now=ctx.currentTime;
+ voice.type=machine?'sawtooth':'triangle';voice.frequency.setValueAtTime(pitch*1.08,now);voice.frequency.exponentialRampToValueAtTime(pitch*.9,now+.05);
+ gain.gain.setValueAtTime(machine?.035:.075,now);gain.gain.exponentialRampToValueAtTime(.001,now+.06);
+ voice.connect(gain).connect(master);voice.start(now);voice.stop(now+.07);
+}

@@ -8,7 +8,7 @@ import {ArenaNetwork} from '@/lib/network';
 import type {Session} from '@/lib/team';
 import BattleControls from './BattleControls';
 
-const keys:Record<string,keyof Input>={arrowleft:'left',arrowright:'right',arrowup:'up',arrowdown:'down',a:'left',d:'right',w:'up',s:'down',j:'punch',k:'kick',l:'block',i:'special',o:'special2',p:'special3'};
+const keys:Record<string,keyof Input>={arrowleft:'left',arrowright:'right',arrowup:'up',arrowdown:'down',a:'left',d:'right',w:'up',s:'down',j:'punch',k:'kick',l:'block',i:'special',o:'special2',p:'special3',u:'ultra'};
 type Props={s:Session;token:string;muted:boolean;send:(cmd:{op:string;[k:string]:unknown})=>Promise<void>};
 export default function Teamgame({s,token,muted,send}:Props){
  const canvas=useRef<HTMLCanvasElement>(null),input=useRef(blankInput());

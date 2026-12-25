@@ -1,6 +1,8 @@
 import {useState} from 'react';
 import {journey,sites,trainSite} from '@/lib/expedition';
 import {ARENAS} from '@/lib/arenas';
+import {WORLD,worldMood} from '@/lib/story-scenes';
+import Cutscene from './Cutscene';
 
 const stops=[
  ['Bahnhof → Netto','Die Bahnhofsuhr springt von 03:17 auf 03:17. Ein Zug ohne Licht rauscht durch den Bahnhof. Auf der Bank liegt die halbe Fahrkarte deiner Schwester. Die Spur führt zum Netto am Ende der Bahnhofstraße.','Fahrkarte aufheben'],
@@ -19,10 +21,11 @@ const stops=[
  ['Die letzte Bestellung','Hinter dem Tor liegt ein Handy. Im Livestream siehst du die goldenen Bögen und deine Schwester am Fenster. Deno hält einen Bon in die Kamera.','Zum Restaurant'],
  ['Mainz · 03:19','Auf dem Bon steht „Tisch am Fenster“. Dort wartet deine Schwester. Gemeinsam tretet ihr ins Morgenlicht. Am Bahnhof fahren die Züge wieder nach Plan.','Zurück zur Lobby']
 ];
-export function Journey({step,next,follow,reset}:{reset:()=>void;follow?:boolean;step:number;next:()=>void}){
+export function Journey({step,next,follow,reset,fighter,muted}:{fighter:number;muted:boolean;reset:()=>void;follow?:boolean;step:number;next:()=>void}){
  const [ride,setRide]=useState(false);
  const train=journey[step]===trainSite;
  const [name,story,action]=stops[step];
+ const [scene,setScene]=useState<'watch'|'go'|null>(null);
  const site=sites[train?0:journey[step]??14];
  return <>
   <div className={'quest-cover rail-scene'+(ride?' riding':'')} style={{backgroundImage:'linear-gradient(transparent,#100d21dd),url('+ARENAS[site.id].asset+')'}}>
@@ -34,6 +37,9 @@ export function Journey({step,next,follow,reset}:{reset:()=>void;follow?:boolean
    <h2>{ride?'Unterwegs nach Mainz':name}</h2>
   </div>
   <p>{ride?'Die Weinberge ziehen vorbei. Im Tunnel erlischt das Licht. Als es wieder angeht, steht Jason vor der Tür zum letzten Wagen. Der Zug bremst.':story}</p>
-  <button disabled={follow} onClick={()=>train&&!ride?setRide(true):next()}>{follow?'Die Leitung wählt …':ride?'Jason stellen':action} →</button>
+  {scene&&<Cutscene lines={WORLD[step]} arena={site.id} mood={worldMood(step)} me={fighter} title={name} kicker={(train||step>journey.indexOf(trainSite)?'Mainz':'Sprendlingen')+' · 03:17 Uhr'} muted={muted}
+   onDone={()=>{setScene(null);if(scene==='go'){if(train)setRide(true);else next()}}}/>}
+  {(follow||ride)&&<button type="button" className="scene-again" onClick={()=>setScene('watch')}>Szene ansehen</button>}
+  <button disabled={follow} onClick={()=>ride?next():setScene('go')}>{follow?'Die Leitung wählt …':ride?'Jason stellen':action} →</button>
  </>
 }

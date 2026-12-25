@@ -57,7 +57,7 @@ function Duel({s,send,muted}:{s:Session;send:(cmd:Cmd)=>Promise<void>;muted:bool
    document.addEventListener('visibilitychange',recover);
    return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',recover);n.close()};
   }
-  const keys:Record<string,keyof typeof input.current>={arrowleft:'left',arrowright:'right',arrowup:'up',arrowdown:'down',a:'left',d:'right',w:'up',s:'down',j:'punch',k:'kick',l:'block',i:'special',o:'special2',p:'special3'};
+  const keys:Record<string,keyof typeof input.current>={arrowleft:'left',arrowright:'right',arrowup:'up',arrowdown:'down',a:'left',d:'right',w:'up',s:'down',j:'punch',k:'kick',l:'block',i:'special',o:'special2',p:'special3',u:'ultra'};
   const key=(e:KeyboardEvent)=>{const k=keys[e.key.toLowerCase()];if(k)input.current[k]=e.type==='keydown'};
   const clear=()=>{input.current=blankInput()};
   window.addEventListener('keydown',key);window.addEventListener('keyup',key);window.addEventListener('blur',clear);

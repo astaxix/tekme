@@ -28,7 +28,7 @@ export function ArenaMenu({story,team,online,training,campaign,xp,coins,shop,acc
  return <section className="command-menu" aria-labelledby="command-title">
   <HeroSplash/>
   <div className="command-hero">
-   <div className="command-title"><p className="menu-kicker"><i/> TEKME ARCADE <button className="jason-entry" onClick={()=>window.location.assign("/jason/index.html")}>3D ↗</button></p><h1 id="command-title">BEREIT FÜRS<br/><em>DUELL?</em></h1><div className="home-balance">
+   <div className="command-title"><p className="menu-kicker"><i/> TEKME ARCADE</p><h1 id="command-title">BEREIT FÜRS<br/><em>DUELL?</em></h1><div className="home-balance">
     <button onClick={account}><Medal weight="fill"/><span>Level {1+Math.floor(xp/250)}<small>{xp%250} / 250 XP</small></span><i style={{width:(xp%250)/2.5+'%'}}/></button>
     <button onClick={shop}><Coins weight="duotone"/><span>{coins.toLocaleString('de-DE')}<small>Münzen · Shop</small></span></button>
    </div></div>
@@ -39,7 +39,7 @@ export function ArenaMenu({story,team,online,training,campaign,xp,coins,shop,acc
     <button className="command-train" onClick={()=>choose(false)}>‹ Zurück</button>
     </>:<>
     <button className="command-train command-squad" onClick={story}><MapTrifold weight="fill"/><span><strong>Online World</strong><small>Sprendlingen · 1–4 Spieler</small></span><ArrowRight/></button>
-    <button className="command-cta" onClick={campaign}><MapTrifold weight="duotone"/><span><strong>Offline Kampagne</strong><small>45 Kapitel · 5 Akte · XP und Münzen</small></span><ArrowRight/></button>
+    <button className="command-cta" onClick={campaign}><MapTrifold weight="duotone"/><span><strong>Offline Kampagne</strong><small>45 Kapitel · 5 Entscheidungen · 3 Enden</small></span><ArrowRight/></button>
     <button className="command-train" onClick={()=>choose(true)}><Users weight="bold"/><span><strong>Online PVP</strong><small>1 vs 1 · 2 vs 2</small></span><ArrowRight/></button>
     <button className="command-train" onClick={training}><GameController weight="duotone"/><span><strong>Trainieren</strong><small>Allein gegen die KI</small></span><ArrowRight/></button></>}
    </div>

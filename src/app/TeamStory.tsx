@@ -250,7 +250,7 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
  </>}
  {save&&(panel==='gear'||panel==='skills')&&<WorldKit key={owned} skills={panel==='skills'} save={save} commit={commit} change={skills=>setPanel(skills?'skills':'gear')}/>}
  {panel!=='gear'&&panel!=='skills'&&(panel!=='lobby'||!save)&&<div className="town-overlay"><article className="quest-box" data-mission={typeof panel==="number"&&!!site} data-stop={panel==="story"}>
- {save&&panel==='story'&&<Journey follow={!host} key={step} step={step} reset={()=>{
+ {save&&panel==='story'&&<Journey fighter={owned} muted={muted} follow={!host} key={step} step={step} reset={()=>{
   if(!host||!record.current)return;
   commit({...record.current,routeVersion:4,step:0});
   city(false);

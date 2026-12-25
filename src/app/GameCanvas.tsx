@@ -6,6 +6,7 @@ import type {SpectatorFeed} from '@/lib/spectator';
 import {battleSound,silence,play} from '@/lib/arena-audio';
 import {blankInput,createWorld,type Input,step,type World} from '@/lib/engine';
 import {createTrainingOpponent} from '@/lib/training-opponent';
+import {arenaMood,chapterMood} from '@/lib/story-scenes';
 import type {ArenaId} from '@/lib/arenas';
 import {BattleRenderer} from '@/lib/battle-renderer';
 import type {ArenaNetwork} from '@/lib/network';
@@ -28,13 +29,14 @@ export default function GameCanvas(props:Props){
  const canvas=useRef<HTMLCanvasElement>(null),latest=useRef(props);latest.current=props;
  useEffect(()=>{
   const p=latest.current,renderer=new BattleRenderer(canvas.current!,p.characters,p.arena,p.hats,p.hands);renderer.setAppearances(p.looks??[]);
+  renderer.mood=p.campaignStage===undefined?arenaMood(p.arena):chapterMood(p.campaignStage);
   renderer.localSlot=p.watching?-1:p.host?0:1;
   renderer.onSlam=x=>{if(!latest.current.muted&&!document.hidden)play('slam',.8,1,x)};
   if(p.mode==='training'){p.worldRef.current=p.campaignStage===undefined?createWorld(...p.characters):campaignWorld(p.characters[0],p.campaignStage);if(p.campaignSeed===undefined)p.worldRef.current.phaseTime=1.15;}
   const rival=p.mode==='training'?createTrainingOpponent(p.campaignSeed===undefined?undefined:campaignRandom(p.campaignSeed)):null,neutral=blankInput();
   const runs:CampaignRun[]=[];let campaignTicks=0,campaignSubmitted=false;
   if(p.fluid)renderer.setQuality(.72);
-  let frame=0,last=0,clock=0,simulation=0,sendClock=0,hudClock=0,alive=true,loaded=false;
+  let slow=0,knocked=false,frame=0,last=0,clock=0,simulation=0,sendClock=0,hudClock=0,alive=true,loaded=false;
   let wasPaused=false,stageStarted=false,startTimedOut=false,lastState=-1,lastInput=-1,lastReady='',frames=0,slowFrames=0,steadyWindows=0,qualityIndex=0,lastHUD='',qualityOverride=p.fluid;
   const desktop=!matchMedia('(pointer:coarse)').matches;
   const observer=new ResizeObserver(()=>renderer.resize());observer.observe(canvas.current!);
@@ -43,7 +45,14 @@ export default function GameCanvas(props:Props){
   function loop(ms:number){
    if(!alive)return;
    const elapsed=last?Math.max(0,(ms-last)/1000):PHYSICS_STEP;last=ms;
-   const dt=Math.min(.05,elapsed),v=latest.current,w=v.feed?.sample(dt)??v.worldRef.current;
+   const real=Math.min(.05,elapsed),v=latest.current;
+   // Solo K.O.s run in slow motion. The world still advances in whole ticks, so campaign replays stay valid.
+   if(v.mode==='training'&&!renderer.reduced){
+    const ended=v.worldRef.current?.phase==='roundover'||v.worldRef.current?.phase==='over';
+    if(ended&&!knocked)slow=.95;
+    knocked=ended;if(!v.paused)slow=Math.max(0,slow-real);
+   }
+   const dt=slow>0?real*.28:real,w=v.feed?.sample(dt)??v.worldRef.current;
    if(w){
     const waiting=v.mode==='online'&&v.host&&!!v.startKey&&v.guestReady.current!==v.startKey&&!stageStarted;
     if(loaded&&!waiting&&!stageStarted){stageStarted=true;setLoading(false);}

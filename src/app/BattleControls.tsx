@@ -1,9 +1,9 @@
 'use client';
 
 import {useCallback,useEffect,useRef,type CSSProperties,type RefObject} from 'react';
-import {CaretDown,CaretLeft,CaretRight,CaretUp,HandFist,Shield,SneakerMove} from '@phosphor-icons/react';
+import {CaretDown,CaretLeft,CaretRight,CaretUp,HandFist,Lightning,Shield,SneakerMove} from '@phosphor-icons/react';
 import {FIGHTERS} from '@/lib/fighters';
-import {SKILL_COST,type Input} from '@/lib/engine';
+import {SKILL_COST,ULTRA_COST,type Input} from '@/lib/engine';
 import {symbols} from '@/lib/signatures';
 import {THIRD} from '@/lib/special-three';
 import {ELEMENTS,slotElement} from '@/lib/elements';
@@ -163,7 +163,7 @@ function ActionButton({input,control,label,className,ready=true,children,style}:
  const release=useCallback((e:{pointerId:number})=>{if(pointers.current.delete(e.pointerId))sync();},[sync]);
  const cancel=useCallback((e:{pointerId:number})=>{if(pointers.current.has(e.pointerId))clear();},[clear]);
  const rememberTap=useCallback(()=>{
-  if(control!=='punch'&&control!=='kick'&&control!=='special'&&control!=='special2'&&control!=='special3')return;
+  if(control!=='punch'&&control!=='kick'&&control!=='special'&&control!=='special2'&&control!=='special3'&&control!=='ultra')return;
   if(pulse.current!==null)clearTimeout(pulse.current);
   // A fast tap still reaches the local game loop and the 30 Hz online sender.
   pulse.current=setTimeout(()=>{pulse.current=null;sync();},112);
@@ -203,6 +203,7 @@ export default function BattleControls({spellNames,spells,input,character,energy
  return <div className="battle-controls" style={style}>
   <Joystick input={input} disabled={disabled}/>
   <div className="combat-cluster" aria-label="Angriffssteuerung">
+   {energy>=ULTRA_COST&&!disabled&&<ActionButton input={input} control="ultra" label="Ultra zünden" className="ultra-control"><Lightning weight="fill"/><span>ULTRA</span><kbd>U</kbd></ActionButton>}
    <div className="ability-pair">{specials.map(({control,name,key,roman},index)=>{const cost=SKILL_COST[index],ready=!disabled&&energy>=cost,tone=ELEMENTS[slotElement(character,index,spells?.[index])];return <ActionButton key={control} input={input} control={control} label={index===0?'Spezialangriff':`Spezialangriff ${index+1}`} ready={ready} className={`ability-control ${ready?'is-ready':''}`} style={{'--charge':`${Math.min(1,energy/cost)*100}%`,'gridColumn':index+1,'--el':tone.main,'--el-hi':tone.core,'--el-lo':tone.deep} as CSSProperties}><span className="ability-number"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"><path d={spellSymbols[spells?.[index]??0]??symbols[character]?.[index]??symbols[0][index]}/></svg>{roman}</span><span className="ability-copy"><strong title={name}>{name}</strong><small>{ready?'BEREIT':`${cost} PP`}</small></span><kbd>{key}</kbd></ActionButton>;})}</div>
    <div className="combat-actions">
    <ActionButton input={input} control="block" label="Blocken" ready={!disabled} className="combat-button guard-control"><Shield weight="duotone"/><span>BLOCK</span><kbd>L</kbd></ActionButton>

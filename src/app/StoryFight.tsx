@@ -1,4 +1,6 @@
 'use client';
+import {arenaMood,worldMood} from '@/lib/story-scenes';
+import {Bark} from './Bark';
 import {signatures} from '@/lib/story-moves';
 import {routeFinish,routes} from '@/lib/bahnhofstrasse';
 import {preloadBattle,preloadStreet} from '@/lib/battle-renderer';
@@ -9,7 +11,7 @@ import {SupplyArt} from './Extras';
 import {Chest} from './Loot';
 import {useEffect,useRef,useState,type RefObject} from 'react';
 import {FIGHTERS} from '@/lib/fighters';
-import {trainSite,namedRival,watchType,watchNames,grades,relics,treasure,foes,simulate,sites,waves,type Encounter} from '@/lib/expedition';
+import {journey,trainSite,namedRival,watchType,watchNames,grades,relics,treasure,foes,simulate,sites,waves,type Encounter} from '@/lib/expedition';
 import {blankInput,type Input} from '@/lib/engine';
 import {nodes} from '@/lib/world-build';
 
@@ -20,7 +22,7 @@ import {battleSound} from '@/lib/arena-audio';
 import BattleControls from './BattleControls';
 import BattleHUD from './BattleHUD';
 
-const keys:Record<string,keyof Input>={arrowleft:'left',arrowright:'right',arrowup:'up',arrowdown:'down',a:'left',d:'right',w:'up',s:'down',j:'punch',k:'kick',l:'block',i:'special',o:'special2',p:'special3'};
+const keys:Record<string,keyof Input>={arrowleft:'left',arrowright:'right',arrowup:'up',arrowdown:'down',a:'left',d:'right',w:'up',s:'down',j:'punch',k:'kick',l:'block',i:'special',o:'special2',p:'special3',u:'ultra'};
 export default function StoryFight({battle,onLoaded,online,slot,input,muted,host,leave,advance,win,error}:{
  onLoaded:()=>void;battle:Encounter;online:boolean;slot:number;input:RefObject<Input>;muted:boolean;host:boolean;leave:()=>void;
  advance:(next:boolean)=>void;win:()=>void;error:string;
@@ -36,7 +38,7 @@ export default function StoryFight({battle,onLoaded,online,slot,input,muted,host
  const self=battle.world.players[slot],site=sites[battle.site];
  useEffect(()=>{
   const canvas=ref.current!,renderer=new BattleRenderer(canvas,battle.world.players.map(p=>p.character),site.id,undefined,undefined,true,true);
-  renderer.trainStop=battle.site===trainSite;renderer.watch=guard;renderer.watchSlot=battle.world.players.length-1;
+  renderer.trainStop=battle.site===trainSite;renderer.watch=guard;const stop=journey.indexOf(battle.site as typeof journey[number]);renderer.mood=battle.mode==='normal'&&stop>=0?worldMood(stop):arenaMood(site.id);renderer.watchSlot=battle.world.players.length-1;
   renderer.localSlot=slot;renderer.bossSite=battle.site;renderer.colors=[...battle.builds.map(m=>m.color),guard===undefined&&rival===undefined?1+battle.site%3:0];
   const observer=new ResizeObserver(()=>renderer.resize());
   observer.observe(canvas);renderer.resize();
@@ -97,6 +99,7 @@ export default function StoryFight({battle,onLoaded,online,slot,input,muted,host
    </div></div>}
   <button className="quest-exit" onClick={leave}>Verlassen</button>
   {!status&&!!item&&!battle.used?.includes(slot)&&<button className="field-use" title={supplies[item-1][1]} onClick={()=>{input.current.supply=true}}><SupplyArt i={item-1}/>{supplies[item-1][0]}</button>}
+  {rival!==undefined&&!road&&<Bark world={hudWorld} rival={rival} own={slot}/>}
   {!status&&<BattleControls spells={self.build?.spells} spellNames={self.build?.spells.map(i=>i>=4?signatures[self.character]?.[i-4]?.[0]??'':i?nodes[21+i][0]:'')} input={input} character={self.character} energy={hudWorld.players[slot].energy} scale={1} opacity={.83} disabled={false}/>}
   {status==='end'?<div className="quest-shade"><article className={won?"quest-box prize":"quest-box"}>
     <small>{site.name} · {battle.wave} / {battle.mode==='endless'?'∞':waves(battle.site,battle.mode)}</small><h2>{won?more?'Raum geschafft':'Sieg!':'Niederlage'}</h2>
