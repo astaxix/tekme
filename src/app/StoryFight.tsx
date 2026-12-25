@@ -23,7 +23,8 @@ import BattleControls from './BattleControls';
 import BattleHUD from './BattleHUD';
 
 const keys:Record<string,keyof Input>={arrowleft:'left',arrowright:'right',arrowup:'up',arrowdown:'down',a:'left',d:'right',w:'up',s:'down',j:'punch',k:'kick',l:'block',i:'special',o:'special2',p:'special3',u:'ultra'};
-export default function StoryFight({battle,onLoaded,online,slot,input,muted,host,leave,advance,win,error}:{
+export default function StoryFight({battle,onLoaded,online,slot,input,muted,host,leave,advance,win,error,home='Zur Lobby'}:{
+ home?:string;
  onLoaded:()=>void;battle:Encounter;online:boolean;slot:number;input:RefObject<Input>;muted:boolean;host:boolean;leave:()=>void;
  advance:(next:boolean)=>void;win:()=>void;error:string;
 }){
@@ -105,8 +106,8 @@ export default function StoryFight({battle,onLoaded,online,slot,input,muted,host
     <small>{site.name} · {battle.wave} / {battle.mode==='endless'?'∞':waves(battle.site,battle.mode)}</small><h2>{won?more?'Raum geschafft':'Sieg!':'Niederlage'}</h2>
     {won&&<Chest loot={loot} label={relics[loot]+" · "+grades[loot]}/>}
     <div className={won?'loot-pop':''}>{won&&'◆ '} {won?'Münzen und EP gespeichert.':'Dein bisheriger Fortschritt bleibt erhalten.'}</div>
-    {host&&more&&<button onClick={()=>advance(false)}>Zur Lobby</button>}
-    {host?<button onClick={()=>advance(more)}>{more?'Nächster Raum':'Zur Lobby'}</button>:<p>Die Gruppenleitung entscheidet …</p>}
+    {host&&more&&<button onClick={()=>advance(false)}>{home}</button>}
+    {host?<button onClick={()=>advance(more)}>{more?'Nächster Raum':home}</button>:<p>Die Gruppenleitung entscheidet …</p>}
   </article></div>:hudWorld.phase==='intro'?<div className="battle-entry" style={{backgroundImage:'linear-gradient(90deg,#0b0a19f5,#11102040),url('+teamScene(site.id)+')'}}>
    <div><small>RAUM {battle.wave}　 /　 {battle.ids.length} SPIELER</small><h2>{route?.title??site.name}</h2><strong>VS　{foe}</strong><p>{status==='Arena laden …'?'Arena laden …':battle.waitSince!==undefined?'Team lädt …':'Kampf in '+Math.ceil(hudWorld.phaseTime)}</p><progress max={2.8} value={2.8-hudWorld.phaseTime}/></div>
    <Portrait id={battle.world.players.at(-1)!.character}/>
