@@ -145,3 +145,23 @@ test('ring prices apply to each rank and both mastery purchases',()=>{
  assert.equal(normalize({mastery:3},2).mastery,1);
  assert.equal(spentPoints(normalize({mastery:2},1)),3);
 });
+
+import {branchProgress,crowned,hasSet} from '../src/lib/world-build';
+import {spellElement,moveElement,ELEMENTS} from '../src/lib/elements';
+import {FIGHTERS} from '../src/lib/fighters';
+const start=(r:number[],gear:number[]=[])=>encounter([{...hero,level:60,build:normalize({r,gear},60)}],0,1,'c',0).world.players[0];
+test('A mastered branch and gear sets add their bonus once, only when complete',()=>{
+ const r=Array(25).fill(0);r.fill(1,0,4);
+ const open=start(r).maxHp!;assert.equal(branchProgress(r,0),4);assert.equal(crowned(r,0),false);
+ r[4]=1;assert.equal(crowned(r,0),true);
+ assert.ok(Math.abs(start(r).maxHp!-open-20*1.03)<=1);
+ const none=Array(25).fill(0),two=[0,1,1,0,0,0],three=[0,1,1,1,0,0];
+ assert.equal(hasSet(two,1,3),false);assert.equal(start(none,three).maxHp!-start(none,two).maxHp!,15);
+ assert.equal(start(none,[2,2,2,0,0,0]).energy-start(none,[2,2,0,0,0,0]).energy,10);
+ const taken=(gear:number[])=>{const p=start(none,gear),before=p.hp;p.input.block=false;hurt(p,50);return before-p.hp;};
+ assert.ok(Math.abs(taken([1,1,1,1,1,0])-taken([1,1,1,1,1,1])-3)<1e-9);
+});
+test('Every special and World spell resolves to a drawable element',()=>{
+ for(const f of FIGHTERS)for(const slot of [0,1,2])assert.ok(ELEMENTS[moveElement(f.id,slot)],f.name+' '+slot);
+ for(const spell of [1,2,3,4,5])assert.ok(ELEMENTS[spellElement(spell)]);
+});

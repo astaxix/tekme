@@ -1,6 +1,4 @@
-import {attackFor,FLOOR,type Player,type World} from './engine';
-import {symbols} from './signatures';
-const paths=new Map<string,Path2D>();
+import type {Player} from './engine';
 const tau=2*Math.PI;
 function ring(c:CanvasRenderingContext2D,x:number,y:number,r:number,color:string,width:number){
  c.strokeStyle=color;c.lineWidth=width;c.beginPath();c.arc(x,y,r,0,tau);c.stroke()
@@ -9,48 +7,6 @@ function rays(c:CanvasRenderingContext2D,n:number,r:number,length:number,color:s
  c.save();c.fillStyle=color;
  for(let i=0;i<n;i++){c.rotate(tau/n);c.beginPath();c.moveTo(r,-3);c.lineTo(r+length*(.6+.4*Math.cos(i*7)),0);c.lineTo(r,3);c.fill()}
  c.restore()
-}
-export function attackFx(c:CanvasRenderingContext2D,w:World){
- for(const p of w.players){
-  if(p.hp<=0||(p.vanUntil??0)>w.time)continue;
-  const slot=['special','special2','special3'].indexOf(p.action),s=p.signature;
-  const melee=['punch','kick','spinKick','airKick'].indexOf(p.action);
-  if(!s&&slot<0&&melee<0&&!((p.cast?.until??0)>w.time))continue;
-  const timer=s?w.time-s.start:p.actionTime,cast=!s&&slot<0&&melee<0;
-  const progress=cast?1-(p.cast!.until-w.time)/.6:timer/(s?1.64:attackFor(p).duration);
-  if(progress<0||progress>=1)continue;
-  c.save();c.translate(p.x,FLOOR-p.y);c.lineCap='round';
-  const color='hsl('+((p.character*47+(s?s.key:slot)*83+196)%360)+' 95% 68%)';
-  c.globalAlpha=Math.sin(progress*Math.PI)**.5;
-  if(melee>=0&&!s){
-   c.scale(p.facing,1);c.translate(20,melee?-128:-204);
-   const a=progress*3.1-1.6;
-   for(let j=0;j<3;j++){
-    c.strokeStyle=j===1?'#fff9de':melee?'#ffae43':'#63eaff';c.lineWidth=j===1?6:2;
-    c.beginPath();c.arc(0,0,(melee?166:130)+j*8,a-.95+j*.17,a);c.stroke()
-   }
-  }else{
-   c.save();c.scale(1,.23);c.rotate(timer*3);
-   ring(c,0,0,98+progress*40,color,6);rays(c,24,108+progress*40,35,color);c.restore();
-   for(let i=0;i<12;i++){
-    const u=(progress+i*.618)%1;c.fillStyle=i%3?color:'#fff';
-    c.fillRect(Math.sin(i*31+u)*132,-u*305,3,7+u*7)
-   }
-   const data=s?undefined:symbols[p.character]?.[slot];
-   if(data&&progress<.7){
-    let shape=paths.get(data);if(!shape){shape=new Path2D(data);paths.set(data,shape)}
-    c.translate(-p.facing*108,-280-progress*72);
-    c.fillStyle='#101624dd';c.beginPath();c.arc(0,0,41,0,tau);c.fill();ring(c,0,0,41,color,3);
-    c.scale(2.4,2.4);c.translate(-12,-12);c.strokeStyle='#fff';c.lineWidth=1.6;c.stroke(shape)
-   }
-  }
-  c.restore()
- }
- for(const hit of w.effects){
-  const u=Math.max(0,1-hit.t/.22);
-  c.save();c.translate(hit.x,hit.y);c.globalAlpha=1-u;c.rotate(hit.id%7);
-  rays(c,13,16+u*91,109,hit.block?'#72dfff':'#ffb134');ring(c,0,0,12+u*97,'#fff',6*(1-u));c.restore()
- }
 }
 export function propArt(c:CanvasRenderingContext2D,p:Player,gap:number,t:number,train:HTMLImageElement){
  const s=p.signature!,k=s.key,d=s.dir;

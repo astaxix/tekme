@@ -38,5 +38,5 @@ export default function ItemBar({world,kit,slot,attempt,paused,onBag}:Props){
   }catch{setError('Einsatz fehlgeschlagen');}finally{lock.current=false;}
  }
  if(paused)return null;
- return <div className="item-bar">{uses.map((k,i)=>bag[k]&&(k!=='ammo'||bag.launcher===1)?<button key={k} aria-label={(k==='ammo'?'Rakete':items[k][0])+' einsetzen'} title={k==='ammo'?'Rakete':items[k][0]} disabled={!!(disabled&(1<<i))} onClick={()=>void use(k)}><img alt="" src={'/gear/'+k+'.svg'}/><b>{bag[k]}</b></button>:null)}{error}</div>;
+ return <div className="item-bar">{uses.map((k,i)=>bag[k]&&(k!=='ammo'||bag.launcher===1)?<button key={k} data-item={k} aria-label={(k==='ammo'?'Rakete':items[k][0])+' einsetzen'} title={k==='ammo'?'Rakete':items[k][0]} disabled={!!(disabled&(1<<i))} onClick={()=>void use(k)}><img alt="" src={'/gear/'+k+'.svg'}/><b>{bag[k]}</b></button>:null)}{error}</div>;
 }

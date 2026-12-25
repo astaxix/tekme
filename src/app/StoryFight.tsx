@@ -97,7 +97,7 @@ export default function StoryFight({battle,onLoaded,online,slot,input,muted,host
    </div></div>}
   <button className="quest-exit" onClick={leave}>Verlassen</button>
   {!status&&!!item&&!battle.used?.includes(slot)&&<button className="field-use" title={supplies[item-1][1]} onClick={()=>{input.current.supply=true}}><SupplyArt i={item-1}/>{supplies[item-1][0]}</button>}
-  {!status&&<BattleControls spellNames={self.build?.spells.map(i=>i>=4?signatures[self.character]?.[i-4]?.[0]??'':i?nodes[21+i][0]:'')} input={input} character={self.character} energy={hudWorld.players[slot].energy} scale={1} opacity={.83} disabled={false}/>}
+  {!status&&<BattleControls spells={self.build?.spells} spellNames={self.build?.spells.map(i=>i>=4?signatures[self.character]?.[i-4]?.[0]??'':i?nodes[21+i][0]:'')} input={input} character={self.character} energy={hudWorld.players[slot].energy} scale={1} opacity={.83} disabled={false}/>}
   {status==='end'?<div className="quest-shade"><article className={won?"quest-box prize":"quest-box"}>
     <small>{site.name} · {battle.wave} / {battle.mode==='endless'?'∞':waves(battle.site,battle.mode)}</small><h2>{won?more?'Raum geschafft':'Sieg!':'Niederlage'}</h2>
     {won&&<Chest loot={loot} label={relics[loot]+" · "+grades[loot]}/>}

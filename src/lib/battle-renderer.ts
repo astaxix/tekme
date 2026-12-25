@@ -1,4 +1,4 @@
-import {attackFx} from "./attack-fx";
+import {BattleFx} from "./battle-fx";
 import {moveArt} from './story-move-art';
 import {watchPose} from './watch';
 import {outfits} from './collection';
@@ -184,11 +184,13 @@ export class BattleRenderer{
  litFrames=new Map<string,HTMLCanvasElement>();
  private previousPose:[{sheet:string;index:number}|null,{sheet:string;index:number}|null]=[null,null];
  readonly directSprites:boolean;
+ readonly fx:BattleFx;private hitFlash=0;
  constructor(public canvas:HTMLCanvasElement,characters:readonly number[],arena:ArenaId=DEFAULT_ARENA,private hats:[boolean,boolean]=[false,false],private hands:[boolean,boolean]=[false,false],large=characters.length===4,story=false){
   this.teamStage=large;this.bg=load(story&&arena==='hood'?'/world-hood.webp':this.teamStage?teamScene(arena):ARENAS[arena].asset);
   load('/animation/landings.webp');
   if(arena==='bathroom')load('/animation/harald-card-optic.webp');
   this.ctx=canvas.getContext('2d',{alpha:false})!;this.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  this.fx=new BattleFx(arena,this.reduced);
   // Mobile WebKit can silently omit an offscreen CanvasImageSource while its
   // backing texture is recycled. Use original decoded atlases for fighters.
   const agent=navigator.userAgent;
@@ -312,6 +314,14 @@ export class BattleRenderer{
   if(row>=0)return p.character===8?{sheet:'mila-poses',index:row}:p.character===7?{sheet:'harald-poses',index:row}:{sheet:'poses',index:row*7+p.character};
   return{sheet:names[p.character],index:loop};
  }
+ // A second additive pass whitens a struck fighter without canvas filters (unsupported on iOS).
+ private brighten(paint:()=>void){
+  if(this.hitFlash<=.02)return;
+  const c=this.ctx,alpha=c.globalAlpha;
+  c.save();c.globalCompositeOperation='lighter';c.globalAlpha=alpha*this.hitFlash;paint();
+  if(this.hitFlash>.6)paint();
+  c.restore();
+ }
  sprite(character:number,sheetName:string,index:number,height:number,airpod=false){const sheet=atlas[sheetName],f=sheet?.frames[index];if(!f)return false;const image=load(sheet.src);if(!image.complete||!image.naturalWidth)return false;
   const reference=sheetName==='poses'?237:sheetName==='specials'?Math.max(sheet.frames[character].h,sheet.frames[7+character].h):sheetName==='cameos'?f.h:sheet.heightRef,row=sheetName.endsWith('poses')?(sheetName==='poses'||sheetName==='florian-buzzed-poses'?Math.floor(index/7):index):-1;
   const s=height/reference*(poseScale[character]?.[row]??1);
@@ -348,9 +358,10 @@ export class BattleRenderer{
     }
    }
    this.ctx.drawImage(frame,-f.anchor*sx,top-(frame.height-f.h)*sy,f.w*sx,frame.height*sy);
+   this.brighten(()=>this.ctx.drawImage(frame!,-f.anchor*sx,top-(frame!.height-f.h)*sy,f.w*sx,frame!.height*sy));
   }
-  else if(depth)this.ctx.drawImage(depth,-f.anchor*sx,top,f.w*sx,f.h*sy);
-  else {const r=spriteRegion(sheetName,index,f);this.ctx.drawImage(image,r.x,r.y,r.w,r.h,(-f.anchor+r.left)*sx,top+r.top*sy,r.w*sx,r.h*sy);}
+  else if(depth){this.ctx.drawImage(depth,-f.anchor*sx,top,f.w*sx,f.h*sy);this.brighten(()=>this.ctx.drawImage(depth,-f.anchor*sx,top,f.w*sx,f.h*sy));}
+  else {const r=spriteRegion(sheetName,index,f),paint=()=>this.ctx.drawImage(image,r.x,r.y,r.w,r.h,(-f.anchor+r.left)*sx,top+r.top*sy,r.w*sx,r.h*sy);paint();this.brighten(paint);}
   if(sheetName==='crew11'){
    const hair=load('/animation/mike-hair.svg');
    if(hair.complete&&hair.naturalWidth)this.ctx.drawImage(hair,([0,15,-52,14][index]-f.anchor)*sx,top,196*sx,300*sy);
@@ -418,9 +429,10 @@ export class BattleRenderer{
   }
   c.restore();}
 
- emit(x:number,y:number,block:boolean,kind:string){
-  const kick=kind==='kick'||kind==='airKick'||kind==='spinKick';this.shake=Math.max(this.shake,block?2:kick?6:4);this.freeze=this.reduced||block?0:.013;
-  for(let i=0;i<(this.reduced?3:this.quality<.85?block?4:8:block?7:13);i++){const angle=i*2.39996+this.clock,speed=(kick?140:105)+(i%5)*67;this.particles.push({x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed-70,life:.2+(i%4)*.06,max:.4,size:1.6+i%4,warm:!block,dust:false});}
+ emit(x:number,y:number,block:boolean,kind:string,damage=0){
+  const kick=kind==='kick'||kind==='airKick'||kind==='spinKick',punch=kind==='punch';
+  this.shake=Math.max(this.shake,block?2:kick?7:punch?4:10);this.freeze=this.reduced||block?0:punch?.022:.045;
+  this.fx.impact(x,y,block,kind,damage);
  }
  ground(x:number,size=1,base=0){if(this.reduced)return;for(let i=0;i<3;i++)this.particles.push({x:x+(i-1)*15,y:FLOOR-base-2,vx:(i-1)*30,vy:-12-i*5,life:.28,max:.3,size:5*size,warm:true,dust:true});}
  actor(p:Player,slot:number,dt:number,time:number){
@@ -800,13 +812,17 @@ export class BattleRenderer{
   }
  }
  draw(world:World,dt:number){
-  this.clock+=dt;const c=this.ctx;this.freeze=Math.max(0,this.freeze-dt);const drawDt=this.freeze>0?0:dt;
+  this.clock+=dt;const c=this.ctx,fx=this.fx;fx.low=this.quality<.85;fx.update(world,dt);this.freeze=Math.max(0,this.freeze-dt);const drawDt=this.freeze>0?0:dt;
   // A fixed horizontal stage keeps a stationary fighter stationary on screen
   // when the opponent moves. Only confirmed impacts briefly shake the camera.
   const team=this.teamStage;
   this.cameraX=world.road?scrollX(world,this.localSlot)+TEAM_WIDTH/2:team?TEAM_WIDTH/2:640;this.zoom=WIDTH/(WIDTH+2*DUEL_EXTENSION);
   this.renderStage();
   c.setTransform(this.dpr,0,0,this.dpr,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.imageSmoothingEnabled=true;
+  // Story overlays draw in unscaled screen space, so only duels use the camera punch.
+  const zoom=world.partySize?1:fx.zoom();
+  c.save();
+  if(zoom>1.0005){const fx0=clamp(fx.focus/WIDTH,.12,.88)*this.w,fy=clamp(fx.focusY/720,.25,.8)*this.h;c.translate(fx0,fy);c.scale(zoom,zoom);c.translate(-fx0,-fy);}
   c.drawImage(this.stage,0,0,this.w,this.h);
   const road=world.road,offset=road?scrollX(world,this.localSlot):0;
   if(road){
@@ -865,6 +881,7 @@ export class BattleRenderer{
     c.fillStyle='#3883b744';c.fillRect(0,0,24,45);c.restore();
    }
   }
+  fx.backdrop(c,this.w,this.h);
   const unit=team?this.h/TEAM_HEIGHT:this.zoom*Math.min(this.h/720*1.04,this.w/(WIDTH+60)),shake=this.reduced?0:this.shake;this.shake*=Math.exp(-dt*23);
   c.save();c.translate(this.w/2-(team?this.w*TEAM_WIDTH/5200:this.cameraX*unit)+Math.sin(this.clock*95)*shake*unit,this.h*(team?BASELINE:.805)-FLOOR*unit+Math.cos(this.clock*112)*shake*.25*unit);c.scale(team?this.w/2600:unit,unit);c.imageSmoothingEnabled=false;
   if(road){
@@ -905,6 +922,7 @@ export class BattleRenderer{
     c.restore();
    }
   }
+  fx.under(c,world,this.actors);
   for(let i=0;i<world.players.length;i++){const p=world.players[i],x=this.actors[i]?.x??p.x;if(vanished(p))continue;let lift=this.actors[i]?.y??p.y;
    c.save();c.translate(0,-(p.base??0));lift-=p.base??0;
    const facing=p.facing, grounded=Math.max(0,1-lift/85);
@@ -928,7 +946,9 @@ export class BattleRenderer{
    if(p.more){c.save();c.translate(p.x,FLOOR-p.y);c.scale(1.3,1.3);c.translate(-p.x,p.y-FLOOR)}
    const age=world.time-(p.signature?.start??0),key=p.signature?.key;
    const hidden=(p.vanUntil??0)>world.time||key===60&&age>.32&&age<1.32||key===24&&age>.09&&age<.98||key===25&&age>.25&&age<.88;
+   this.hitFlash=this.reduced?0:fx.flash[i]??0;
    if(!hidden)this.actor(p,i,drawDt,world.time);
+   this.hitFlash=0;
    if(p.more)c.restore();
    this.outfit=undefined;this.look=0;this.styleId=0;
    if(tint&&tint!==4)c.restore();
@@ -961,7 +981,6 @@ export class BattleRenderer{
    const dx=(q.x-p.x)*p.facing,aim=dx>0&&dx<=reach&&Math.abs(q.y-p.y)<140;
    thorsten(c,throwing,p.actionTime-(throwing?THIRD[10].active:.3),p.x,FLOOR-p.y,p.facing,aim?dx:reach,aim?p.y-q.y:0);
   });
-  if(!this.reduced)attackFx(c,world);
   world.players.forEach((p,i)=>{if(p.hp>0&&(p.signature||(p.seat??0)>world.time))moveArt(c,p,world.players[enemy(world,i)],world.time,load("/mastery.webp"),load("/animation/train.webp"),()=>this.sprite(6,names[6],7,318))});
   world.players.forEach((p,i)=>{if((p.action==='special'||p.action==='special2')&&!p.hit&&p.actionTime<.3){const fighter=FIGHTERS[p.character],kind=p.action==='special'?fighter.skill1:fighter.skill2;if(kind==='influencer'||kind==='michael'||kind==='lovers'){const q=world.players[enemy(world,i)];this.crew(kind,this.actors[i]?.x??p.x,this.actors[enemy(world,i)]?.x??q.x,p.facing,p.actionTime);}}});
   world.players.forEach((p,i)=>{const third=THIRD[p.character];if(p.character<9&&p.action==='special3'&&!p.hit&&p.actionTime<third.active){const q=world.players[enemy(world,i)];approach(c,third.kind,p.actionTime/third.active,p.x+p.facing*62,third.kind==='smoke'?p.x+p.facing*clamp((q.x-p.x)*p.facing,90,370):q.x-p.facing*47,FLOOR-p.y,p.facing,this.reduced);}});
@@ -983,9 +1002,8 @@ export class BattleRenderer{
   });
   for(const e of world.skills)this.skill(e,world);
   world.players.forEach((p,i)=>{const a=this.actors[i];if(a&&(p.frozenUntil??0)>world.time)milaIce(c,a.x,FLOOR-a.y,p.frozenUntil!-world.time,1+(p.lookBuff==='fiveMinutes'?a.buff*.34:p.lookBuff==='coffee'?a.buff*.24:p.lookBuff||p.character===3?a.buff*.2:0),this.reduced);});
-  for(const e of world.effects){const id=e.id??Math.floor(world.tick/15)*2;if(!this.seen.has(id)){this.seen.add(id);this.emit(e.x,e.y,e.block,e.kind||'punch');if(this.seen.size>512)this.seen.clear();}const t=clamp(1-e.t/.22,0,1);
-   if(e.block||e.damage){c.save();c.globalAlpha=(1-t)*.94;c.textAlign='center';c.fillStyle=e.block?'#f7e5cd':'#fff3d4';c.strokeStyle='#211320';c.lineWidth=3;c.lineJoin='round';c.font='900 22px Tekme, sans-serif';const label=e.block?'BLOCK':'−'+e.damage,y=e.y-29-(this.reduced?0:t*24);c.strokeText(label,e.x,y);c.fillText(label,e.x,y);c.restore();}
-}
+  for(const e of world.effects){const id=e.id??Math.floor(world.tick/15)*2;if(!this.seen.has(id)){this.seen.add(id);this.emit(e.x,e.y,e.block,e.kind||'punch',e.damage);if(!world.partySize)fx.popup(e.x,e.y,e.block,e.damage??0);if(this.seen.size>512)this.seen.clear();}}
+  fx.over(c,world,this.actors);
   const drag=Math.exp(-dt*2);let live=0;
   for(let i=Math.max(0,this.particles.length-116);i<this.particles.length;i++){
    const p=this.particles[i];p.life-=dt;if(p.life<=0)continue;
@@ -996,9 +1014,8 @@ export class BattleRenderer{
    else shard(c,p.x,p.y,p.vx,p.vy,p.size,ttl,p.warm);
   }
   this.particles.length=live;
-  c.restore();c.imageSmoothingEnabled=true;
+  c.restore();c.restore();c.imageSmoothingEnabled=true;
   if(world.phase==='fight')syrupSpots(c,world,this.localSlot,this.w,this.h);
-  const active=world.skills.at(-1);if(active){const p=1-active.t/active.duration;if(p<.74){const name=FIGHTERS[world.players[active.owner].character],label=active.kind==='heal'?'HEILTRANK':active.kind==='power'?'POWERTRANK':active.kind==='ammo'?'RAKETENWERFER':THIRD.find(t=>t.kind===active.kind)?.name??(active.kind===name.skill1?name.special:name.special2);c.save();c.globalAlpha=clamp(p*10,0,1)*clamp((.74-p)*9,0,1);c.textAlign='center';c.shadowColor='#100a14';c.shadowBlur=9;c.fillStyle='#ffe2c4';c.font=`700 ${clamp(this.h*.026,10,18)}px Tekme, sans-serif`;c.fillText(label,this.w/2,this.h*.26);c.restore();}}
-  world.players.forEach((p,i)=>{if(!team&&p.combo>=2&&p.lastHit<1.3){c.save();c.globalAlpha=Math.min(1,(1.3-p.lastHit)*3);c.fillStyle='#ffddb7';c.shadowColor='#170e18';c.shadowBlur=9;c.textAlign=i===0?'left':'right';c.font=`italic 900 ${clamp(this.h*.052,18,36)}px TekmeDisplay, sans-serif`;c.fillText(`${p.combo} HIT`,i===0?this.w*.27:this.w*.73,this.h*.29);c.restore();}});
+  fx.screen(c,world,this.w,this.h,this.localSlot,(character,height)=>{this.sprite(character,names[character],0,height);});
  }
 }

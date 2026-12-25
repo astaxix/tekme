@@ -1,4 +1,4 @@
-import {normalize,type Build} from './world-build';
+import {normalize,crowned,hasSet,type Build} from './world-build';
 import {hurt,blankInput,createWorld,enemy,sanitizeInput,step,type World} from './engine';
 import {FIGHTERS} from './fighters';
 import type {ArenaId} from './arenas';
@@ -126,9 +126,9 @@ export function encounter(members:Member[],site:number,wave:number,id:string,now
   p.energy=m.talent===1?Math.min(100,65+rank*4):50;
   p.build=normalize(m.build,m.level);
   const {gear,r}=p.build;
-  p.hp=p.maxHp=Math.round((p.hp+gear[0]*10+(m.relic??0)*4+r[0]*6)*(1+.03*r[1]));
+  p.hp=p.maxHp=Math.round((p.hp+gear[0]*10+(m.relic??0)*4+r[0]*6+(crowned(r,0)?20:0)+(hasSet(gear,1,3)?15:0))*(1+.03*r[1]));
   p.tempHp=r[7]*6;
-  p.energy=Math.min(100,p.energy+r[21]*5+gear[5]*10);
+  p.energy=Math.min(100,p.energy+r[21]*5+gear[5]*10+(hasSet(gear,2,3)?10:0));
   Object.assign(p,{regen:(m.talent===2?rank+1:0)+r[3]});
   return p;
  }));
