@@ -18,11 +18,15 @@ signatures.forEach((pair,fighter)=>pair.forEach(([title],i)=>test(title,()=>{
  let hits=0;
  for(let j=0;j<97;j++){
   step(w,1/60);
+  if(j===45&&k===60)assert.equal(p.hp,35);
+  if(j===45&&k===28)assert.ok((q.vanUntil??0)>w.time);
+  if(j===55&&k===24)assert.ok(p.x>q.x);
   if(w.effects.some(e=>e.id===w.tick*100+k))hits++;
  }
  if(healing[k])assert.ok(p.hp>=34+healing[k]);
  if(k===1)assert.ok(p.more);
  else if(!healing[k]||k===15){assert.ok(q.hp<500);assert.equal(hits,countFor(k))}
+ if(k===28){assert.ok(q.poison>0);assert.ok((q.slowUntil??0)>w.time);assert.equal(q.vanUntil,undefined)}
  if(k===13)assert.ok(q.poison);
  if(k===7)assert.equal(q.action,'crouch');
  if(k===3||k===5)assert.ok(q.x>p.x+180);

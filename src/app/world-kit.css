@@ -186,3 +186,8 @@ span.item-art{display:inline-block;background:url(/world-items.webp) no-repeat;b
 .kit .mastery button{font-size:clamp(11px,1.4vw,16px);min-width:0;white-space:normal}
 .kit .mastery button[aria-pressed=true]{background:#47312b;border-color:#ffc77f;color:#ffe5a0}
 .kit .mastery .unique,.kit .mastery p,.kit .mastery button[aria-pressed]:nth-last-child(n+5){grid-column:1/-1}.kit .mastery .unique{background:#152737;border:1px solid #498da4;padding:6px;line-height:1.15;height:auto}.kit .mastery .unique strong{color:#8ceaff}
+.kit .mastery .unique[aria-pressed=true]{background:linear-gradient(112deg,#18333c,#153054);border-color:#69e9ff;color:#effcff;box-shadow:inset 3px 0 #69e9ff}
+@media(prefers-reduced-motion:no-preference){
+ .kit .mastery .unique[aria-pressed=true]{animation:unlockMove .5s ease-out}
+ @keyframes unlockMove{from{box-shadow:inset 0 0 25px #67e9ff,0 0 14px #4cdfff}to{box-shadow:inset 3px 0 #69e9ff}}
+}

@@ -1,3 +1,4 @@
+import {signatures} from '@/lib/story-moves';
 import {currentUser,sql} from '@/lib/db';
 import {FIGHTERS} from '@/lib/fighters';
 import {normalize,equipment,gearIndex,ownsGear} from '@/lib/world-build';
@@ -19,7 +20,7 @@ function valid(s:Save){
  (s.loadouts===undefined||Object.entries(s.loadouts).every(([id,b])=>{
   if(!Object.hasOwn(s.xp,id)||!b)return false;
   const normalized=normalize(b,level(s.xp[Number(id)]));
-  return (b.mastery??0)===(normalized.mastery??0)&&(!b.mastery||Number(id)<8)&&(!b.style||b.style===normalized.style&&!!((s.styles??0)&(1<<(b.style-1))))&&(!b.supply||b.supply===normalized.supply&&!!((s.supplies??0)&(1<<(b.supply-1))))&&(b.street===undefined||bounded(b.street,7)&&(b.street&~(s.streetOwned??0))===0)&&(['r','spells','gear'] as const).every(k=>JSON.stringify(b[k])===JSON.stringify(normalized[k]))&&
+  return (b.mastery??0)===(normalized.mastery??0)&&(!b.mastery||b.mastery<(1<<(signatures[Number(id)]?.length??0)))&&(!b.style||b.style===normalized.style&&!!((s.styles??0)&(1<<(b.style-1))))&&(!b.supply||b.supply===normalized.supply&&!!((s.supplies??0)&(1<<(b.supply-1))))&&(b.street===undefined||bounded(b.street,7)&&(b.street&~(s.streetOwned??0))===0)&&(['r','spells','gear'] as const).every(k=>JSON.stringify(b[k])===JSON.stringify(normalized[k]))&&
    normalized.gear.every((v,i)=>!v||ownsGear(s,gearIndex(i,v)));
  }))&&
  (s.best===undefined||bounded(s.best,100000))&&(s.worldDay===undefined||bounded(s.worldDay,100000))&&

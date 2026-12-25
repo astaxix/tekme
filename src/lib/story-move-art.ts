@@ -1,6 +1,7 @@
+import {propArt} from "./attack-fx";
 import {impact,countFor,healing} from './story-moves';
 import type {Player} from './engine';
-export function moveArt(c:CanvasRenderingContext2D,p:Player,q:Player,time:number,img:HTMLImageElement,betti:()=>void){
+export function moveArt(c:CanvasRenderingContext2D,p:Player,q:Player,time:number,img:HTMLImageElement,train:HTMLImageElement,betti:()=>void){
  const s=p.signature;
  if((p.seat??0)>time){
   c.save();c.translate(p.x,588-p.y);c.fillStyle='#956036';
@@ -10,6 +11,7 @@ export function moveArt(c:CanvasRenderingContext2D,p:Player,q:Player,time:number
  if(!s)return;
  const t=time-s.start,k=s.key,d=s.dir,gap=Math.max(80,Math.min(k===5?1500:k===13?320:910,(q.x-s.x)*d));
  c.save();c.translate(s.x,588-p.y);c.scale(d,1);
+ if(k>=18)propArt(c,p,gap,t,train);
  const hand=(p.x-s.x)*d+60;
  function icon(i:number,x:number,y:number,size:number,angle=0){
   c.save();c.translate(x,y);c.rotate(angle);

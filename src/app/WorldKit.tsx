@@ -122,11 +122,11 @@ export function WorldKit({save,commit,skills,change}:{save:Save;commit:(s:Save)=
    <aside>
     <button className="hero-branch" aria-expanded={mastery} onClick={()=>setMastery(!mastery)}><Crown weight="fill"/>{mastery?'Zum Skillbaum': 'Attacken · '+f.name}</button>
     {mastery?<div className="mastery">
-     <small>{f.name} · Rang {masteryRank}/5</small>
+     <small>{f.name} · {free} P frei · Rang {masteryRank}/5</small>
      {signatures[id]?.map(([title,desc],i)=>{
       const bit=1<<i,owned=!!(mask&bit),active=build.spells.includes(i+4);
       return <button className="unique" key={title} aria-pressed={active} disabled={!owned&&!free} onClick={()=>store({mastery:mask|bit,spells:build.spells.map((v,j)=>active?v===i+4?0:v:j===i?i+4:v)})}>
-       <strong>{title} · {active?'Ablegen':(owned?'':'1 Punkt · ')+['I','II'][i]}</strong><br/>{desc}</button>
+       <strong>{title} · {active?['I','II','III'][build.spells.indexOf(i+4)]+' · Ablegen':(owned?'Einsetzen · ':'1 Punkt · ')+['I','II'][i]}</strong><br/>{desc}</button>
      })}
      {names.map((name,i)=><button key={i} aria-pressed={i===skill} onClick={()=>commit({...save,skills:{...save.skills,[id]:i}})}>{['I','II','III'][i]}　{name}</button>)}
      <p>Bonus bei jeder Aktivierung von {names[skill]}</p>

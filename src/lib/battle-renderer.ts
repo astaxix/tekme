@@ -1,3 +1,4 @@
+import {attackFx} from "./attack-fx";
 import {moveArt} from './story-move-art';
 import {watchPose} from './watch';
 import {outfits} from './collection';
@@ -196,7 +197,7 @@ export class BattleRenderer{
   this.directSprites=webkit||matchMedia('(pointer:coarse)').matches||matchMedia('(any-pointer:coarse)').matches;
   if(characters.includes(11))void decode("/animation/mike-hair.svg");
   const core=battleImages(characters,arena,large);
-  if(characters.includes(26))void decode('/animation/train.webp');
+  if(characters.includes(26)||characters.includes(30))void decode('/animation/train.webp');
   if(story&&arena==='hood')core[0]='/world-hood.webp';
   core.push('/gg.webp','/world-helm.webp');if(story)core.push('/world-props.webp','/watch.webp');
   this.ready=Promise.all(core.slice(1).map(decode)).then(()=>{this.stageDirty=true;});
@@ -911,7 +912,9 @@ export class BattleRenderer{
    if(tint&&tint!==4){c.save();c.filter=['none','hue-rotate(190deg)','hue-rotate(285deg) saturate(1.6)','sepia(.8) saturate(1.7)'][tint]}
    this.styleId=p.build?.style??cosmetic?.style??0;this.look=p.build?.street??cosmetic?.street??0;this.outfit=p.build?.gear??cosmetic?.gear;
    if(p.more){c.save();c.translate(p.x,FLOOR-p.y);c.scale(1.3,1.3);c.translate(-p.x,p.y-FLOOR)}
-   this.actor(p,i,drawDt,world.time);
+   const age=world.time-(p.signature?.start??0),key=p.signature?.key;
+   const hidden=(p.vanUntil??0)>world.time||key===60&&age>.32&&age<1.32||key===24&&age>.09&&age<.98||key===25&&age>.25&&age<.88;
+   if(!hidden)this.actor(p,i,drawDt,world.time);
    if(p.more)c.restore();
    this.outfit=undefined;this.look=0;this.styleId=0;
    if(tint&&tint!==4)c.restore();
@@ -944,7 +947,8 @@ export class BattleRenderer{
    const dx=(q.x-p.x)*p.facing,aim=dx>0&&dx<=reach&&Math.abs(q.y-p.y)<140;
    thorsten(c,throwing,p.actionTime-(throwing?THIRD[10].active:.3),p.x,FLOOR-p.y,p.facing,aim?dx:reach,aim?p.y-q.y:0);
   });
-  world.players.forEach((p,i)=>{if(p.hp>0&&(p.signature||(p.seat??0)>world.time))moveArt(c,p,world.players[enemy(world,i)],world.time,load("/mastery.webp"),()=>this.sprite(6,names[6],7,318))});
+  if(!this.reduced)attackFx(c,world);
+  world.players.forEach((p,i)=>{if(p.hp>0&&(p.signature||(p.seat??0)>world.time))moveArt(c,p,world.players[enemy(world,i)],world.time,load("/mastery.webp"),load("/animation/train.webp"),()=>this.sprite(6,names[6],7,318))});
   world.players.forEach((p,i)=>{if((p.action==='special'||p.action==='special2')&&!p.hit&&p.actionTime<.3){const fighter=FIGHTERS[p.character],kind=p.action==='special'?fighter.skill1:fighter.skill2;if(kind==='influencer'||kind==='michael'||kind==='lovers'){const q=world.players[enemy(world,i)];this.crew(kind,this.actors[i]?.x??p.x,this.actors[enemy(world,i)]?.x??q.x,p.facing,p.actionTime);}}});
   world.players.forEach((p,i)=>{const third=THIRD[p.character];if(p.character<9&&p.action==='special3'&&!p.hit&&p.actionTime<third.active){const q=world.players[enemy(world,i)];approach(c,third.kind,p.actionTime/third.active,p.x+p.facing*62,third.kind==='smoke'?p.x+p.facing*clamp((q.x-p.x)*p.facing,90,370):q.x-p.facing*47,FLOOR-p.y,p.facing,this.reduced);}});
   world.players.forEach((p,i)=>launchArt(c,p,world.players[enemy(world,i)],(id,index,h)=>this.sprite(id,'crew'+id,index,h)));
