@@ -44,6 +44,10 @@ The host runs the common simulation at 60 FPS and publishes states at 30 Hz; the
 
 Next.js local `next start` does not provide Vercel's WebSocket upgrade context. Run the native WebSocket integration test against a Vercel preview deployment. The `tests/online.mjs` script opens two separate browser contexts, tests the invitation, readiness, remote hits and disconnect. No browser networking policy is modified.
 
+## Walkable town
+
+"Stadt erkunden" in the Online World opens Sprendlingen (55576) at its true layout. `public/town.json` holds streets, houses, fields and water from OpenStreetMap (ODbL, via Overture Maps); the attribution in the overview must stay. `tools/town/fetch.py` and `tools/town/build.py` regenerate the file. `src/lib/town.ts` has places, collision and routing, `src/lib/town-art.ts` paints the map, `src/app/TownMap.tsx` runs it.
+
 ## Validation
 
 - `npm test`: simulation tests cover PP, blocking, costs, all fourteen abilities, status expiry, character resets and round resolution.

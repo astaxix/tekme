@@ -12,7 +12,7 @@ export async function GET(){
 }
 const bounded=(v:number,max:number)=>Number.isInteger(v)&&v>=0&&v<=max;
 function valid(s:Save){
- return s&&(s.styles===undefined||bounded(s.styles,1048575))&&(s.supplies===undefined||bounded(s.supplies,1048575))&&(s.streetOwned===undefined||bounded(s.streetOwned,7))&&(s.step===undefined||bounded(s.step,journey.length))&&bounded(s.fighter,FIGHTERS.length-1)&&s.xp&&bounded(s.xp[s.fighter],14850)&&
+ return s&&(s.town===undefined||Array.isArray(s.town)&&s.town.length===2&&s.town.every(v=>bounded(v,4000)))&&(s.styles===undefined||bounded(s.styles,1048575))&&(s.supplies===undefined||bounded(s.supplies,1048575))&&(s.streetOwned===undefined||bounded(s.streetOwned,7))&&(s.step===undefined||bounded(s.step,journey.length))&&bounded(s.fighter,FIGHTERS.length-1)&&s.xp&&bounded(s.xp[s.fighter],14850)&&
  Object.entries(s.xp).every(([i,v])=>bounded(+i,FIGHTERS.length-1)&&bounded(v,14850))&&
  Array.isArray(s.done)&&s.done.every(i=>bounded(i,sites.length-1))&&new Set(s.done).size===s.done.length&&
  Array.isArray(s.keys)&&s.keys.every(i=>bounded(i,2))&&new Set(s.keys).size===s.keys.length&&

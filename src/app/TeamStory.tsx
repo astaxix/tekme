@@ -10,14 +10,16 @@ import {ARENAS} from '@/lib/arenas';
 import {blankInput} from '@/lib/engine';
 import {sites,keys,starter,level,earn,locked,price,encounter,reward,waves,type Save,type Member,type Party,type Encounter} from '@/lib/expedition';
 import {Portrait} from './ArenaMenu';
-import {BookOpen,CastleTurret,TreeStructure,Infinity as Loop,ShieldStar,Storefront} from '@phosphor-icons/react';
+import {BookOpen,CastleTurret,TreeStructure,Infinity as Loop,ShieldStar,Storefront,MapTrifold} from '@phosphor-icons/react';
 import {talents,foes,difficulties,type Mode} from '@/lib/expedition';
-const activities=[['story','Story',BookOpen],['dungeons','Dungeons',CastleTurret],['endless','Endlos',Loop],['gear','Ausrüstung',ShieldStar],['skills','Fähigkeiten',TreeStructure],['hero','Händler',Storefront]] as const;
+const activities=[['map','Stadt erkunden',MapTrifold],['story','Story',BookOpen],['dungeons','Dungeons',CastleTurret],['endless','Endlos',Loop],['gear','Ausrüstung',ShieldStar],['skills','Fähigkeiten',TreeStructure],['hero','Händler',Storefront]] as const;
 import StoryFight from './StoryFight';
 import './team.css';
 import './team-story.css';
 import {Outfit} from './Outfit';
 import {Merchant} from './Merchant';
+import TownMap,{type TownAction} from './TownMap';
+import {arrive,eventSite,goalPlace,type Place} from '@/lib/town';
 import {Journey} from './Journey';
 import {cleanStreet} from '@/lib/street';
 import {journey,journeyStep,trainSite} from '@/lib/expedition';
@@ -67,6 +69,9 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
  const mainz=step>journey.indexOf(trainSite);
 
  const [panel,setPanel]=useState<Panel>('lobby');
+ // Fights and menus opened from the map lead back to it.
+ const [home,setHome]=useState<'lobby'|'map'>('lobby'),base=useRef(home);base.current=home;
+ useEffect(()=>{if(panel==='map'||panel==='lobby')setHome(panel)},[panel]);
  const [mode,setMode]=useState<Mode>('normal'),[difficulty,setDifficulty]=useState(0);
  const [error,warn]=useState(''),[info,tell]=useState('');
  const input=useRef(blankInput()),ready=useRef(false),command=useRef<Command|null>(null);
@@ -135,7 +140,7 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
  }
  function member():Member{
   const s=record.current!;
-  return {build:normalize(s.loadouts?.[s.fighter],level(s.xp[s.fighter])),id:conn?.id||'solo',name:name||FIGHTERS[s.fighter].name,level:level(s.xp[s.fighter])+s.boost,color:s.colors?.[s.fighter],skill:s.skills?.[s.fighter],path:s.paths?.[s.fighter],relic:(s.equipped?.[s.fighter]??-1)+1,talent:s.talents?.[s.fighter]??0,fighter:s.fighter,x:s.x,y:s.y,last:Date.now(),ready:ready.current};
+  return {build:normalize(s.loadouts?.[s.fighter],level(s.xp[s.fighter])),id:conn?.id||'solo',name:name||FIGHTERS[s.fighter].name,level:level(s.xp[s.fighter])+s.boost,color:s.colors?.[s.fighter],skill:s.skills?.[s.fighter],path:s.paths?.[s.fighter],relic:(s.equipped?.[s.fighter]??-1)+1,talent:s.talents?.[s.fighter]??0,fighter:s.fighter,x:s.town?.[0]??0,y:s.town?.[1]??0,last:Date.now(),ready:ready.current};
  }
  function message(text:string){tell(text);setTimeout(()=>tell(v=>v===text?'':v),3500)}
  useEffect(()=>{
@@ -181,9 +186,9 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
     if(retry)delay=300;
     for(const drop of room.loot||[])if(drop.ids.includes(session.id)){
      const prev=record.current!,next=reward(prev,drop.id,drop.site,drop.wave,drop.mode,drop.difficulty);
-     if(prev!==next)commit(next);
+     if(prev!==next)commit(arrive(next,drop.site,drop.mode));
     }
-    if(room.battle){setPanel('lobby');ready.current=false;delay=room.battle.world.phase==='over'?380:55}
+    if(room.battle){setPanel(base.current);ready.current=false;delay=room.battle.world.phase==='over'?380:55}
     else if(waiting&&!retry){
      setMode(cmd.mode??'normal');setPanel(cmd.site??'group');
      message('Alle Mitspieler müssen bereit sein. Bitte erneut starten.');
@@ -204,17 +209,19 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
   const owned=Object.hasOwn(save.xp,id);
   if(!owned&&save.coins<price(id))return;
   commit({...record.current!,fighter:id,xp:{...save.xp,[id]:save.xp[id]??0},coins:save.coins-(owned?0:price(id))});
-  setPanel('lobby');
+  setPanel(home);
  }
+ // Walking teammates join whatever fight the group leader starts.
+ useEffect(()=>{if(!conn||host||panel!=='map'||battle)return;ready.current=true;return ()=>{ready.current=false}},[conn,host,panel,battle?.id]);
  function navigate(i:number){setMode('normal');setPanel(i)}
  function start(site:number,kind:Mode=mode){
-  if(conn)command.current={op:'start',site,mode:kind,difficulty,deadline:Date.now()+4500};
-  else setSolo(encounter([member()],site,1,crypto.randomUUID(),Date.now(),kind,difficulty));
-  setPanel('lobby');
+  if(conn)command.current={op:'start',site,mode:kind,difficulty:kind==='roam'?0:difficulty,deadline:Date.now()+4500};
+  else setSolo(encounter([member()],site,1,crypto.randomUUID(),Date.now(),kind,kind==='roam'?Math.min(3,Math.floor(level(record.current!.xp[record.current!.fighter])/15)):difficulty));
+  setPanel(home);
  }
  if(loading)return <main className="story-town"><div className="quest-warning">Lade Spielstand …</div></main>;
  if(battle&&slot>=0)return <StoryFight onLoaded={()=>{loaded.current=battle.id}} key={battle.id} battle={battle} input={input} online={!!conn} muted={muted} host={host} slot={slot} error={error}
-  leave={disconnect} win={()=>commit(reward(record.current!,battle.id,battle.site,battle.wave,battle.mode,battle.difficulty))}
+  leave={conn?disconnect:()=>{persist();setSolo(undefined);setPanel(home)}} home={home==='map'?'Zur Karte':'Zur Lobby'} win={()=>commit(arrive(reward(record.current!,battle.id,battle.site,battle.wave,battle.mode,battle.difficulty),battle.site,battle.mode))}
   advance={next=>{
    if(conn)command.current={op:next?'next':'back',battle:battle.id};
    else setSolo(next?encounter([member()],battle.site,battle.wave+1,crypto.randomUUID(),Date.now(),battle.mode,battle.difficulty,battle):undefined);
@@ -222,10 +229,23 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
  const site=typeof panel==='number'?sites[panel]:undefined;
  const job=jobs[save?.job??0];
  const owned=save?.fighter??0,xp=save?.xp[owned]??0;
- function back(){if(panel==='lobby'||!save){disconnect();exit()}else setPanel('lobby')}
- return <main className="story-town" data-party={!!party} data-mainz={mainz&&!party} style={{"--sky":"linear-gradient("+sky.join(",")+")"} as React.CSSProperties}>
+ function here(p:Place):TownAction[]{
+  if(!save)return [];
+  if(p.key!==undefined)return [{label:'Schlüssel suchen',main:true,run:()=>navigate(sites.length+p.key!)}];
+  if(p.shop)return [{label:'Laden betreten',main:true,run:()=>setPanel('hero')}];
+  if(!host)return [];
+  const list:TownAction[]=[];
+  if(goalPlace(goal)===p.id)list.push({label:'Story: '+(goal===trainSite?'Zum Gleis':routes[goal]?.title??sites[goal].title),main:true,run:()=>setPanel('story')});
+  for(const i of p.sites)if(i!==goal)list.push({label:routes[i]?.title??sites[i].title,run:()=>navigate(i)});
+  if(job&&p.sites.includes(job[0]as never)&&job[0]===goal)list.push({label:'Kurierauftrag',run:()=>navigate(job[0])});
+  if(p.event)list.push({label:{world:'Weltboss',daily:'Kopfgeld',raid:'Raid'}[p.event],run:()=>{setMode(p.event!);setPanel(eventSite(p.event!))}});
+  if(p.id==='bahnhof'&&mainz)list.push({label:'Zug nach Mainz',run:()=>{city(true);setPanel('dungeons')}});
+  return list;
+ }
+ function back(){if(panel==='lobby'||!save){disconnect();exit()}else setPanel(panel==='map'?'lobby':home)}
+ return <main className="story-town" data-party={!!party} data-map={panel==='map'&&!!save} data-mainz={mainz&&!party} style={{"--sky":"linear-gradient("+sky.join(",")+")"} as React.CSSProperties}>
  <header className="town-head">
-  <button onClick={back}>{panel==='lobby'||!save?'‹ Home':'‹ Lobby'}</button>
+  <button onClick={back}>{panel==='lobby'||!save?'‹ Home':(home==='map'&&panel!=='map'?'‹ Karte':'‹ Lobby')}</button>
   {save?<><button onClick={()=>setPanel('hero')}>{FIGHTERS[owned].name} · Lv. {level(xp)} <i>{save.coins} Münzen</i></button>
 
    <button onClick={()=>setPanel('group')}>{party?conn?.code+' · '+party.members.length+'/4':'Gruppe'}</button></>:<b>ONLINE WORLD / SPRENDLINGEN</b>}
@@ -248,8 +268,13 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
    <button onClick={()=>host?setPanel('story'):setPanel('group')}>{!host?'Team · Bereit':goal===trainSite?'Zum Gleis →':goal<0?'Epilog':'Weiter →'}</button>
   </aside>
  </>}
+ {save&&panel==='map'&&<TownMap save={save} name={name||FIGHTERS[owned].name} others={party?.members.filter(m=>m.id!==conn?.id)??[]} goal={goalPlace(goal)} host={host&&!party?.members.some((m,i)=>i>0&&!m.ready)}
+   mark={goal===-1?'':routes[goal]?.title??sites[goal].title} courier={job?.[0]} found={save.keys} actions={here}
+   fight={site=>start(site,'roam')}
+   walk={town=>{if(record.current)record.current={...record.current,town}}}
+   leave={town=>{if(!record.current)return;record.current={...record.current,town};setSave(record.current);persist()}}/>}
  {save&&(panel==='gear'||panel==='skills')&&<WorldKit key={owned} skills={panel==='skills'} save={save} commit={commit} change={skills=>setPanel(skills?'skills':'gear')}/>}
- {panel!=='gear'&&panel!=='skills'&&(panel!=='lobby'||!save)&&<div className="town-overlay"><article className="quest-box" data-mission={typeof panel==="number"&&!!site} data-stop={panel==="story"}>
+ {panel!=='gear'&&panel!=='skills'&&(panel!=='map'&&panel!=='lobby'||!save)&&<div className="town-overlay"><article className="quest-box" data-mission={typeof panel==="number"&&!!site} data-stop={panel==="story"}>
  {save&&panel==='story'&&<Journey follow={!host} key={step} step={step} reset={()=>{
   if(!host||!record.current)return;
   commit({...record.current,routeVersion:4,step:0});
@@ -327,7 +352,7 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
    <div className="quest-cover" style={{backgroundImage:'linear-gradient(transparent,#140e1d),url('+ARENAS[site.id].asset+')'}}><small>{mode==="normal"&&routes[panel]?routes[panel].title:<>{site.name} · {mode==="endless"?"∞":waves(panel,mode)} {waves(panel,mode)>1?'Räume':'Duell'}</>}</small><h2>{site.title}</h2></div>
    <div className="dialogue"><Portrait id={site.boss}/><p><strong>{foes[panel]}</strong><br/>„{['Für den letzten Zug brauchst du mehr als ein Ticket.','Erst wenn die Glocke fällt, gebe ich das Fragment frei.','Dein Paket? Das hab ich längst weitergeschickt.','Die Uhr ist eingefroren. Genau wie du gleich.','Nach Mitternacht gehört die Villa uns.','Den Pokal musst du dir verdienen.','Drei Schlüssel machen dich noch lange nicht reich.','Du willst die Zeit zurückdrehen? Dann versuch es!','Die letzte Runde gehört mir.','Du kennst die Straßen. Aber kennst du noch die Regeln?','Hörst du den Motor? Jetzt geht es los.','Ohne Fahrkarte kommst du hier nicht raus.','Du bist eine Minute zu spät. Schon wieder.','Wer die Maske abnimmt, sieht die Wahrheit.','Diese Stunde gehört mir!','Du willst wissen, was hinten draufsteht? Dann zeig mir, was du kannst!','Den Bon gibt’s nur gegen einen Sieg.','Die Münze gehört mir!','Ich drücke erst wieder auf Play, wenn du gewinnst.','Schau lieber hinter dich.','Endstation für dich!','Bestellung 317? Den Bon musst du dir verdienen.','Der Briefkasten bleibt zu!','Den Hofplan bekommst du nur über mich.'][panel]}“</p></div>
    <p>{mode==='normal'?site.story:mode==='world'?'Weltboss · '+foes[panel]:mode==='daily'?'Kopfgeld · '+foes[panel]:mode==='raid'?'Raid · Fünf Räume':'Endlos · '+site.name}</p>
-   {job&&job[0]===panel&&<button onClick={()=>{commit({...earn(record.current!,65,55),job:save.job+1});message('+65 EP · +55 Münzen');setPanel('lobby')}}>{job[1]}</button>}
+   {job&&job[0]===panel&&<button onClick={()=>{commit({...earn(record.current!,65,55),job:save.job+1});message('+65 EP · +55 Münzen');setPanel(home)}}>{job[1]}</button>}
    <div className="difficulty">{difficulties.map((d,i)=><button key={d} disabled={!host} aria-pressed={difficulty===i} onClick={()=>setDifficulty(i)}>{d}</button>)}</div>
    {host&&mode==='normal'&&locked(save,panel)?<p>{locked(save,panel)}</p>:host?<button className="fight-now" disabled={!!party?.members.some((m,i)=>i>0&&!m.ready)} onClick={()=>start(panel)}>
     {party?.members.some((m,i)=>i>0&&!m.ready)?'Warte auf Bereitschaft …':routes[panel]&&mode==='normal'?'Strecke starten':waves(panel,mode)>1?'Dungeon betreten':'Duell starten'}</button>:<button className="fight-now" onClick={()=>{ready.current=!me?.ready}}>{me?.ready?'Bereit ✓ · Zurücknehmen':'Für den Kampf bereit'}</button>}
@@ -335,7 +360,7 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
    {save.done.includes(panel)&&save.boost<save.done.length&&<button onClick={()=>commit({...record.current!,boost:save.done.length})}>Alle Fundstücke anlegen (+5 LP pro Stück)</button>}
   </>:<>
    <small>GEHEIMNIS · {keys[panel-sites.length].name}</small><h2>Goldener Schlüssel</h2>
-   {save.keys.includes(panel-sites.length)?<p>Schon gefunden. Du hast {save.keys.length} von 3 Schlüsseln.</p>:<button onClick={()=>{commit({...earn(record.current!,40,30),keys:[...save.keys,panel-sites.length]});setPanel('lobby');message('Schlüssel gefunden · +40 EP')}}>Schlüssel nehmen</button>}
+   {save.keys.includes(panel-sites.length)?<p>Schon gefunden. Du hast {save.keys.length} von 3 Schlüsseln.</p>:<button onClick={()=>{commit({...earn(record.current!,40,30),keys:[...save.keys,panel-sites.length]});setPanel(home);message('Schlüssel gefunden · +40 EP')}}>Schlüssel nehmen</button>}
   </>)}
  </article></div>}
  {(error||info)&&<div className="quest-warning">{error||info}</div>}
