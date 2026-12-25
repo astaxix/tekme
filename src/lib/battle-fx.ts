@@ -4,6 +4,7 @@ import {THIRD} from './special-three';
 import {attackFor,currentTechnique,FLOOR,type Player,type World} from './engine';
 import {signatures} from './story-moves';
 import type {ArenaId} from './arenas';
+import type {Mood} from './atmosphere';
 
 type C=CanvasRenderingContext2D;
 type Shape='glow'|'shard'|'bubble'|'bolt'|'petal'|'puff'|'coin'|'ray';
@@ -48,7 +49,7 @@ export class BattleFx{
  private hp:number[]=[];private actionTimes:number[]=[];private actions:string[]=[];private castUntil:number[]=[];private signed:number[]=[];
  private white=0;private whiteColor='#ffffff';private phase='';private clock=0;private emitAt=0;
  private combo=[0,0];private comboPop=[0,0];
- low=false;
+ low=false;mood:Mood='clear';ko=0;private ultras:number[]=[];
  constructor(private arena:ArenaId,private reduced:boolean){}
  private add(s:Spark){if(this.sparks.length<(this.low?70:170))this.sparks.push(s);}
  private spray(x:number,y:number,element:Element,count:number,speed:number,rise=0,spread=tau,angle=0){
@@ -73,6 +74,16 @@ export class BattleFx{
    }else this.spray(x,y,element,22,430,60);
    this.punch=Math.max(this.punch,strike?big?.6:.3:1);this.focus=x;this.focusY=y;
   }
+ }
+ /** Names the moves that need timing: perfect block, combo finisher and Ultra. */
+ callout(x:number,y:number,tag:'perfect'|'finish'|'ultra'){
+  const [text,color,edge]=({perfect:['PERFEKT!','#d9fbff','#0b5d9c'],finish:['FINISHER!','#ffe25c','#b32a10'],ultra:['ULTRA!','#fff2b0','#c01252']} as const)[tag];
+  this.popups.push({x,y:y-118,age:0,text,size:tag==='ultra'?84:60,color,edge,drift:0});
+  if(this.reduced)return;
+  this.bursts.push({x,y,age:0,life:.5,size:tag==='ultra'?310:210,colors:tag==='perfect'?GUARD:HIT,block:tag==='perfect',turn:0,spikes:13});
+  if(tag==='perfect')this.spray(x,y,'ice',18,520,60);else this.spray(x,y,tag==='ultra'?'fire':'gold',30,640,150);
+  this.punch=Math.max(this.punch,tag==='ultra'?2.4:1.3);this.focus=x;this.focusY=y;
+  if(tag!=='finish'){this.white=.55;this.whiteColor=tag==='perfect'?'#bff3ff':'#ffd9a0';}
  }
  popup(x:number,y:number,block:boolean,damage:number){
   if(!block&&!damage)return;
@@ -112,6 +123,8 @@ export class BattleFx{
     const move=signatures[p.character]?.[p.signature.key%2];
     if(move&&!plain.has(p.character))this.begin(i,p,spellElement(4+p.signature.key%2),move[0]);
    }
+   if(p.ultra&&p.ultra.start!==this.ultras[i]){this.ultras[i]=p.ultra.start;if(!plain.has(p.character)){this.begin(i,p,moveElement(p.character,0),'ULTRA');this.punch=1.4;this.focus=p.x;this.focusY=FLOOR-170;}}
+   if(!p.ultra)this.ultras[i]=-1;
    if(i<2&&p.combo!==this.combo[i]){if(p.combo>this.combo[i])this.comboPop[i]=1;this.combo[i]=p.combo;}
   });
   for(const e of world.skills){
@@ -119,9 +132,9 @@ export class BattleFx{
    if(title&&e.duration-e.t<.12&&!this.casts.some(cast=>cast.slot===e.owner&&cast.title===title))this.begin(e.owner,p,(['holy','volt','fire'] as const)[index],title);
   }
   if(world.phase!==this.phase){
-   if(world.phase==='roundover'&&world.players.some(p=>p.hp<=0)){
+   if((world.phase==='roundover'||world.phase==='over')&&this.phase&&world.players.some(p=>p.hp<=0)){
     const loser=world.players.find(p=>p.hp<=0)!;
-    this.white=1;this.whiteColor='#fff0d2';this.punch=1.8;this.focus=loser.x;this.focusY=FLOOR-150;
+    this.white=1;this.whiteColor='#fff0d2';this.punch=1.8;this.ko=1;this.focus=loser.x;this.focusY=FLOOR-150;
     if(!this.reduced){this.spray(loser.x,FLOOR-170,'steel',36,620,120);this.bursts.push({x:loser.x,y:FLOOR-170,age:0,life:.6,size:270,colors:HIT,block:false,turn:0,spikes:15});}
    }
    if(world.phase==='fight'){this.white=.4;this.whiteColor='#ffd08c';}
@@ -130,7 +143,7 @@ export class BattleFx{
   }
   for(let i=0;i<2;i++)this.comboPop[i]=Math.max(0,this.comboPop[i]-dt*5);
   this.white=Math.max(0,this.white-dt*3.4);
-  this.punch*=Math.exp(-dt*7);
+  this.punch*=Math.exp(-dt*7);this.ko=Math.max(0,this.ko-dt*1.5);
   for(const cast of this.casts)cast.age+=dt;
   this.casts=this.casts.filter(cast=>cast.age<cast.life);
   this.emitAt+=dt;
@@ -153,7 +166,7 @@ export class BattleFx{
   for(const b of this.bursts)b.age+=dt;this.bursts=this.bursts.filter(b=>b.age<b.life);
   for(const p of this.popups)p.age+=dt;this.popups=this.popups.filter(p=>p.age<.85);
  }
- zoom(){return this.reduced?1:1+.034*this.punch;}
+ zoom(){return this.reduced?1:1+.034*this.punch+.17*Math.sin(Math.min(1,this.ko*1.6)*Math.PI/2);}
  // Dims the arena behind the fighters and floods it with the element's light.
  backdrop(c:C,w:number,h:number){
   let dim=0;
@@ -366,13 +379,14 @@ export class BattleFx{
   c.restore();
  }
  screen(c:C,world:World,w:number,h:number,localSlot:number,portrait:(character:number,height:number)=>void){
-  if(!this.reduced)this.ambience(c,w,h);
+  if(!this.reduced&&(this.mood==='clear'||this.mood==='dusk'))this.ambience(c,w,h);
   const local=world.players[localSlot];
   if(local&&local.hp>0&&local.hp<(local.maxHp??100)*.25&&world.phase==='fight'){
    const g=c.createRadialGradient(w/2,h/2,h*.42,w/2,h/2,w*.62);
    g.addColorStop(0,'#c0102000');g.addColorStop(1,'#d3122e');
    c.save();c.globalAlpha=this.reduced?.26:.26+.13*Math.sin(this.clock*6);c.fillStyle=g;c.fillRect(0,0,w,h);c.restore();
   }
+  if(this.ko>0&&!this.reduced){const bar=h*.085*Math.min(1,this.ko*4);c.fillStyle='#050308';c.fillRect(0,0,w,bar);c.fillRect(0,h-bar,w,bar);}
   for(const cast of this.casts)this.cutIn(c,w,h,cast,world,portrait);
   if(world.players.length===2)for(let i=0;i<2;i++){
    const p=world.players[i];

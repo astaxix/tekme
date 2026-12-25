@@ -1,15 +1,15 @@
 import {routeFinish,type Road} from './bahnhofstrasse';
-import {crowned,hasSet,type Build} from './world-build';
+import {crowned,hasSet,keystone,type Build} from './world-build';
 import {FIGHTERS} from './fighters';
 import {THIRD} from './special-three';
-export type Input={supply?:boolean;heal?:boolean;power?:boolean;ammo?:boolean;sword?:boolean;halo?:boolean;left:boolean;right:boolean;up:boolean;down:boolean;punch:boolean;kick:boolean;block:boolean;special:boolean;special2:boolean;special3:boolean};
-export const blankInput=():Input=>({left:false,right:false,up:false,down:false,punch:false,kick:false,block:false,special:false,special2:false,special3:false,heal:false,power:false,ammo:false,sword:false,halo:false});
+export type Input={supply?:boolean;ultra?:boolean;heal?:boolean;power?:boolean;ammo?:boolean;sword?:boolean;halo?:boolean;left:boolean;right:boolean;up:boolean;down:boolean;punch:boolean;kick:boolean;block:boolean;special:boolean;special2:boolean;special3:boolean};
+export const blankInput=():Input=>({left:false,right:false,up:false,down:false,punch:false,kick:false,block:false,special:false,special2:false,special3:false,heal:false,power:false,ammo:false,sword:false,halo:false,ultra:false});
 export type Action='idle'|'walk'|'jump'|'crouch'|'punch'|'kick'|'airKick'|'spinKick'|'special'|'special2'|'special3'|'kneel'|'knockdown'|'block'|'hit'|'frozen'|'ko';
 export type Technique='backfist'|'roundhouse'|'uppercut'|'sky'|'sweep'|'slide'|'leap';
 import {advance,type Signature,signatures} from './story-moves';
-export type Player={vanUntil?:number;signature?:Signature;more?:number;seat?:number;strikeScale?:number;bounced?:boolean;bounceAt?:number;build?:Build;saved?:boolean;rescued?:boolean;cast?:{spell:number;until:number;x:number;y:number};maxHp?:number;downHeld?:boolean;glassX?:number;slowUntil?:number;hasteUntil?:number;diagonal?:number;tap?:number;tapAt?:number;queuedDodge?:number;comboDir?:number;laura?:{x:number;y:number;dir:number;stride:number;running:boolean;strike?:number};dodge?:{flip:boolean;dir:number;start:number;distance:number;duration:number};base?:number;jumpHeld?:boolean;tech?:Technique;secondPass?:boolean;kickWasHeld?:boolean;kickUntil?:number;queuedAir?:boolean;queuedDir?:number;queuedVertical?:number;spinAt?:number;launch?:number;itemHeld?:boolean;rocketUsed?:boolean;rocketAt?:number;danceUntil?:number;helperUntil?:number;nextStrike?:number;turnedUntil?:number;rising?:boolean;character:number;x:number;y:number;vx:number;vy:number;hp:number;energy:number;wins:number;action:Action;actionTime:number;cooldown:number;facing:number;hit:boolean;combo:number;lastHit:number;input:Input;poison:number;hacked:number;stun:number;holdUntil:number;punchWasHeld:boolean;punchBufferedUntil:number;haze:number;buff:number;tempHp:number;lookBuff?:'sigma'|'coffee'|'fiveMinutes';frozenUntil?:number};
+export type Player={bot?:boolean;guardHeld?:boolean;guardUntil?:number;guardLock?:number;chain?:string;ultraUntil?:number;ultra?:{start:number;target:number;hits:number;dir:number};phoenix?:boolean;vanUntil?:number;signature?:Signature;more?:number;seat?:number;strikeScale?:number;bounced?:boolean;bounceAt?:number;build?:Build;saved?:boolean;rescued?:boolean;cast?:{spell:number;until:number;x:number;y:number};maxHp?:number;downHeld?:boolean;glassX?:number;slowUntil?:number;hasteUntil?:number;diagonal?:number;tap?:number;tapAt?:number;queuedDodge?:number;comboDir?:number;laura?:{x:number;y:number;dir:number;stride:number;running:boolean;strike?:number};dodge?:{flip:boolean;dir:number;start:number;distance:number;duration:number};base?:number;jumpHeld?:boolean;tech?:Technique;secondPass?:boolean;kickWasHeld?:boolean;kickUntil?:number;queuedAir?:boolean;queuedDir?:number;queuedVertical?:number;spinAt?:number;launch?:number;itemHeld?:boolean;rocketUsed?:boolean;rocketAt?:number;danceUntil?:number;helperUntil?:number;nextStrike?:number;turnedUntil?:number;rising?:boolean;character:number;x:number;y:number;vx:number;vy:number;hp:number;energy:number;wins:number;action:Action;actionTime:number;cooldown:number;facing:number;hit:boolean;combo:number;lastHit:number;input:Input;poison:number;hacked:number;stun:number;holdUntil:number;punchWasHeld:boolean;punchBufferedUntil:number;haze:number;buff:number;tempHp:number;lookBuff?:'sigma'|'coffee'|'fiveMinutes';frozenUntil?:number};
 export type SkillEffect={kind:string;owner:number;target:number;sourceX:number;targetX:number;t:number;duration:number;locked?:boolean;cue?:number;hit?:boolean};
-export type World={road?:Road;partySize?:number;arena?:ArenaId;players:[Player,Player,...Player[]];time:number;round:number;phase:'intro'|'fight'|'roundover'|'over';phaseTime:number;winner:number;tick:number;effects:{id:number;kind:string;x:number;y:number;t:number;block:boolean;damage?:number}[];skills:SkillEffect[]};
+export type World={road?:Road;partySize?:number;arena?:ArenaId;players:[Player,Player,...Player[]];time:number;round:number;phase:'intro'|'fight'|'roundover'|'over';phaseTime:number;winner:number;tick:number;effects:{id:number;kind:string;x:number;y:number;t:number;block:boolean;damage?:number;tag?:'perfect'|'finish'|'ultra'}[];skills:SkillEffect[]};
 export const WIDTH=1280,HEIGHT=720,FLOOR=588;
 const makePlayer=(c:number,x:number,facing:number):Player=>({character:c,x,y:0,vx:0,vy:0,hp:100,energy:0,wins:0,action:'idle',actionTime:0,cooldown:0,facing,hit:false,combo:0,lastHit:-10,input:blankInput(),poison:0,hacked:0,stun:0,holdUntil:0,punchWasHeld:false,punchBufferedUntil:0,haze:0,buff:0,tempHp:0});
 const SPAWN_OFFSET=500;
@@ -55,6 +55,13 @@ export function attackFor(p:Player,action=p.action){
  if(p.character===8&&action==='special2')return {duration:.91,active:.37,cooldown:1.04};
  return action==='special3'?{...THIRD[p.character],cooldown:1.15}:attacks[action as keyof typeof attacks];}
 export const SKILL_COST=[50,50,50] as const;
+export const ULTRA_COST=100;
+/** Pressing block this shortly before a melee hit turns it into a perfect block. */
+export const PERFECT_WINDOW=.16;
+// Contact times of the ultra rush. The last one launches.
+export const ULTRA={windup:.38,dash:.62,hits:[.62,.74,.86,.98,1.1,1.4],duration:1.72} as const;
+/** Punch, punch, kick launches. Kick, kick, punch staggers. */
+export const FINISHERS:Record<string,'launch'|'stagger'>={PPK:'launch',KKP:'stagger'};
 // World-space distance from the fighter's planted anchor through the visible
 // contact pose, plus a small allowance for the opposing torso.
 export const CONTACT_REACH={
@@ -76,7 +83,7 @@ function moveTowards(current:number,target:number,amount:number){
 
 export const onCall=(p:Player)=>p.character===13&&p.action==='special'&&p.actionTime<2.4;
 export function hurt(p:Player,amount:number){
- if(onCall(p))return;
+ if(onCall(p)||p.dodge&&keystone(p.build,3)===1)return;
  const build=p.build,max=p.maxHp??100;
  if(build){
   const {r,gear}=build;
@@ -87,6 +94,7 @@ export function hurt(p:Player,amount:number){
  p.hp=Math.max(0,p.hp-Math.max(0,amount-absorbed));
  if(build){
   if(!p.hp&&!p.saved&&build.r[4]){p.hp=max*.05*build.r[4];p.saved=true}
+  else if(!p.hp&&!p.phoenix&&keystone(build,0)===2){p.hp=max*.3;p.phoenix=true}
   else if(p.hp>0&&p.hp<max*.3&&!p.rescued&&build.r[2]){p.hp+=max*.05*build.r[2];p.rescued=true}
  }
 }
@@ -98,8 +106,12 @@ function strike(p:Player,q:Player,amount:number,melee=false){
    amount*=1+.05*r[10]+.1*gear[2]+.07*r[p.action==='punch'?11:12]+(p.hp<(p.maxHp??100)*.4?.1*r[13]:0)+(crowned(r,2)?.1:0)+(hasSet(gear,3,3)?.08:0)+(hasSet(gear,3,6)?.12:0);
    p.energy=Math.min(100,p.energy+2*r[14]+(hasSet(gear,2,6)?4:0));
   }else amount*=1+.06*r[20]+.12*gear[4]+(crowned(r,4)?.15:0)+(hasSet(gear,3,6)?.12:0);
+  if(keystone(p.build,2)===1&&q.hp<(q.maxHp??100)*.35)amount*=1.25;
  }
+ const before=q.hp;
  hurt(q,amount);
+ if(melee&&p.hp>0&&keystone(p.build,0)===1)p.hp=Math.min(p.maxHp??100,p.hp+Math.max(0,before-q.hp)*.12);
+ if(melee&&amount>0&&keystone(q.build,1)===1)p.hp=Math.max(Math.min(1,p.hp),p.hp-4);
 }
 
 import {scenery,routeProps,springFooting,type Prop} from './world-props';
@@ -599,18 +611,55 @@ function moveDiagonal(w:World,p:Player,q:Player,dt:number){
  p.x=Math.max(stageStart(w),Math.min(stageEnd(w),p.x+d.dir*travel));
  return true;
 }
+const echo=(p:Player)=>keystone(p.build,4)===1?12:0;
+/** Ultra: a short windup, a dash into range, then a barrage that ends in a launch. */
+function rush(w:World,p:Player,slot:number,dt:number){
+ const u=p.ultra!,q=w.players[u.target],age=w.time-u.start;
+ p.vx=0;p.vy=0;p.y=floorAt(p);p.facing=u.dir;
+ const next=ULTRA.hits.findIndex(t=>age<t),punch=next>=0?next%2===0&&next!==5:false,due=next>=0?ULTRA.hits[next]:ULTRA.hits[5];
+ if(age<ULTRA.windup){p.action='block';p.actionTime=age;}
+ else{
+  const pose=STRIKE_TIMING[punch?'punch':'kick'];
+  p.action=punch?'punch':'kick';p.actionTime=Math.max(0,Math.min(pose.duration-.01,pose.active+age-due));p.hit=true;
+ }
+ if(!q||q.hp<=0){delete p.ultra;p.action='idle';p.actionTime=0;p.cooldown=.2;return;}
+ const gap=(q.x-p.x)*u.dir;
+ if(age>=ULTRA.windup&&age<ULTRA.dash)p.x=Math.max(stageStart(w),Math.min(stageEnd(w),p.x+u.dir*Math.min(2300*dt,Math.max(0,gap-BODY_DISTANCE-24))));
+ if(u.hits<ULTRA.hits.length&&age>=ULTRA.hits[u.hits]){
+  const last=++u.hits===ULTRA.hits.length;
+  if(gap<-40||gap>250||Math.abs(q.y-p.y)>170||onCall(q)){
+   // A whiffed rush ends early and leaves the attacker open.
+   delete p.ultra;p.action='idle';p.actionTime=0;p.cooldown=.7;return;
+  }
+  const block=q.action==='block'&&grounded(q),before=q.hp+q.tempHp;
+  strike(p,q,(last?16:4.4)*FIGHTERS[p.character].damage*(p.buff>0?1.4:1)*(block?.3:1)*(keystone(p.build,4)===2?1.4:1),true);
+  if(!block&&q.holdUntil<=w.time&&(q.frozenUntil??0)<=w.time){
+   delete q.ultra;q.action='hit';q.actionTime=0;q.vx=0;q.stun=last?.55:.2;
+   if(last){q.vy=560;q.launch=u.dir*620;}
+  }
+  if(!block){p.combo++;p.lastHit=0;}
+  w.effects.push({id:w.tick*w.players.length+slot,kind:last?'spinKick':punch?'punch':'kick',x:q.x-u.dir*24,y:FLOOR-q.y-(last?150:120+u.hits*27%90),t:.24,block,damage:Math.ceil(before-q.hp-q.tempHp),...(last&&!block?{tag:'ultra' as const}:{})});
+ }
+ if(age>=ULTRA.duration){delete p.ultra;p.action='idle';p.actionTime=0;}
+}
 export function step(w:World,dt:number){
  dt=Math.min(.04,Math.max(0,dt));w.tick++;w.effects=w.effects.filter(e=>(e.t-=dt)>0);w.skills=w.skills.filter(e=>(e.t-=dt)>0);
- if(w.phase!=='fight'){w.phaseTime-=dt;if(w.phaseTime<=0){if(w.phase==='intro')w.phase='fight';else if(w.phase==='roundover'){const[a,b]=w.players;w.round++;w.players=[{...makePlayer(a.character,WIDTH/2-SPAWN_OFFSET,1),wins:a.wins},{...makePlayer(b.character,WIDTH/2+SPAWN_OFFSET,-1),wins:b.wins}];w.time=0;w.phase='intro';w.phaseTime=2.4;}}return;}
+ if(w.phase!=='fight'){w.phaseTime-=dt;if(w.phaseTime<=0){if(w.phase==='intro')w.phase='fight';else if(w.phase==='roundover'){const[a,b]=w.players;w.round++;w.players=[{...makePlayer(a.character,WIDTH/2-SPAWN_OFFSET,1),wins:a.wins,...(a.bot?{bot:true}:{})},{...makePlayer(b.character,WIDTH/2+SPAWN_OFFSET,-1),wins:b.wins,...(b.bot?{bot:true}:{})}];w.time=0;w.phase='intro';w.phaseTime=2.4;}}return;}
  w.time+=dt;
  for(let slot=0;slot<w.players.length;slot++){
   if(w.players[slot].hp<=0&&(w.partySize||w.players.length===4))continue;
-  const p=w.players[slot],q=w.players[enemy(w,slot)],f=FIGHTERS[p.character];const rate=p.build&&['punch','kick','airKick','spinKick'].includes(p.action)?1+.05*p.build.r[19]:1;p.cooldown=Math.max(0,p.cooldown-dt*rate);p.actionTime+=dt*rate;p.lastHit+=dt;if(p.lastHit>1.3)p.combo=0;
+  const p=w.players[slot],q=w.players[enemy(w,slot)],f=FIGHTERS[p.character];const rate=p.build&&['punch','kick','airKick','spinKick'].includes(p.action)?1+.05*p.build.r[19]+(keystone(p.build,3)===2?.12:0):1;p.cooldown=Math.max(0,p.cooldown-dt*rate);p.actionTime+=dt*rate;p.lastHit+=dt;if(p.lastHit>1.3)p.combo=0;
   if(p.more)p.more=Math.max(0,p.more-dt);
   if(p.signature)advance(p,q,w,dt,stageStart(w),stageEnd(w),strike);
   if((p.vanUntil??0)>w.time){p.vx=0;continue}
   if(p.vanUntil)delete p.vanUntil;
   readDiagonal(p,w.time);
+  // Only a fresh press counts, so holding or mashing block stays a normal block.
+  if(p.input.block&&!p.guardHeld&&w.time>=(p.guardLock??0)){p.guardUntil=w.time+PERFECT_WINDOW;p.guardLock=w.time+.35;}
+  p.guardHeld=p.input.block;
+  // Remember the press through short recoveries and hit stun.
+  if(p.input.ultra)p.ultraUntil=w.time+.35;
+  if(p.ultra&&(p.stun>0||p.holdUntil>w.time||(p.frozenUntil??0)>w.time))delete p.ultra;
   const use=p.input.heal?'heal':p.input.power?'power':p.input.ammo?'ammo':null;
   if(use&&!p.itemHeld&&p.hp>0){
    if(use==='heal')p.hp=Math.min(p.maxHp??100,p.hp+25);
@@ -737,6 +786,7 @@ export function step(w:World,dt:number){
   if(p.bounceAt!==undefined){p.vx=0;continue;}
   if((p.seat??0)>w.time){p.action='crouch';p.vx=p.stun=0;continue}
   if(p.stun>0){p.vx=0;p.stun=Math.max(0,p.stun-dt);p.action='hit';p.actionTime=0;continue;}
+  if(p.ultra){rush(w,p,slot,dt);continue;}
   if(p.signature){
    const s=p.signature;
    p.vx=0;
@@ -794,7 +844,21 @@ export function step(w:World,dt:number){
      p.hit=true;
      const blocked=q.action==='block'&&grounded(q);
      const healthBefore=q.hp+q.tempHp;
-     strike(p,q,(tornado&&p.secondPass?4:timing.damage)*f.damage*(p.buff>0?1.4:1)*(blocked?.13:1),true);p.energy=Math.min(100,p.energy+(tornado&&p.secondPass?0:blocked?6:punch?12:16));
+     if(blocked&&!q.bot&&(q.guardUntil??0)>=w.time){
+      const mirror=keystone(q.build,1)===2;
+      delete q.guardUntil;q.cooldown=0;q.energy=Math.min(100,q.energy+(mirror?30:18));
+      p.stun=.45;p.vx=0;p.combo=0;delete p.chain;
+      if(mirror)hurt(p,14);
+      w.effects.push({id:w.tick*w.players.length+slot,kind,x:p.x+p.facing*Math.max(0,forward-edge),y:FLOOR-strikeY,t:.3,block:true,damage:0,tag:'perfect'});
+      continue;
+     }
+     let finisher:'launch'|'stagger'|undefined;
+     if(!p.bot&&!blocked&&!(tornado&&p.secondPass)){
+      p.chain=((p.combo?p.chain??'':'')+(punch?'P':'K')).slice(-3);
+      finisher=FINISHERS[p.chain];
+      if(finisher)delete p.chain;
+     }
+     strike(p,q,(tornado&&p.secondPass?4:timing.damage)*f.damage*(p.buff>0?1.4:1)*(blocked?.13:1)*(finisher?keystone(p.build,2)===2?2.1:1.5:1),true);p.energy=Math.min(100,p.energy+(tornado&&p.secondPass?0:blocked?6:punch?12:16));
      const contactX=p.x+p.facing*Math.max(0,forward-edge);
      const contactY=FLOOR-strikeY;
      // A normal hit still deals damage and earns PP. Preserve committed
@@ -812,8 +876,12 @@ export function step(w:World,dt:number){
        }
       }
       p.combo++;p.lastHit=0;
+      if(finisher&&q.holdUntil<=w.time&&(q.frozenUntil??0)<=w.time&&!q.signature&&!q.ultra&&q.action!=='kneel'&&q.action!=='knockdown'){
+       q.action='hit';q.actionTime=0;
+       if(finisher==='launch'){q.stun=.4;q.vy=470;q.launch=p.facing*430;}else q.stun=.6;
+      }
      }
-     w.effects.push({id:w.tick*w.players.length+slot,kind,x:contactX,y:contactY,t:.22,block:blocked,damage:Math.ceil(healthBefore-q.hp-q.tempHp)});
+     w.effects.push({id:w.tick*w.players.length+slot,kind,x:contactX,y:contactY,t:.22,block:blocked,damage:Math.ceil(healthBefore-q.hp-q.tempHp),...(finisher?{tag:'finish' as const}:{})});
     }
    }
    continue;
@@ -823,6 +891,12 @@ export function step(w:World,dt:number){
   const queued=(p.kickUntil??0)>w.time||p.punchBufferedUntil>w.time;
   const vertical=queued?p.queuedVertical:Number(input.up)-Number(input.down);
   if(p.cooldown<=0&&!input.block){let type:Attack|undefined;
+   if((p.ultraUntil??0)>w.time&&p.energy>=ULTRA_COST&&grounded(p)){
+    delete p.ultraUntil;
+    p.ultra={start:w.time,target:enemy(w,slot),hits:0,dir:q.x>=p.x?1:-1};
+    p.energy=0;p.cooldown=ULTRA.duration+.2;p.vx=0;p.kickUntil=p.punchBufferedUntil=0;delete p.dodge;delete p.comboDir;p.rising=false;
+    continue;
+   }
    if(input.special3&&p.energy>=SKILL_COST[2])type='special3';else if(input.special2&&p.energy>=SKILL_COST[1])type='special2';else if(input.special&&p.energy>=SKILL_COST[0]&&(p.character!==8||grounded(p)))type='special';else if(input.kick||(p.kickUntil??0)>w.time)type=!grounded(p)||vertical===1||(queued&&p.queuedAir)?'airKick':vertical===-1?'spinKick':'kick';else if(input.punch||p.punchBufferedUntil>w.time)type='punch';
    const combo=(p.kickUntil??0)>w.time&&(type==='kick'||type==='airKick'||type==='spinKick')?p.comboDir:0;
    if(combo)type=Math.abs(combo)===1?'airKick':'spinKick';
@@ -831,13 +905,13 @@ export function step(w:World,dt:number){
     if(spell&&spell>=4){
      if(w.partySize&&slot<w.partySize&&signatures[p.character]?.[spell-4]&&((p.build?.mastery??0)&(1<<(spell-4)))){
       p.signature={key:p.character*2+spell-4,start:w.time,x:p.x,dir:q.x>=p.x?1:-1,hits:0};
-      p.energy-=50;p.cooldown=1.65;p.action='idle';p.actionTime=p.vx=0;
+      p.energy-=50-echo(p);p.cooldown=1.65;p.action='idle';p.actionTime=p.vx=0;
      }
      continue;
     }
     if(spell&&p.build){
      const rank=p.build.r[21+spell];
-     p.energy-=50;p.cooldown=.85;p.action='idle';p.actionTime=0;
+     p.energy-=50-echo(p);p.cooldown=.85;p.action='idle';p.actionTime=0;
      p.cast={spell,until:w.time+.6,x:q.x,y:q.y};
      if(spell===2)p.hp=Math.min(p.maxHp??100,p.hp+(20+5*rank)*(1+.06*p.build.r[20]+.12*p.build.gear[4]));
      else{
@@ -875,7 +949,7 @@ export function step(w:World,dt:number){
     delete p.queuedAir;
     if((type==='airKick'||p.rising)&&grounded(p)&&!landingKick){p.vy=590;p.y+=1;}
     if(p.character===29&&type==='special3')p.glassX=q.x;
-    p.vx=p.rising?horizontal*235*f.speedFactor*(p.haze>0?.5:1):0;p.action=type;p.actionTime=0;p.hit=false;const timing=attackFor(p,type);p.cooldown=Math.max(timing.duration,timing.cooldown/f.speedFactor);if(type==='special')p.energy-=SKILL_COST[0];if(type==='special2')p.energy-=SKILL_COST[1];if(type==='special3')p.energy-=SKILL_COST[2];continue;}
+    p.vx=p.rising?horizontal*235*f.speedFactor*(p.haze>0?.5:1):0;p.action=type;p.actionTime=0;p.hit=false;const timing=attackFor(p,type);p.cooldown=Math.max(timing.duration,timing.cooldown/f.speedFactor);if(type==='special')p.energy-=SKILL_COST[0];if(type==='special2')p.energy-=SKILL_COST[1];if(type==='special3')p.energy-=SKILL_COST[2];if(type.startsWith('special'))p.energy+=echo(p);continue;}
   }
   if(moveDiagonal(w,p,q,dt))continue;
   if(input.block&&grounded(p)){p.vx=0;p.action='block';continue;}
@@ -888,7 +962,7 @@ export function step(w:World,dt:number){
   }
   if(input.down&&grounded(p)&&!input.left&&!input.right){p.vx=0;p.action='crouch';continue;}
   const dir=Number(input.right)-Number(input.left);
-  const pace=p.build?1+p.build.gear[3]*.08+.04*p.build.r[15]+(!grounded(p)?.06*p.build.r[16]:0)+(p.hp<(p.maxHp??100)*.4?.08*p.build.r[17]:0)+(crowned(p.build.r,3)?.08:0):1;
+  const pace=p.build?1+p.build.gear[3]*.08+.04*p.build.r[15]+(!grounded(p)?.06*p.build.r[16]:0)+(p.hp<(p.maxHp??100)*.4?.08*p.build.r[17]:0)+(crowned(p.build.r,3)?.08:0)+(keystone(p.build,3)===2?.12:0):1;
   const maxSpeed=(w.road&&slot<w.partySize!?1.65:1)*pace*((p.slowUntil??0)>w.time?.3:1)*(!grounded(p)&&p.action==='jump'?380:235)*f.speedFactor*((p.hasteUntil??0)>w.time?1.8:1)*(p.haze>0?.5:1);
   // Release stops at the next step. Reverse instantly but build up the new step,
   // rather than using facing to decide a screen-left or screen-right input.

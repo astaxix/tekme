@@ -1,3 +1,4 @@
+import {before,behind,grade,Mirror,type Mood} from './atmosphere';
 import {BattleFx} from "./battle-fx";
 import {moveArt} from './story-move-art';
 import {watchPose} from './watch';
@@ -166,6 +167,7 @@ export function preloadBattle(characters:readonly number[],arena:ArenaId){
 const SIGMA_SPRITE='/animation/deno-sigma-baked.webp';
 
 export class BattleRenderer{
+ mood:Mood='clear';private mirror=new Mirror();
  colors:number[]=[];looks:ReturnType<typeof unpack>[]=[];look=0;styleId=0;
  setAppearances(values:unknown[]){this.looks=values.map(unpack)}
  night=false;
@@ -253,6 +255,7 @@ export class BattleRenderer{
    this.sky.forEach((color,i)=>tint.addColorStop(i/2,color));
    c.fillStyle=tint;c.fillRect(0,0,w,h);
   }
+  grade(c,w,h,this.mood);
   const light=c.createRadialGradient(w*.49,h*.51,h*.13,w*.49,h*.51,w*.68);
   light.addColorStop(0,'#ffc58613');light.addColorStop(.46,'#20172000');light.addColorStop(1,'#120b1d87');
   c.fillStyle=light;c.fillRect(0,0,w,h);
@@ -812,7 +815,7 @@ export class BattleRenderer{
   }
  }
  draw(world:World,dt:number){
-  this.clock+=dt;const c=this.ctx,fx=this.fx;fx.low=this.quality<.85;fx.update(world,dt);this.freeze=Math.max(0,this.freeze-dt);const drawDt=this.freeze>0?0:dt;
+  this.clock+=dt;const c=this.ctx,fx=this.fx;fx.mood=this.mood;fx.low=this.quality<.85;fx.update(world,dt);this.freeze=Math.max(0,this.freeze-dt);const drawDt=this.freeze>0?0:dt;
   // A fixed horizontal stage keeps a stationary fighter stationary on screen
   // when the opponent moves. Only confirmed impacts briefly shake the camera.
   const team=this.teamStage;
@@ -881,6 +884,7 @@ export class BattleRenderer{
     c.fillStyle='#3883b744';c.fillRect(0,0,24,45);c.restore();
    }
   }
+  if(!road&&!this.reduced)behind(c,this.w,this.h,this.clock,this.mood);
   fx.backdrop(c,this.w,this.h);
   const unit=team?this.h/TEAM_HEIGHT:this.zoom*Math.min(this.h/720*1.04,this.w/(WIDTH+60)),shake=this.reduced?0:this.shake;this.shake*=Math.exp(-dt*23);
   c.save();c.translate(this.w/2-(team?this.w*TEAM_WIDTH/5200:this.cameraX*unit)+Math.sin(this.clock*95)*shake*unit,this.h*(team?BASELINE:.805)-FLOOR*unit+Math.cos(this.clock*112)*shake*.25*unit);c.scale(team?this.w/2600:unit,unit);c.imageSmoothingEnabled=false;
@@ -1002,7 +1006,7 @@ export class BattleRenderer{
   });
   for(const e of world.skills)this.skill(e,world);
   world.players.forEach((p,i)=>{const a=this.actors[i];if(a&&(p.frozenUntil??0)>world.time)milaIce(c,a.x,FLOOR-a.y,p.frozenUntil!-world.time,1+(p.lookBuff==='fiveMinutes'?a.buff*.34:p.lookBuff==='coffee'?a.buff*.24:p.lookBuff||p.character===3?a.buff*.2:0),this.reduced);});
-  for(const e of world.effects){const id=e.id??Math.floor(world.tick/15)*2;if(!this.seen.has(id)){this.seen.add(id);this.emit(e.x,e.y,e.block,e.kind||'punch',e.damage);if(!world.partySize)fx.popup(e.x,e.y,e.block,e.damage??0);if(this.seen.size>512)this.seen.clear();}}
+  for(const e of world.effects){const id=e.id??Math.floor(world.tick/15)*2;if(!this.seen.has(id)){this.seen.add(id);this.emit(e.x,e.y,e.block,e.kind||'punch',e.damage);if(e.tag)fx.callout(e.x,e.y,e.tag);if(!world.partySize&&e.tag!=='perfect')fx.popup(e.x,e.y,e.block,e.damage??0);if(this.seen.size>512)this.seen.clear();}}
   fx.over(c,world,this.actors);
   const drag=Math.exp(-dt*2);let live=0;
   for(let i=Math.max(0,this.particles.length-116);i<this.particles.length;i++){
@@ -1015,6 +1019,12 @@ export class BattleRenderer{
   }
   this.particles.length=live;
   c.restore();c.restore();c.imageSmoothingEnabled=true;
+  // Phones keep the plain floor. Reading the canvas back every frame is too slow there.
+  if(!road&&!this.directSprites&&this.quality>=.85){
+   const pivot=clamp(fx.focusY/720,.25,.8)*this.h,floor=this.h*(team?BASELINE:.805);
+   this.mirror.draw(c,this.canvas,this.w,this.h,pivot+(floor-pivot)*zoom,this.reduced?0:this.clock,this.mood);
+  }
+  if(!road&&!this.reduced)before(c,this.w,this.h,this.clock,this.mood,this.directSprites||this.quality<.85);
   if(world.phase==='fight')syrupSpots(c,world,this.localSlot,this.w,this.h);
   fx.screen(c,world,this.w,this.h,this.localSlot,(character,height)=>{this.sprite(character,names[character],0,height);});
  }

@@ -6,8 +6,8 @@ import {createWorld,step} from '../src/lib/engine';
 import {createTrainingOpponent} from '../src/lib/training-opponent';
 
 test('campaign input codec keeps all controller buttons and rejects excessive/malformed logs',()=>{
- for(let i=0;i<1024;i++)assert.equal(campaignInputMask(campaignInput(i)),i);
- for(const log of [[],[[0,0]],[[1,32768]],[[CAMPAIGN_MAX_TICKS,0],[1,0]],[[1,'0']],[[1,-1]],[[1,0,1]]])assert.equal(validateCampaignRuns(log),null);
+ for(let i=0;i<65536;i++)assert.equal(campaignInputMask(campaignInput(i)),i);
+ for(const log of [[],[[0,0]],[[1,65536]],[[CAMPAIGN_MAX_TICKS,0],[1,0]],[[1,'0']],[[1,-1]],[[1,0,1]]])assert.equal(validateCampaignRuns(log),null);
  assert.deepEqual(validateCampaignRuns([[1,1023]]),[[1,1023]]);
 });
 test('a complete first act can buy AirPods Pro; no client-supplied payout is used',()=>{
@@ -16,7 +16,7 @@ test('a complete first act can buy AirPods Pro; no client-supplied payout is use
  assert.equal(rewards.reduce((a,b)=>a+b.xp,0),920);
 });
 test('fixed-tick player inputs replay a real three-round win but not a truncated or fabricated win',()=>{
- const seed=42,world=createWorld(0,0),ai=createTrainingOpponent(campaignRandom(seed)),runs:CampaignRun[]=[];
+ const seed=42,world=campaignWorld(0,0),ai=createTrainingOpponent(campaignRandom(seed)),runs:CampaignRun[]=[];
  for(let i=0;i<CAMPAIGN_MAX_TICKS&&world.phase!=='over';i++){
   const [self,rival]=world.players;
   const input={...campaignInput(0),punch:true,block:false,right:rival.x>self.x+62,left:rival.x<self.x-62,special3:self.energy>=50};

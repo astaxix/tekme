@@ -3,7 +3,7 @@ import {useLayoutEffect,useRef,useState,type CSSProperties} from 'react';
 import {HeartBreak,Heartbeat,FirstAid,Feather,Spiral,ArrowsOut,ShieldChevron,ShieldPlus,ShieldCheck,ArrowFatUp,SneakerMove,Flame,BatteryCharging,Boot,Hoodie,HandFist,MagicWand,Sun,Crown,Heart,Shield,Sword,Lightning,StarFour,LockKey,Fire,Snowflake,Check} from '@phosphor-icons/react';
 import {FIGHTERS} from '@/lib/fighters';
 import {THIRD} from '@/lib/special-three';
-import {talentValue,dependents,branches,nodes,skillPrice,spentPoints,points,normalize,required,equipment,capstones,branchProgress,crowned,setBonuses,setCount,rarities,totals,collections,gearIndex,tierOf,ownsGear,toggleGear,type Build} from '@/lib/world-build';
+import {talentValue,dependents,branches,nodes,skillPrice,spentPoints,points,normalize,required,equipment,capstones,keystones,KEYSTONE_PRICE,branchProgress,crowned,setBonuses,setCount,rarities,totals,collections,gearIndex,tierOf,ownsGear,toggleGear,type Build} from '@/lib/world-build';
 import {grades,relics,level,sites,type Save} from '@/lib/expedition';
 import {Extras} from './Extras';
 import {Street} from './Street';
@@ -120,11 +120,13 @@ export function WorldKit({save,commit,skills,change}:{save:Save;commit:(s:Save)=
       </g>
       {labels.map((name,k)=>{
        const angle=-Math.PI/2+k*Math.PI*2/5,[x,y]=polar(angle,452),[tx,ty]=polar(angle,376),color=colors[(k+5)%6],lit=crowned(r,k);
-       return <g key={k} className="capstone" data-lit={lit}>
+       const stone=build.keystones?.[k]??0,show=()=>{setMastery(false);if(Math.floor(selected/5)!==k)pick(k*5);confirmReset(false);center(x,Math.max(120,y),.95)};
+       return <g key={k} className="capstone" data-lit={lit} data-open={lit&&!stone&&free>=KEYSTONE_PRICE} role="button" tabIndex={0} aria-label={'Schlüsseltalent '+name} onClick={show} onKeyDown={e=>{if(e.key==='Enter'||e.key===' ')show()}}>
         <title>{capstones[k][0]+' · '+capstones[k][1]}</title>
         {lit&&<circle cx={x} cy={y} r="78" fill={'url(#aura'+k+')'}/>}
         <g transform={'translate('+x+' '+y+')'}><polygon points={hex(41)} fill="url(#bezel)"/><polygon points={hex(35)} fill={lit?'url(#gem'+k+')':'url(#gem-dark)'}/>
-         <g transform="translate(-19 -20)" color={lit?'#fff':'#87799d'}><Crown size={38} weight="fill"/></g></g>
+         <g transform="translate(-19 -20)" color={lit?'#fff':'#87799d'}><Crown size={38} weight="fill"/></g>{stone>0&&<circle r="47" fill="none" stroke="#fff3c4" strokeWidth="5" strokeDasharray="18 7"/>}</g>
+        {stone>0&&<text x={x} y={Math.min(990,y+62)} textAnchor="middle" className="node-name" fontSize="18">{keystones[k][stone-1][0]}</text>}
         <text x={tx} y={ty} textAnchor="middle" fill={color} className="branch-name" fontSize="25">{name}</text>
         <text x={tx} y={ty+24} textAnchor="middle" className="branch-name" fontSize="17" fill={lit?'#ffe9a8':'#b9abc9'}>{branchProgress(r,k)+' / 5'}</text>
        </g>
@@ -201,10 +203,14 @@ export function WorldKit({save,commit,skills,change}:{save:Save;commit:(s:Save)=
     <p>{price} P pro Rang · {nodes[selected][1]}{selected<22?' pro Rang':' · 50 PP'}</p>
     <div className="preview-rank">{talentValue(selected,rank)}{rank<4&&<> → <strong>{talentValue(selected,rank+1)}</strong></>}</div>
     <div className="capstone-card" data-lit={crowned(r,branch)}><Crown weight="fill"/><div><strong>{capstones[branch][0]}</strong><span>{capstones[branch][1]}</span><i>{crowned(r,branch)?'Meisterschaft aktiv':'Alle 5 Talente lernen · '+branchProgress(r,branch)+'/5'}</i></div></div>
+    <div className="keystones" data-open={crowned(r,branch)}><small>{crowned(r,branch)?'Schlüsseltalent · eins von beiden · '+KEYSTONE_PRICE+' P':'Schlüsseltalente · öffnen mit der Krone'}</small>{keystones[branch].map(([name,text],i)=>{
+     const on=build.keystones?.[branch]===i+1,other=!!build.keystones?.[branch]&&!on;
+     return <button key={name} aria-pressed={on} disabled={!crowned(r,branch)||!on&&!other&&free<KEYSTONE_PRICE} onClick={()=>store({keystones:branches.map((_,k)=>k===branch?on?0:i+1:build.keystones?.[k]??0)})}><strong>{name}{on&&<Check weight="bold"/>}</strong><span>{text}</span></button>;
+    })}</div>
     {locked?<button onClick={()=>{pick(prev);center(jewels[prev][0],jewels[prev][1],Math.max(zoom,.85))}}>Erst {nodes[prev][0]} →</button>:<button className="gold" disabled={free<price||rank===4} onClick={()=>store({r:r.map((v,i)=>i===selected?v+1:v)})}>{rank===4?'Maximaler Rang':free>=price?(selected>=22&&!rank?'Freischalten':'Rang erhöhen')+' · '+price+' P':price+' P nötig · '+(price-free)+' fehlen'}</button>}
     {selected>=22&&rank>0&&<button onClick={()=>{open(1);change(false)}}>Zauber einsetzen</button>}
     {rank>0&&<button disabled={rank===1&&dependency!==-1} onClick={()=>store({r:r.map((v,i)=>i===selected?v-1:v)})}>{rank===1&&dependency!==-1?'Benötigt für '+nodes[dependency][0]:price+(price===1?' Punkt':' Punkte')+' zurückholen'}</button>}
-    <button className="reset-tree" disabled={!cost} onClick={()=>reset?store({r:[],spells:[],mastery:0}):confirmReset(true)}>{reset?'Alle '+cost+' Punkte erstatten?':'Baum zurücksetzen'}</button>
+    <button className="reset-tree" disabled={!cost} onClick={()=>reset?store({r:[],spells:[],mastery:0,keystones:[]}):confirmReset(true)}>{reset?'Alle '+cost+' Punkte erstatten?':'Baum zurücksetzen'}</button>
     {reset&&<button onClick={()=>confirmReset(false)}>Abbrechen</button>}
     </>}
    </aside>

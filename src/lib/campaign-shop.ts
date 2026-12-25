@@ -10,6 +10,7 @@ export function campaignWorld(fighter:number,stage:number){
  const world=createWorld(fighter,STORY[stage][0]);
  const power=openingPower(stage);
  world.players.forEach((p,i)=>p.energy=power[i]);
+ world.players[1].bot=true;
  return world;
 }
 export const CAMPAIGN_MAX_TICKS=60*60*15;
