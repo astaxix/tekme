@@ -6,7 +6,8 @@ export type Input={supply?:boolean;heal?:boolean;power?:boolean;ammo?:boolean;sw
 export const blankInput=():Input=>({left:false,right:false,up:false,down:false,punch:false,kick:false,block:false,special:false,special2:false,special3:false,heal:false,power:false,ammo:false,sword:false,halo:false});
 export type Action='idle'|'walk'|'jump'|'crouch'|'punch'|'kick'|'airKick'|'spinKick'|'special'|'special2'|'special3'|'kneel'|'knockdown'|'block'|'hit'|'frozen'|'ko';
 export type Technique='backfist'|'roundhouse'|'uppercut'|'sky'|'sweep'|'slide'|'leap';
-export type Player={strikeScale?:number;bounced?:boolean;bounceAt?:number;build?:Build;saved?:boolean;rescued?:boolean;cast?:{spell:number;until:number;x:number;y:number};maxHp?:number;downHeld?:boolean;glassX?:number;slowUntil?:number;hasteUntil?:number;diagonal?:number;tap?:number;tapAt?:number;queuedDodge?:number;comboDir?:number;laura?:{x:number;y:number;dir:number;stride:number;running:boolean;strike?:number};dodge?:{flip:boolean;dir:number;start:number;distance:number;duration:number};base?:number;jumpHeld?:boolean;tech?:Technique;secondPass?:boolean;kickWasHeld?:boolean;kickUntil?:number;queuedAir?:boolean;queuedDir?:number;queuedVertical?:number;spinAt?:number;launch?:number;itemHeld?:boolean;rocketUsed?:boolean;rocketAt?:number;danceUntil?:number;helperUntil?:number;nextStrike?:number;turnedUntil?:number;rising?:boolean;character:number;x:number;y:number;vx:number;vy:number;hp:number;energy:number;wins:number;action:Action;actionTime:number;cooldown:number;facing:number;hit:boolean;combo:number;lastHit:number;input:Input;poison:number;hacked:number;stun:number;holdUntil:number;punchWasHeld:boolean;punchBufferedUntil:number;haze:number;buff:number;tempHp:number;lookBuff?:'sigma'|'coffee'|'fiveMinutes';frozenUntil?:number};
+import {advance,type Signature,signatures} from './story-moves';
+export type Player={signature?:Signature;more?:number;seat?:number;strikeScale?:number;bounced?:boolean;bounceAt?:number;build?:Build;saved?:boolean;rescued?:boolean;cast?:{spell:number;until:number;x:number;y:number};maxHp?:number;downHeld?:boolean;glassX?:number;slowUntil?:number;hasteUntil?:number;diagonal?:number;tap?:number;tapAt?:number;queuedDodge?:number;comboDir?:number;laura?:{x:number;y:number;dir:number;stride:number;running:boolean;strike?:number};dodge?:{flip:boolean;dir:number;start:number;distance:number;duration:number};base?:number;jumpHeld?:boolean;tech?:Technique;secondPass?:boolean;kickWasHeld?:boolean;kickUntil?:number;queuedAir?:boolean;queuedDir?:number;queuedVertical?:number;spinAt?:number;launch?:number;itemHeld?:boolean;rocketUsed?:boolean;rocketAt?:number;danceUntil?:number;helperUntil?:number;nextStrike?:number;turnedUntil?:number;rising?:boolean;character:number;x:number;y:number;vx:number;vy:number;hp:number;energy:number;wins:number;action:Action;actionTime:number;cooldown:number;facing:number;hit:boolean;combo:number;lastHit:number;input:Input;poison:number;hacked:number;stun:number;holdUntil:number;punchWasHeld:boolean;punchBufferedUntil:number;haze:number;buff:number;tempHp:number;lookBuff?:'sigma'|'coffee'|'fiveMinutes';frozenUntil?:number};
 export type SkillEffect={kind:string;owner:number;target:number;sourceX:number;targetX:number;t:number;duration:number;locked?:boolean;cue?:number;hit?:boolean};
 export type World={road?:Road;partySize?:number;arena?:ArenaId;players:[Player,Player,...Player[]];time:number;round:number;phase:'intro'|'fight'|'roundover'|'over';phaseTime:number;winner:number;tick:number;effects:{id:number;kind:string;x:number;y:number;t:number;block:boolean;damage?:number}[];skills:SkillEffect[]};
 export const WIDTH=1280,HEIGHT=720,FLOOR=588;
@@ -90,7 +91,7 @@ export function hurt(p:Player,amount:number){
  }
 }
 function strike(p:Player,q:Player,amount:number,melee=false){
- amount*=p.strikeScale??1;
+ amount*=(p.strikeScale??1)*(p.more?1.5:1);
  if(p.build){
   const {r,gear}=p.build;
   if(melee){
@@ -605,6 +606,8 @@ export function step(w:World,dt:number){
  for(let slot=0;slot<w.players.length;slot++){
   if(w.players[slot].hp<=0&&(w.partySize||w.players.length===4))continue;
   const p=w.players[slot],q=w.players[enemy(w,slot)],f=FIGHTERS[p.character];const rate=p.build&&['punch','kick','airKick','spinKick'].includes(p.action)?1+.05*p.build.r[19]:1;p.cooldown=Math.max(0,p.cooldown-dt*rate);p.actionTime+=dt*rate;p.lastHit+=dt;if(p.lastHit>1.3)p.combo=0;
+  if(p.more)p.more=Math.max(0,p.more-dt);
+  if(p.signature)advance(p,q,w,dt,strike);
   readDiagonal(p,w.time);
   const use=p.input.heal?'heal':p.input.power?'power':p.input.ammo?'ammo':null;
   if(use&&!p.itemHeld&&p.hp>0){
@@ -730,7 +733,17 @@ export function step(w:World,dt:number){
    p.y=floorAt(p)+4*MAUSIG.height*u*(1-u);p.vy=0;
   }else gravity(p,dt,w.arena?decks[w.arena]:undefined,w.time,w.road?routeProps(w.road.site):w.partySize&&w.arena?scenery[w.arena]:undefined);
   if(p.bounceAt!==undefined){p.vx=0;continue;}
+  if((p.seat??0)>w.time){p.action='crouch';p.vx=p.stun=0;continue}
   if(p.stun>0){p.vx=0;p.stun=Math.max(0,p.stun-dt);p.action='hit';p.actionTime=0;continue;}
+  if(p.signature){
+   const s=p.signature;
+   p.vx=0;
+   if(s.key===6){
+    p.x=Math.max(stageStart(w),Math.min(stageEnd(w),s.x-s.dir*90*Math.sin(Math.PI*(w.time-s.start)/1.64)));
+    p.action='walk';p.facing=(w.time-s.start<.82?-1:1)*s.dir;
+   }else p.action='idle';
+   continue;
+  }
   if(p.action==='hit'&&p.actionTime<.26){p.vx=0;continue;}
   if(attack&&p.actionTime<attack.duration){
    if(p.character===23&&p.action==='special2'&&!p.hit){
@@ -813,6 +826,13 @@ export function step(w:World,dt:number){
    if(combo)type=Math.abs(combo)===1?'airKick':'spinKick';
    if(type){
     const spell=p.build?.spells[['special','special2','special3'].indexOf(type)];
+    if(spell&&spell>=4){
+     if(w.partySize&&slot<w.partySize&&signatures[p.character]?.[spell-4]&&((p.build?.mastery??0)&(1<<(spell-4)))){
+      p.signature={key:p.character*2+spell-4,start:w.time,x:p.x,dir:q.x>=p.x?1:-1,hits:0};
+      p.energy-=50;p.cooldown=1.65;p.action='idle';p.actionTime=p.vx=0;
+     }
+     continue;
+    }
     if(spell&&p.build){
      const rank=p.build.r[21+spell];
      p.energy-=50;p.cooldown=.85;p.action='idle';p.actionTime=0;

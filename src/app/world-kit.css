@@ -185,3 +185,4 @@ span.item-art{display:inline-block;background:url(/world-items.webp) no-repeat;b
 .kit .mastery>*:nth-child(-n+5){grid-column:1/-1}
 .kit .mastery button{font-size:clamp(11px,1.4vw,16px);min-width:0;white-space:normal}
 .kit .mastery button[aria-pressed=true]{background:#47312b;border-color:#ffc77f;color:#ffe5a0}
+.kit .mastery .unique,.kit .mastery p,.kit .mastery button[aria-pressed]:nth-last-child(n+5){grid-column:1/-1}.kit .mastery .unique{background:#152737;border:1px solid #498da4;padding:6px;line-height:1.15;height:auto}.kit .mastery .unique strong{color:#8ceaff}

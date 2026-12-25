@@ -6,7 +6,7 @@ export const nodes=[
  ['Sprint','+4 % Lauftempo'],['Luftlauf','+6 % Bewegung in der Luft'],['Flucht','Unter 40 % LP +8 % Tempo'],['Antritt','+5 % Sprungkraft'],['Wirbel','+5 % Angriffstempo im Nahkampf'],
  ['Magie','+6 % Zauberschaden'],['Reserve','+5 PP beim Start'],['Feuerlanze','Zauber freischalten · +5 Schaden je Rang'],['Quelllicht','Heilung freischalten · +5 LP je Rang'],['Frostnova','Eiszauber freischalten · +0,5 s Verlangsamung je Rang']
 ];
-export type Build={style?:number;supply?:number;street?:number;r:number[];spells:number[];gear:number[]};
+export type Build={mastery?:number;style?:number;supply?:number;street?:number;r:number[];spells:number[];gear:number[]};
 export const points=(level:number)=>Math.min(100,level+2);
 export const parent=[-1,0,0,1,2];
 export const required=(index:number)=>index>=20?index===20?-1:index-1:parent[index%5]<0?-1:index-index%5+parent[index%5];
@@ -32,11 +32,13 @@ export function normalize(raw:Partial<Build>|undefined,level:number):Build{
   const tier=raw?.gear?.[i];
   gear.push(tier===1||tier===2||tier===3?tier:0);
  }
+ let mastery=0;
+ for(const bit of [1,2])if(left>0&&((raw?.mastery??0)&bit)){mastery|=bit;left--}
  for(let i=0;i<3;i++){
   const id=raw?.spells?.[i]??0;
-  spells.push([1,2,3].includes(id)&&r[21+id]&&!spells.includes(id)?id:0);
+  spells.push(([1,2,3].includes(id)&&r[21+id]||[4,5].includes(id)&&(mastery&(1<<(id-4))))&&!spells.includes(id)?id:0);
  }
- return {r,spells,gear,...(raw?.style&&Number.isInteger(raw.style)&&raw.style>0&&raw.style<=20?{style:raw.style}:{}),...(raw?.supply&&Number.isInteger(raw.supply)&&raw.supply>0&&raw.supply<=20?{supply:raw.supply}:{}),...(raw?.street?{street:raw.street&7}:{})};
+ return {r,spells,gear,...(mastery?{mastery}:{}),...(raw?.style&&Number.isInteger(raw.style)&&raw.style>0&&raw.style<=20?{style:raw.style}:{}),...(raw?.supply&&Number.isInteger(raw.supply)&&raw.supply>0&&raw.supply<=20?{supply:raw.supply}:{}),...(raw?.street?{street:raw.street&7}:{})};
 }
 
 export function talentValue(i:number,rank:number){

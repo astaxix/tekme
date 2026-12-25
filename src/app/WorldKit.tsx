@@ -1,3 +1,4 @@
+import {signatures} from '@/lib/story-moves';
 import {useLayoutEffect,useRef,useState,type CSSProperties} from 'react';
 import {HeartBreak,Heartbeat,FirstAid,Feather,Spiral,ArrowsOut,ShieldChevron,ShieldPlus,ShieldCheck,ArrowFatUp,SneakerMove,Flame,BatteryCharging,Boot,Hoodie,HandFist,MagicWand,Sun,Crown,Heart,Shield,Sword,Lightning,StarFour,LockKey,Fire,Snowflake,Check} from '@phosphor-icons/react';
 import {FIGHTERS} from '@/lib/fighters';
@@ -24,7 +25,7 @@ export function WorldKit({save,commit,skills,change}:{save:Save;commit:(s:Save)=
  const id=save.fighter,f=FIGHTERS[id],lv=level(save.xp[id]),build=normalize(save.loadouts?.[id],lv);
  const [selected,pick]=useState(0),[item,inspect]=useState(0),[slot,setSlot]=useState(0),[reset,confirmReset]=useState(false);
  const [tab,open]=useState(0),[collection,setCollection]=useState(0);
- const {r,gear}=build,branch=Math.floor(selected/5),cost=r.reduce((a,b)=>a+b,0),free=points(lv)-cost;
+ const {r,gear}=build,branch=Math.floor(selected/5),mask=build.mastery??0,cost=(mask&1)+(mask>>1)+r.reduce((a,b)=>a+b,0),free=points(lv)-cost;
  const [mastery,setMastery]=useState(false);
  const skill=save.skills?.[id]??0,path=save.paths?.[id]??0;
  const masteryRank=Math.min(5,1+Math.floor(lv/10));
@@ -122,6 +123,11 @@ export function WorldKit({save,commit,skills,change}:{save:Save;commit:(s:Save)=
     <button className="hero-branch" aria-expanded={mastery} onClick={()=>setMastery(!mastery)}><Crown weight="fill"/>{mastery?'Zum Skillbaum': 'Attacken · '+f.name}</button>
     {mastery?<div className="mastery">
      <small>{f.name} · Rang {masteryRank}/5</small>
+     {signatures[id]?.map(([title,desc],i)=>{
+      const bit=1<<i,owned=!!(mask&bit),active=build.spells.includes(i+4);
+      return <button className="unique" key={title} aria-pressed={active} disabled={!owned&&!free} onClick={()=>store({mastery:mask|bit,spells:build.spells.map((v,j)=>active?v===i+4?0:v:j===i?i+4:v)})}>
+       <strong>{title} · {active?'Ablegen':(owned?'':'1 Punkt · ')+['I','II'][i]}</strong><br/>{desc}</button>
+     })}
      {names.map((name,i)=><button key={i} aria-pressed={i===skill} onClick={()=>commit({...save,skills:{...save.skills,[id]:i}})}>{['I','II','III'][i]}　{name}</button>)}
      <p>Bonus bei jeder Aktivierung von {names[skill]}</p>
      {[1,2,5,10].map((level,i)=><button key={i} disabled={lv<level} aria-pressed={path===i} onClick={()=>commit({...save,paths:{...save.paths,[id]:i}})}>{lv<level?'Lv. '+level+' · ':''}{['Ohne Bonus','+'+3*masteryRank+' PP','+'+2*masteryRank+' LP','+'+3*masteryRank+' Schaden'][i]}</button>)}
@@ -134,7 +140,7 @@ export function WorldKit({save,commit,skills,change}:{save:Save;commit:(s:Save)=
     {locked?<button onClick={()=>{pick(prev);center(jewels[prev][0],jewels[prev][1],Math.max(zoom,.85))}}>Erst {nodes[prev][0]} →</button>:<button className="gold" disabled={!free||rank===4} onClick={()=>store({r:r.map((v,i)=>i===selected?v+1:v)})}>{rank===4?'Maximaler Rang':free?(selected>=22&&!rank?'Freischalten':'Rang erhöhen')+' · 1 P':'Keine Punkte frei'}</button>}
     {selected>=22&&rank>0&&<button onClick={()=>{open(1);change(false)}}>Zauber einsetzen</button>}
     {rank>0&&<button disabled={rank===1&&dependency!==-1} onClick={()=>store({r:r.map((v,i)=>i===selected?v-1:v)})}>{rank===1&&dependency!==-1?'Benötigt für '+nodes[dependency][0]:'1 Punkt zurückholen'}</button>}
-    <button className="reset-tree" disabled={!cost} onClick={()=>reset?store({r:[],spells:[]}):confirmReset(true)}>{reset?'Alle '+cost+' Punkte erstatten?':'Baum zurücksetzen'}</button>
+    <button className="reset-tree" disabled={!cost} onClick={()=>reset?store({r:[],spells:[],mastery:0}):confirmReset(true)}>{reset?'Alle '+cost+' Punkte erstatten?':'Baum zurücksetzen'}</button>
     {reset&&<button onClick={()=>confirmReset(false)}>Abbrechen</button>}
     </>}
    </aside>
@@ -148,7 +154,8 @@ export function WorldKit({save,commit,skills,change}:{save:Save;commit:(s:Save)=
 
     return <button key={i} style={tint(colors[i%6])} aria-label={i<18?equipment[i][0]:relics[i-18]} aria-pressed={item===i} data-empty={!has(i)} onClick={()=>inspect(i)}><ItemArt index={i<18?i:i-12} gear={i<18}/>{active(i)?<Check/>:!has(i)?<LockKey/>:null}</button>
    })}</div><p>{gear.filter(Boolean).length}/6 angelegt · {save.equipped?.[id]!==undefined?relics[save.equipped[id]]:'Kein Relikt'}</p></>:tab===1?<><p>Platz wählen, dann Zauber einsetzen.</p>
-    <div className="slots">{build.spells.map((v,i)=><button key={i} aria-pressed={slot===i} onClick={()=>setSlot(i)}>{['I','II','III'][i]}<br/>{v?nodes[21+v][0]:names[i]}</button>)}</div>
+    <div className="slots">{build.spells.map((v,i)=><button key={i} aria-pressed={slot===i} onClick={()=>setSlot(i)}>{['I','II','III'][i]}<br/>{v>=4?signatures[id]?.[v-4]?.[0]:v?nodes[21+v][0]:names[i]}</button>)}</div>
+    {signatures[id]?.map(([title],i)=><button className="spell-row" key={title} disabled={!(mask&(1<<i))} aria-pressed={build.spells[slot]===4+i} onClick={()=>store({spells:build.spells.map((v,k)=>k===slot?4+i:v===4+i?0:v)})}><Crown/>{title}</button>)}
     {spells.map((Icon,i)=><button className="spell-row" key={i} disabled={i>0&&!r[21+i]} aria-pressed={build.spells[slot]===i} onClick={()=>store({spells:build.spells.map((v,k)=>k===slot?i:v===i?0:v)})}><Icon/>{i?nodes[21+i][0]:names[slot]} {i>0&&!r[21+i]?'· Gesperrt':''}</button>)}</>:tab===3?<div className="skin-set" style={{overflowY:"auto",maxHeight:"100%"}}><Street owned={save.streetOwned} value={build.street} change={street=>store({street})}/>
     {[0,4,1,2,3].map(i=><button key={i} disabled={lv<[1,3,8,20,1][i]} aria-pressed={(save.colors?.[id]??0)===i} onClick={()=>commit({...save,colors:{...save.colors,[id]:i}})}><ItemArt index={i===4?1:10}/> {['Original','Polar · Lv. 3','Neon · Lv. 8','Gold · Lv. 20','Nachtzug'][i]}</button>)}
    </div>:<>

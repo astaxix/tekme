@@ -1,4 +1,5 @@
 'use client';
+import {signatures} from '@/lib/story-moves';
 import {routeFinish,routes} from '@/lib/bahnhofstrasse';
 import {preloadBattle,preloadStreet} from '@/lib/battle-renderer';
 import {teamScene} from '@/lib/decks';
@@ -43,6 +44,10 @@ export default function StoryFight({battle,onLoaded,online,slot,input,muted,host
   let ready=false,last=performance.now(),frame=0,hud=0,clock=0,rewarded=false;
   let source=latest.current,view=online?structuredClone(source):source;
   const background=new Image();background.src=route?.asset??teamScene(site.id);
+  if(battle.world.players.some(p=>p.build?.spells.some(v=>v>=4))){
+   const art=new Image();art.src="/mastery.webp";
+   if(battle.world.players.some(p=>p.character===7))preloadBattle([6],site.id);
+  }
   if(route)preloadBattle(route.patrols.map(p=>p.id),site.id);
   let live=true;
   Promise.all([renderer.ready,route&&preloadStreet(battle.site),background.decode().catch(()=>{})]).then(()=>{if(live){ready=true;onLoaded()}});
@@ -92,7 +97,7 @@ export default function StoryFight({battle,onLoaded,online,slot,input,muted,host
    </div></div>}
   <button className="quest-exit" onClick={leave}>Verlassen</button>
   {!status&&!!item&&!battle.used?.includes(slot)&&<button className="field-use" title={supplies[item-1][1]} onClick={()=>{input.current.supply=true}}><SupplyArt i={item-1}/>{supplies[item-1][0]}</button>}
-  {!status&&<BattleControls spellNames={self.build?.spells.map(i=>i?nodes[21+i][0]:'')} input={input} character={self.character} energy={hudWorld.players[slot].energy} scale={1} opacity={.83} disabled={false}/>}
+  {!status&&<BattleControls spellNames={self.build?.spells.map(i=>i>=4?signatures[self.character]?.[i-4]?.[0]??'':i?nodes[21+i][0]:'')} input={input} character={self.character} energy={hudWorld.players[slot].energy} scale={1} opacity={.83} disabled={false}/>}
   {status==='end'?<div className="quest-shade"><article className={won?"quest-box prize":"quest-box"}>
     <small>{site.name} · {battle.wave} / {battle.mode==='endless'?'∞':waves(battle.site,battle.mode)}</small><h2>{won?more?'Raum geschafft':'Sieg!':'Niederlage'}</h2>
     {won&&<Chest loot={loot} label={relics[loot]+" · "+grades[loot]}/>}
