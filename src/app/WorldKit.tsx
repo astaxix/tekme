@@ -26,7 +26,18 @@ export function WorldKit({save,commit,skills,change}:{save:Save;commit:(s:Save)=
  const [selected,pick]=useState(0),[item,inspect]=useState(0),[slot,setSlot]=useState(0),[reset,confirmReset]=useState(false);
  const [tab,open]=useState(0),[collection,setCollection]=useState(0);
  const {r,gear}=build,branch=Math.floor(selected/5),mask=build.mastery??0,cost=(mask&1)+(mask>>1)+r.reduce((a,b)=>a+b,0),free=points(lv)-cost;
- const [mastery,setMastery]=useState(false);
+ const moves=signatures[id];
+ const [mastery,setMastery]=useState(!!moves);
+ const [magic,setMagic]=useState(false);
+ const personal=!!moves&&!magic;
+ const labels=branches.map((name,i)=>personal&&i===4?'Attacken':name);
+ function showMoves(){
+  setMagic(false);setMastery(true);pick(20);confirmReset(false);
+ }
+ function showMagic(){
+  setMagic(true);setMastery(false);pick(22);confirmReset(false);
+  center(245,425,.78);
+ }
  const skill=save.skills?.[id]??0,path=save.paths?.[id]??0;
  const masteryRank=Math.min(5,1+Math.floor(lv/10));
  const names=[f.special,f.special2,THIRD[id].name];
@@ -66,7 +77,7 @@ export function WorldKit({save,commit,skills,change}:{save:Save;commit:(s:Save)=
   center(x,y,Math.max(Math.min(el.clientWidth,el.clientHeight)/1000,Math.min(2.4,zoom*factor)));
  }
  function focusBranch(index:number){
-  setMastery(false);
+  if(index===4&&moves)showMoves();else setMastery(false);
   pick(index*5);confirmReset(false);
   const [x,y]=polar(-Math.PI/2+index*Math.PI*2/5,270);
   center(x,y,Math.max(.7,Math.min(1.3,(viewport.current?.clientHeight??300)/370)));
@@ -77,8 +88,8 @@ export function WorldKit({save,commit,skills,change}:{save:Save;commit:(s:Save)=
    <button onClick={()=>change(!skills)}>{skills?'Inventar':'Skillbaum'} →</button></header>
   {skills?<div className="tree-area" style={tint(colors[(branch+5)%6])}>
    <div className="talent-board">
-    <nav>{branches.map((name,i)=>{
-     const Icon=icons[i];
+    <nav>{labels.map((name,i)=>{
+     const Icon=i===4&&personal?Crown:icons[i];
      return <button key={i} title={name} aria-label={name} aria-pressed={i===branch} style={tint(colors[(i+5)%6])} onClick={()=>focusBranch(i)}><Icon weight="fill"/></button>
     })}<button aria-label="Verkleinern" onClick={()=>scale(.8)}>−</button><button title="Übersicht / Originalgröße" onClick={overview}>{Math.round(zoom*100)}%</button><button aria-label="Vergrößern" onClick={()=>scale(1.25)}>+</button></nav>
     <div ref={viewport} className="talent-scroll" onWheel={e=>{if(!e.shiftKey)scale(e.deltaY>0?.9:1.1)}} onTouchMove={e=>{
@@ -90,21 +101,34 @@ export function WorldKit({save,commit,skills,change}:{save:Save;commit:(s:Save)=
     <div className="constellation" style={{width:1000*zoom,height:1000*zoom}}>
      <svg viewBox="0 0 1000 1000" role="group" aria-label="Talentnetz">
       {[80,105,155,200,282,350,407,480].map(radius=><circle key={radius} cx="500" cy="500" r={radius} fill="none" stroke="#b89960" opacity=".19" strokeDasharray={radius%2?'3 7':undefined}/>)}
-      {branches.map((name,k)=>{
+      {labels.map((name,k)=>{
        const [x,y]=polar(-Math.PI/2+k*Math.PI*2/5,472);
        return <text key={name} x={x} y={y} textAnchor="middle" fill={colors[(k+5)%6]} fontSize="24" fontWeight="bold">{name}</text>
       })}
       {jewels.map(([x,y],i)=>{
-       const prev=required(i),[px,py]=jewels[prev]??[500,500],color=colors[(Math.floor(i/5)+5)%6];
-       return <path key={i} d={'M'+px+' '+py+' L'+x+' '+y} stroke={r[i]?color:'#9c7948'} strokeWidth={r[i]?6:3} opacity={prev<0||r[prev]?1:.55}/>
+       if(personal&&i>=22&&i!==24&&!moves[i-22])return null;
+       const prev=personal&&i>=22?20:required(i),[px,py]=jewels[prev]??[500,500],color=colors[(Math.floor(i/5)+5)%6];
+       return <path key={i} d={'M'+px+' '+py+' L'+x+' '+y} stroke={personal&&i>=22?'#67def5':r[i]?color:'#9c7948'} strokeWidth={r[i]&&!(personal&&i>=22)?6:3} opacity={personal&&i>=22||prev<0||r[prev]?1:.55}/>
       })}
-      <g role="button" aria-label="Charakterattacken" tabIndex={0} style={{cursor:'pointer'}} onClick={()=>setMastery(true)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' ')setMastery(true)}}>
+      <g role="button" aria-label="Charakterattacken" tabIndex={0} style={{cursor:'pointer'}} onClick={showMoves} onKeyDown={e=>{if(e.key==='Enter'||e.key===' ')showMoves()}}>
        <circle cx="500" cy="500" r="72" fill="#17121f" stroke={f.color} strokeWidth="6"/>
        <circle cx="500" cy="500" r="62" fill={f.color} fillOpacity=".22" stroke="#ffd99e" strokeWidth="3"/>
        <g transform="translate(470 454)" color="#ffdb90"><Crown size={60} weight="fill"/></g>
        <text x="500" y="539" textAnchor="middle" fontSize="28" fontWeight="bold" fill="#fff3cd">{free} P</text>
       </g>
       {jewels.map(([x,y],i)=>{
+       if(personal&&i>=22){
+        const index=i-22,move=moves[index];
+        if(!move&&i!==24)return null;
+        const title=move?.[0]??'Zauber',owned=!!(mask&(1<<index));
+        const Glyph=i===24?MagicWand:Crown;
+        const choose=()=>{if(i===24)return showMagic();showMoves();center(x,y,.9)};
+        return <g key={i} role="button" tabIndex={0} aria-label={title} transform={'translate('+x+' '+y+')'} onClick={choose} onKeyDown={e=>{if(e.key==='Enter'||e.key===' ')choose()}}>
+         <circle r="50" fill={owned?'#17637a':'#17182a'} stroke={i===24?'#cd9bff':'#76edff'} strokeWidth="5"/>
+         <g transform="translate(-23 -23)" color={owned?'#ffde81':'#b3eeff'}><Glyph weight="fill" size={46}/></g>
+         {zoom>.54&&<text y="76" textAnchor="middle" fill="#bcf7ff" fontSize="18">{title}</text>}
+        </g>
+       }
        const Icon=talents[i],color=colors[(Math.floor(i/5)+5)%6],locked=required(i)>=0&&!r[required(i)];
        const select=()=>{setMastery(false);pick(i);confirmReset(false);if(zoom<.55)center(x,y,.95)};
        return <g key={i} role="button" tabIndex={0} aria-label={nodes[i][0]+' · Rang '+r[i]+' von 4'} aria-pressed={i===selected} transform={'translate('+x+' '+y+')'} onClick={select} onKeyDown={e=>{if(e.key==='Enter'||e.key===' ')select()}}>
@@ -120,7 +144,7 @@ export function WorldKit({save,commit,skills,change}:{save:Save;commit:(s:Save)=
     </div></div>
    </div>
    <aside>
-    <button className="hero-branch" aria-expanded={mastery} onClick={()=>setMastery(!mastery)}><Crown weight="fill"/>{mastery?'Zum Skillbaum': 'Attacken · '+f.name}</button>
+    <button className="hero-branch" aria-expanded={mastery} onClick={()=>mastery?setMastery(false):showMoves()}><Crown weight="fill"/>{mastery?'Attacken · '+f.name+' ▾': 'Attacken · '+f.name}</button>
     {mastery?<div className="mastery">
      <small>{f.name} · {free} P frei · Rang {masteryRank}/5</small>
      {signatures[id]?.map(([title,desc],i)=>{
@@ -128,6 +152,7 @@ export function WorldKit({save,commit,skills,change}:{save:Save;commit:(s:Save)=
       return <button className="unique" key={title} aria-pressed={active} disabled={!owned&&!free} onClick={()=>store({mastery:mask|bit,spells:build.spells.map((v,j)=>active?v===i+4?0:v:j===i?i+4:v)})}>
        <strong>{title} · {active?['I','II','III'][build.spells.indexOf(i+4)]+' · Ablegen':(owned?'Einsetzen · ':'1 Punkt · ')+['I','II'][i]}</strong><br/>{desc}</button>
      })}
+     {moves&&<button style={{gridColumn:'1/-1'}} onClick={showMagic}>Allgemeine Zauber →</button>}
      {names.map((name,i)=><button key={i} aria-pressed={i===skill} onClick={()=>commit({...save,skills:{...save.skills,[id]:i}})}>{['I','II','III'][i]}　{name}</button>)}
      <p>Bonus bei jeder Aktivierung von {names[skill]}</p>
      {[1,2,5,10].map((level,i)=><button key={i} disabled={lv<level} aria-pressed={path===i} onClick={()=>commit({...save,paths:{...save.paths,[id]:i}})}>{lv<level?'Lv. '+level+' · ':''}{['Ohne Bonus','+'+3*masteryRank+' PP','+'+2*masteryRank+' LP','+'+3*masteryRank+' Schaden'][i]}</button>)}
@@ -167,7 +192,7 @@ export function WorldKit({save,commit,skills,change}:{save:Save;commit:(s:Save)=
     <p>{relic?'+'+(ri+1)*4+' LP':equipment[item][1]}</p>
     {has(item)?<button className="gold" onClick={()=>equip(item)}>{active(item)?'Ablegen':'Anlegen'}</button>:<p>{relic?'Aus Beutetruhen':sites[item-1].name+' abschließen oder beim Händler kaufen'}</p>}
    </aside>:tab===3?<aside><small>Charakter-Skin</small><h3>{['Original','Polar','Neon','Gold','Nachtzug'][save.colors?.[id]??0]}</h3><p>Kaufe die Teile beim Händler unter Streetwear. Dein Look gilt für diesen Kämpfer auch in 1vs1 und 2vs2. Im PvP zählt nur das Aussehen.</p></aside>:<aside><small>{tab===1?'Zauberkunst':'Sammlung'}</small><h3>{tab===1?'50 PP':save.done.length+' / '+sites.length}</h3>
-   <p>{tab===1?'Neue Zauber im Magiezweig lernen. Feuerlanze trifft direkt, Quelllicht heilt und Frostnova bremst.':'Jeder erste Missionssieg bringt ein Fundstück für alle Charaktere.'}</p>
+   <p>{tab===1?'Persönliche Attacken im Skillbaum freischalten. Hier wählst du den Platz für den Kampf.':'Jeder erste Missionssieg bringt ein Fundstück für alle Charaktere.'}</p>
    <button onClick={()=>change(true)}>Skillbaum →</button></aside>}
   </div>}
  </section>
