@@ -1,3 +1,4 @@
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const $=id=>document.getElementById(id);
@@ -6,53 +7,85 @@ let renderer;
 try{renderer=new T.WebGLRenderer({antialias:true})}catch(e){$('play').textContent='WebGL 2 erforderlich';throw e}
 document.body.append(renderer.domElement);
 renderer.setPixelRatio(Math.min(1.7,devicePixelRatio));
-scene.background=new T.Color(0x7793ad);scene.fog=new T.Fog(0xabc8df,7,23);
-scene.add(new T.HemisphereLight(0xffefd9,0x899ece,1.85));
-for(const [x,y,z,c] of [[4,7,4,0xffefcf],[-4,3,-4,0x84e8ff]]){
- const l=new T.DirectionalLight(c,2);l.position.set(x,y,z);scene.add(l)
+scene.background=new T.Color(0x102032);scene.fog=new T.FogExp2(0x121e32,.058);
+scene.add(new T.HemisphereLight(0xc9dfff,0x775948,1.08));
+for(const [x,y,z,c,n] of [[-4,6,4,0xffdec1,2.38],[3,3,-4,0x63ffe7,4.4],[2,1,1,0x9acfff,.52]]){
+ const l=new T.DirectionalLight(c,n);l.position.set(x,y,z);scene.add(l)
 }
-function cube(p,c,x,y,z,w,h,d){
- const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color:c,roughness:.65}));m.position.set(x,y,z);p.add(m);return m
+const dark=0x141d2a,red=0xe36737,ice=0x8affef;
+function cube(p,c,x,y,z,w,h,d,r=0){
+ const mat=new T.MeshStandardMaterial({color:c,roughness:.5,metalness:p===scene?.08:.36});
+ if(c===ice||c===0xffba70){mat.emissive.setHex(c);mat.emissiveIntensity=1.5}
+ const m=new T.Mesh(r?new RoundedBoxGeometry(w,h,d,2,r):new T.BoxGeometry(w,h,d),mat);
+ m.position.set(x,y,z);p.add(m);return m
 }
-const dark=0x1b2b40,red=0xc3402b;
-cube(scene,0x576473,0,-.11,0,50,.2,9);
-for(let i=-12;i<=12;i++){
- cube(scene,0x344452,i,-.009,0,.009,.006,8);
- cube(scene,0xd1bb78,i,-.005,-1.85,.98,.009,.14);
- cube(scene,dark,i*3,2,-7,.13,4,.15);
- cube(scene,0x69767e,i*3,4,-6,3,.18,5);
- cube(scene,0x354956,i*3,1,-12,2.95,2+Math.cos(i*13)*2,2);
+cube(scene,0x344653,0,-.106,0,50,.2,9);
+for(let i=-10;i<=10;i++){
+ cube(scene,0x162433,i,-.006,0,.009,.006,8);
+ cube(scene,0xffb548,i,-.004,-1.85,.98,.009,.077);
+ for(let k=0;k<3;k++)cube(scene,0xa89668,i,-.005,-2.05-k*.042,.97,.009,.018)
 }
-for(let i=-4;i<5;i++)cube(scene,0x344452,0,-.009,i,40,.006,.009);
+for(let i=-4;i<5;i++)cube(scene,0x162433,0,-.006,i,40,.006,.009);
 const train=new T.Group();scene.add(train);
-for(let i=-4;i<5;i++){
+for(let i=-2;i<=2;i++){
  const x=i*7;
- cube(train,red,x,1.08,-4,6.91,2.28,1.96);
- cube(train,dark,x,1.28,-3,6.84,.85,.07);
- cube(train,0xe9e5d9,x,.24,-3,6.87,.15,.07);
+ cube(train,0x263e59,x,1.08,-4.7,6.91,2.42,1.96,.16);
+ cube(train,0x091223,x,1.31,-3.72,6.85,1.16,.07);
+ cube(train,0xee482d,x,.64,-3.71,6.87,.11,.07);
+ cube(train,0x9dadbc,x,.28,-3.71,6.87,.51,.07);
  for(const d of [-1,1]){
- cube(train,0xbcc9c8,x+d*.38,1,-2.93,.74,2,.07);
- cube(train,dark,x+d*.38,1.35,-2.88,.55,.72,.05);
- for(let j=0;j<2;j++)cube(train,0x50687c,x+d*(1.46+1.23*j),1.29,-2.95,1.09,.68,.045)
+ cube(train,0x577089,x+d*.38,1,-3.63,.74,2,.07,.03);
+ cube(train,dark,x+d*.38,1.35,-3.58,.55,.72,.05,.024);
+ for(let j=0;j<2;j++){
+ const xx=x+d*(1.46+1.23*j);
+ cube(train,0x214458,xx,1.29,-3.65,1.09,.85,.045,.02);
+ cube(train,0xffba70,xx,1.67,-3.6,.95,.018,.02);
+ cube(train,0x13263c,xx,1.07,-3.6,.5,.38,.04,.02)
+ }
  }}
+cube(scene,0x112036,0,2.86,-1,50,.16,9);
+for(let i=-3;i<=3;i++){
+ const x=3.65*i;
+ cube(scene,dark,x,1.4,-2.65,.21,2.8,.26);
+ cube(scene,0x445661,x,.24,-2.65,.29,.48,.32);
+ cube(scene,ice,x,2.68,-2,3.15,.048,.12);
+ cube(scene,0x293d53,x,2.62,-2,3.65,.09,.26);
+ cube(scene,0xffba70,x,1.83,-2.5,.04,.85,.02);
+}
 function shade(){
- const m=new T.Mesh(new T.CircleGeometry(1,32),new T.MeshBasicMaterial({color:0x11151e,transparent:true,opacity:.43}));
- m.rotation.x=-Math.PI/2;m.scale.set(.55,.28,1);scene.add(m);return m
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=96;
+ const ctx=canvas.getContext('2d'),g=ctx.createRadialGradient(48,48,0,48,48,48);
+ g.addColorStop(0,'#000f');g.addColorStop(.55,'#0009');g.addColorStop(1,'#0000');ctx.fillStyle=g;ctx.fillRect(0,0,96,96);
+ const m=new T.Mesh(new T.PlaneGeometry(1.7,.93),new T.MeshBasicMaterial({map:new T.CanvasTexture(canvas),transparent:true,depthWrite:false}));
+ m.rotation.x=-Math.PI/2;scene.add(m);return m
 }
 const sh=shade(),bs=shade(),bot=new T.Group();scene.add(bot);
-cube(bot,dark,0,1.17,0,.49,.59,.35);cube(bot,0xe5e8e9,0,1.3,.09,.55,.25,.24);
-cube(bot,dark,0,1.62,0,.36,.29,.32);cube(bot,0xff6929,0,1.63,.163,.31,.06,.02);
+const armor=0x657585;
+cube(bot,dark,0,1.14,0,.39,.61,.32,.13);
+cube(bot,armor,0,1.31,.01,.58,.34,.41,.13);
+cube(bot,dark,0,1.29,.21,.26,.12,.038,.018);
+cube(bot,0xffba70,0,1.29,.234,.13,.021,.01);
+cube(bot,armor,0,1.645,0,.347,.322,.34,.115);
+cube(bot,dark,0,1.655,.109,.33,.162,.17,.068);
+cube(bot,0xffba70,0,1.66,.196,.24,.036,.018,.008);
+for(let k=0;k<3;k++)cube(bot,armor,0,1.03+k*.061,.16,.28,.044,.08,.019);
 const arms=[];
 for(let d of [-1,1]){
- cube(bot,0xe6e1d7,d*.16,.54,0,.18,.73,.22);
- cube(bot,dark,d*.16,.49,.03,.22,.21,.23);
- cube(bot,dark,d*.16,.107,.04,.22,.2,.39);
- const a=new T.Group();bot.add(a);a.position.set(d*.36,1.36,0);arms.push(a);
- cube(a,0xc0cddd,0,-.26,0,.16,.53,.2);cube(a,red,0,-.55,.09,.24,.25,.28);
+ cube(bot,dark,d*.172,.54,0,.166,.79,.19,.075);
+ cube(bot,armor,d*.184,.71,0,.224,.36,.25,.074);
+ cube(bot,red,d*.193,.48,.076,.181,.17,.16,.06);
+ cube(bot,armor,d*.195,.288,0,.184,.284,.21,.05);
+ cube(bot,dark,d*.206,.103,.057,.237,.19,.39,.07);
+ const a=new T.Group();bot.add(a);a.position.set(d*.33,1.36,0);arms.push(a);
+ cube(a,red,0,0,0,.235,.22,.266,.09);
+ cube(a,dark,0,-.25,0,.16,.45,.16,.065);
+ cube(a,armor,0,-.416,.115,.203,.32,.215,.067).rotation.x=-.8;
+ cube(a,red,0,-.53,.237,.244,.248,.278,.086);
+ cube(a,dark,0,-.475,.237,.255,.063,.29,.023)
 }
 bot.visible=bs.visible=false;
 const keys=new Set();
-let playing=false,angle=-.48,drag,hp,ehp,x,bx,act,age,hit,clock=0,wind,delay,cool,flinch,bullet;
+let playing=false,angle=-.37,drag,hp,ehp,x,bx,act,age,hit,clock=0,wind,delay,cool,flinch,bullet;
 const input=(k,on)=>{if(on)keys.add(k);else keys.delete(k);document.querySelector('[data-k="'+k+'"]')?.classList.toggle('down',on)};
 onkeydown=e=>input(e.key.toLowerCase(),true);onkeyup=e=>input(e.key.toLowerCase(),false);
 onblur=()=>keys.clear();
@@ -106,15 +139,16 @@ function duel(dt){
  if(!hp||!ehp){playing=false;$('end').hidden=false;$('msg').textContent=hp?'Sieg!':'Runde verloren';$('fight').hidden=true}
 }
 onresize=()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)};onresize();
+const menuOpen=()=>!$('card').hidden;
 const timer=new T.Clock();
 renderer.setAnimationLoop(()=>{
  const dt=Math.min(.09,timer.getDelta());clock+=dt;
- train.position.x=(clock*.36)%7;
+ train.position.z=menuOpen()?-3:0;train.position.x=(clock*.61)%7;
  if(playing)duel(dt);
  const menu=!$('card').hidden;
- j.position.x=sh.position.x=menu?0:x;j.rotation.y=menu?angle:1.25;
- const mid=menu?(camera.aspect>1?-.52:0):(x+bx)/2;
- const z=menu?(camera.aspect>1?3.62:5):Math.max(4.35,(bx-x+1.75)/(.56*camera.aspect));
- camera.position.set(mid,1.27,z);camera.lookAt(mid,menu?.97:.89,0);
+ j.position.x=sh.position.x=menu?0:x;j.rotation.y=menu?angle:1.1;
+ const mid=menu?(camera.aspect>1?-.46:0):(x+bx)/2;
+ const z=menu?(camera.aspect>1?2.48:4.7):Math.max(4.35,(bx-x+1.75)/(.56*camera.aspect));
+ camera.position.set(mid,menu?1.52:1.13,z);camera.lookAt(mid,menu&&camera.aspect>1?1.22:.94,0);
  mixer.update(dt);renderer.render(scene,camera)
 });

@@ -24,10 +24,15 @@ meter::-webkit-meter-optimum-value{background:#63f7d8}
 #end{position:fixed;inset:0;display:grid;place-content:center;background:#091621bb;text-align:center}
 [hidden]{display:none!important}
 @media(max-width:600px){#controls{flex-wrap:wrap;justify-content:center}#controls button{flex:1}#hud{left:29%}a{font-size:11px;padding:10px}#card{top:12%}#card h1{font-size:13vw}#play{padding:10px}}
+body:before{content:'';position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 60% 48%,transparent 40%,#030a1670)}
+body:has(#card:not([hidden])):before{background:linear-gradient(90deg,#030912e6,transparent 58%),linear-gradient(0deg,#060e1e98,transparent 29%)}
+#play,#again{border-radius:5px;font-weight:850}#card small{border-left:3px solid #65ffde;padding-left:9px}
+#tip{font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+#controls button{border-radius:8px;box-shadow:0 4px 10px #0004}
 </style>
 <a href="/">‹ Menü</a>
 <div id="card"><small>TEKME 3D　/　27</small><h1>JASON</h1><button id="play" disabled>Modell lädt …</button></div><div id="tip">Ziehen zum Drehen</div>
 <section id="fight" hidden><div id="hud"><div>JASON<meter id="life" max="100" value="100"></meter></div><div>BOT 01<meter id="enemy" max="100" value="100"></meter></div></div>
-<div id="controls"><button data-k="a">◀ A</button><button data-k="d">D ▶</button><button data-k="s">Block · S</button><button data-k="j">Faust · J</button><button data-k="k">Kick · K</button><button data-k="l">Flasche · L</button></div></section>
+<div id="controls"><button data-k="a">‹ A</button><button data-k="d">D ›</button><button data-k="s">Block · S</button><button data-k="j">Faust · J</button><button data-k="k">Kick · K</button><button data-k="l">Flasche · L</button></div></section>
 <div id="end" hidden><h2 id="msg"></h2><button id="again">Revanche</button></div>
 <script type="module" src="game.js"></script></html>
