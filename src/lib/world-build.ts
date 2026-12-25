@@ -7,6 +7,12 @@ export const nodes=[
  ['Magie','+6 % Zauberschaden'],['Reserve','+5 PP beim Start'],['Feuerlanze','Zauber freischalten · +5 Schaden je Rang'],['Quelllicht','Heilung freischalten · +5 LP je Rang'],['Frostnova','Eiszauber freischalten · +0,5 s Verlangsamung je Rang']
 ];
 export type Build={mastery?:number;style?:number;supply?:number;street?:number;r:number[];spells:number[];gear:number[]};
+// The two character moves occupy the same rings as nodes 22 and 23.
+export const skillPrice=(index:number)=>[1,2,2,3,3][index%5];
+export function spentPoints({r,mastery=0}:Build){
+ return r.reduce((total,rank,i)=>total+rank*skillPrice(i),0)
+  +((mastery&1)?skillPrice(22):0)+((mastery&2)?skillPrice(23):0);
+}
 export const points=(level:number)=>Math.min(100,level+2);
 export const parent=[-1,0,0,1,2];
 export const required=(index:number)=>index>=20?index===20?-1:index-1:parent[index%5]<0?-1:index-index%5+parent[index%5];
@@ -23,17 +29,22 @@ export const toggleGear=(gear:number[],i:number)=>gear.map((v,k)=>k===i%6?(v===t
 export function normalize(raw:Partial<Build>|undefined,level:number):Build{
  const r:number[]=[],gear:number[]=[],spells:number[]=[];
  let left=points(level);
+ // Keep personal moves first when older builds exceed the new ring budget.
+ let mastery=0;
+ for(const bit of [1,2]){
+  const price=skillPrice(21+bit);
+  if(left>=price&&((raw?.mastery??0)&bit)){mastery|=bit;left-=price}
+ }
+
  nodes.forEach((_,i)=>{
   const prev=required(i);
-  const rank=Math.min(left,4,Math.max(0,Number(raw?.r?.[i])|0));
-  r[i]=prev<0||r[prev]>0?rank:0;left-=r[i];
+  const rank=Math.min(Math.floor(left/skillPrice(i)),4,Math.max(0,Number(raw?.r?.[i])|0));
+  r[i]=prev<0||r[prev]>0?rank:0;left-=r[i]*skillPrice(i);
  });
  for(let i=0;i<6;i++){
   const tier=raw?.gear?.[i];
   gear.push(tier===1||tier===2||tier===3?tier:0);
  }
- let mastery=0;
- for(const bit of [1,2])if(left>0&&((raw?.mastery??0)&bit)){mastery|=bit;left--}
  for(let i=0;i<3;i++){
   const id=raw?.spells?.[i]??0;
   spells.push(([1,2,3].includes(id)&&r[21+id]||[4,5].includes(id)&&(mastery&(1<<(id-4))))&&!spells.includes(id)?id:0);

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {normalize} from '../src/lib/world-build';
+import {normalize,spentPoints,skillPrice} from '../src/lib/world-build';
 import {encounter,simulate,sites,type Member} from '../src/lib/expedition';
 import {hurt} from '../src/lib/engine';
 import {storyArena,STORY} from '../src/lib/story';
@@ -10,15 +10,15 @@ import {existsSync} from 'node:fs';
 const hero:Member={fighter:1,id:'a',name:'Robin',level:1,last:0,ready:true,x:0,y:0};
 test('Ranks require their parent, enforce a budget, and disallow duplicate or locked spells',()=>{
  const r=Array(25).fill(0);r[1]=3;r[20]=1;r[21]=1;r[22]=4;
- const b=normalize({r,spells:[1,1,2]},1);
+ const b=normalize({r,spells:[1,1,2]},3);
  assert.equal(b.r[1],0);assert.equal(b.r[22],1);assert.deepEqual(b.spells,[1,0,0]);
 });
 test('Equipment, armor and emergency healing only affect their owner',()=>{
  const r=Array(25).fill(0);r[0]=r[2]=r[5]=1;
- const b=encounter([{...hero,build:normalize({r,gear:[1]},1)},hero],0,1,'t',0);
+ const b=encounter([{...hero,build:normalize({r,gear:[1]},2),level:2},hero],0,1,'t',0);
  const [p,q]=b.world.players;
- assert.equal(p.hp,121);assert.equal(q.hp,105);
- hurt(p,100);assert.ok(Math.abs(p.hp-30.05)<.001);hurt(p,10);assert.ok(Math.abs(p.hp-20.35)<.001);
+ assert.equal(p.hp,126);assert.equal(q.hp,105);
+ hurt(p,100);assert.ok(Math.abs(p.hp-35.3)<.001);hurt(p,10);assert.ok(Math.abs(p.hp-25.6)<.001);
 });
 for(const spell of [1,2,3])test('World spell '+spell+' replaces special I and consumes 50 PP',()=>{
  const r=Array(25).fill(0);r.fill(1,20,25);
@@ -105,7 +105,7 @@ test('All gear tiers replace only their slot, keep old saves and require matchin
  assert.equal(normalize({gear:[4]},1).gear[0],0);
 });
 test('Talent refund and spell preview track their prerequisites',()=>{
- const b=normalize({r:[1,1,0,1]},1);
+ const b=normalize({r:[1,1,0,1]},4);
  assert.equal(dependents(b.r,1),3);
  assert.equal(dependents(b.r,3),-1);
  assert.equal(talentValue(22,1),'27 Schaden');
@@ -134,4 +134,14 @@ test('Hall route preserves old clears but a reset replays Express',()=>{
  const side=reward(old,'side',12,1);
  assert.equal(journeyStep(reward(side,'hall',8,1)),5);
  assert.equal(journeyStep(reward({...old,routeVersion:3,step:2},'new',8,1)),3);
+});
+
+test('ring prices apply to each rank and both mastery purchases',()=>{
+ assert.deepEqual(Array.from({length:5},(_,i)=>skillPrice(i)),[1,2,2,3,3]);
+ const b=normalize({r:[1,2,0,2]},8);
+ assert.deepEqual(b.r.slice(0,4),[1,2,0,1]);
+ assert.equal(spentPoints(b),8);
+ assert.equal(spentPoints(normalize({mastery:3},3)),5);
+ assert.equal(normalize({mastery:3},2).mastery,1);
+ assert.equal(spentPoints(normalize({mastery:2},1)),3);
 });

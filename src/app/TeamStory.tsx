@@ -3,7 +3,7 @@ import {useEffect,useRef,useState} from 'react';
 import {routes} from '@/lib/bahnhofstrasse';
 import {daylight} from '@/lib/daylight';
 import {WorldKit} from './WorldKit';
-import {normalize,points} from '@/lib/world-build';
+import {normalize,points,spentPoints} from '@/lib/world-build';
 import {THIRD} from '@/lib/special-three';
 import {FIGHTERS} from '@/lib/fighters';
 import {ARENAS} from '@/lib/arenas';
@@ -34,6 +34,18 @@ const jobs=[
  [5,'Hol den Pokal auf dem Schulhof der IGS ab.'],
  [1,'Bring den Pokal zur Grundschule.']
 ] as const;
+function loadTree(save:Save|null,key:string){
+ if(!save)return null;
+ const over=Object.entries(save.loadouts??{}).filter(([id,b])=>spentPoints(b)>points(level(save.xp[Number(id)])));
+ if(over.length){
+  try{localStorage.setItem(key+'-before-ring-prices',JSON.stringify(save))}catch{}
+  for(const [id,b] of over){
+   const lv=level(save.xp[Number(id)]);
+   save.loadouts![Number(id)]=normalize(b,lv);
+  }
+ }
+ return cleanStreet(save);
+}
 function read(key:string):Save|null{try{return JSON.parse(localStorage.getItem(key)||'null')}catch{return null}}
 export default function TeamStory({account,name,muted,exit,onFight}:{account?:string;name?:string;muted:boolean;exit:()=>void;onFight:(v:boolean)=>void}){
  const [sky,setSky]=useState(()=>daylight());
@@ -44,7 +56,7 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
   return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh)};
  },[]);
  const storage='tekme-town-v1-'+(account||'guest');
- const [save,setSave]=useState<Save|null>(()=>cleanStreet(read(storage))),record=useRef(save);
+ const [save,setSave]=useState<Save|null>(()=>loadTree(read(storage),storage)),record=useRef(save);
  const [solo,setSolo]=useState<Encounter>(),[party,setParty]=useState<Party>();
  const [conn,connect]=useState<Connection>(),[code,setCode]=useState(''),[busy,wait]=useState(false);
  const host=!conn||party?.members[0]?.id===conn.id;
@@ -108,7 +120,7 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
    if(record.current&&(!row.data||pending===String(revision.current)))void upload();
    else if(row.data){
     if(pending&&record.current)localStorage.setItem(storage+'-backup',JSON.stringify(record.current));
-    record.current=cleanStreet(row.data);setSave(row.data);persist();localStorage.removeItem(storage+'-pending');
+    record.current=loadTree(row.data,storage);setSave(row.data);persist();localStorage.removeItem(storage+'-pending');
     setCloud('Im Konto gespeichert');
    }else setCloud('Konto verbunden');
   }).catch(()=>{if(live)setCloud('Offline · nur lokal')}).finally(()=>{if(live)setLoading(false)});
@@ -222,7 +234,7 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
   <nav className="adventure">
    <small>{mainz?'MAINZ · 02':'SPRENDLINGEN · 01'}</small>
    <h1>Online World</h1>
-   {activities.map(([id,label,Icon])=><button disabled={!host&&['story','dungeons','endless'].includes(id)} key={id} onClick={()=>setPanel(id)}><Icon weight="fill"/>{label}{id==='skills'&&<b>{points(level(xp))-normalize(save.loadouts?.[owned],level(xp)).r.reduce((a,b)=>a+b,0)}</b>}</button>)}
+   {activities.map(([id,label,Icon])=><button disabled={!host&&['story','dungeons','endless'].includes(id)} key={id} onClick={()=>setPanel(id)}><Icon weight="fill"/>{label}{id==='skills'&&<b>{points(level(xp))-spentPoints(normalize(save.loadouts?.[owned],level(xp)))}</b>}</button>)}
   </nav>
   <div className="adventure-team">{(party?.members??[member()]).map(m=>
    <div data-color={m.color} key={m.id}><Outfit styleId={m.build?.style} id={m.fighter} street={m.build?.street} gear={m.build?.gear} night={m.color===4}/><b>{party&&m===party.members[0]?'★ ':m.ready?'✓ ':''}{m.name} · {m.level}</b></div>)}</div>

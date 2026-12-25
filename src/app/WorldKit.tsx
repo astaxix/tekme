@@ -3,7 +3,7 @@ import {useLayoutEffect,useRef,useState,type CSSProperties} from 'react';
 import {HeartBreak,Heartbeat,FirstAid,Feather,Spiral,ArrowsOut,ShieldChevron,ShieldPlus,ShieldCheck,ArrowFatUp,SneakerMove,Flame,BatteryCharging,Boot,Hoodie,HandFist,MagicWand,Sun,Crown,Heart,Shield,Sword,Lightning,StarFour,LockKey,Fire,Snowflake,Check} from '@phosphor-icons/react';
 import {FIGHTERS} from '@/lib/fighters';
 import {THIRD} from '@/lib/special-three';
-import {talentValue,dependents,branches,nodes,points,normalize,required,equipment,collections,gearIndex,tierOf,ownsGear,toggleGear,type Build} from '@/lib/world-build';
+import {talentValue,dependents,branches,nodes,skillPrice,spentPoints,points,normalize,required,equipment,collections,gearIndex,tierOf,ownsGear,toggleGear,type Build} from '@/lib/world-build';
 import {grades,relics,level,sites,type Save} from '@/lib/expedition';
 import {Extras} from './Extras';
 import {Street} from './Street';
@@ -25,7 +25,7 @@ export function WorldKit({save,commit,skills,change}:{save:Save;commit:(s:Save)=
  const id=save.fighter,f=FIGHTERS[id],lv=level(save.xp[id]),build=normalize(save.loadouts?.[id],lv);
  const [selected,pick]=useState(0),[item,inspect]=useState(0),[slot,setSlot]=useState(0),[reset,confirmReset]=useState(false);
  const [tab,open]=useState(0),[collection,setCollection]=useState(0);
- const {r,gear}=build,branch=Math.floor(selected/5),mask=build.mastery??0,cost=(mask&1)+(mask>>1)+r.reduce((a,b)=>a+b,0),free=points(lv)-cost;
+ const {r,gear}=build,branch=Math.floor(selected/5),mask=build.mastery??0,price=skillPrice(selected),cost=spentPoints(build),free=points(lv)-cost;
  const moves=signatures[id];
  const [mastery,setMastery]=useState(!!moves);
  const [magic,setMagic]=useState(false);
@@ -126,7 +126,7 @@ export function WorldKit({save,commit,skills,change}:{save:Save;commit:(s:Save)=
         return <g key={i} role="button" tabIndex={0} aria-label={title} transform={'translate('+x+' '+y+')'} onClick={choose} onKeyDown={e=>{if(e.key==='Enter'||e.key===' ')choose()}}>
          <circle r="50" fill={owned?'#17637a':'#17182a'} stroke={i===24?'#cd9bff':'#76edff'} strokeWidth="5"/>
          <g transform="translate(-23 -23)" color={owned?'#ffde81':'#b3eeff'}><Glyph weight="fill" size={46}/></g>
-         {zoom>.54&&<text y="76" textAnchor="middle" fill="#bcf7ff" fontSize="18">{title}</text>}
+         {zoom>.54&&<text y="76" textAnchor="middle" fill="#bcf7ff" fontSize="18">{title}{move&&!owned?' · '+skillPrice(i)+' P':''}</text>}
         </g>
        }
        const Icon=talents[i],color=colors[(Math.floor(i/5)+5)%6],locked=required(i)>=0&&!r[required(i)];
@@ -137,7 +137,7 @@ export function WorldKit({save,commit,skills,change}:{save:Save;commit:(s:Save)=
         <circle r="34" fill={r[i]?color+'55':'#261f27'} stroke={locked?'#57483a':color} strokeWidth="4"/>
         <g transform="translate(-21 -21)" color={locked?'#928579':color}><Icon size={42} weight="fill"/></g>
         {[0,1,2,3].map(q=><circle key={q} cx={Math.cos(q*Math.PI/2)*49} cy={Math.sin(q*Math.PI/2)*49} r="10" stroke="#d0a765" strokeWidth="3" fill={r[i]>q?color:'#271f22'}/>)}
-        {zoom>.54&&<text y="78" textAnchor="middle" fill="#ffe8be" fontSize="16">{nodes[i][0]}</text>}
+        {zoom>.54&&<text y="78" textAnchor="middle" fill="#ffe8be" fontSize="16">{nodes[i][0]} · {skillPrice(i)} P</text>}
        </g>
       })}
      </svg>
@@ -149,8 +149,8 @@ export function WorldKit({save,commit,skills,change}:{save:Save;commit:(s:Save)=
      <small>{f.name} · {free} P frei · Rang {masteryRank}/5</small>
      {signatures[id]?.map(([title,desc],i)=>{
       const bit=1<<i,owned=!!(mask&bit),active=build.spells.includes(i+4);
-      return <button className="unique" key={title} aria-pressed={active} disabled={!owned&&!free} onClick={()=>store({mastery:mask|bit,spells:build.spells.map((v,j)=>active?v===i+4?0:v:j===i?i+4:v)})}>
-       <strong>{title} · {active?['I','II','III'][build.spells.indexOf(i+4)]+' · Ablegen':(owned?'Einsetzen · ':'1 Punkt · ')+['I','II'][i]}</strong><br/>{desc}</button>
+      return <button className="unique" key={title} aria-pressed={active} disabled={!owned&&free<skillPrice(22+i)} onClick={()=>store({mastery:mask|bit,spells:build.spells.map((v,j)=>active?v===i+4?0:v:j===i?i+4:v)})}>
+       <strong>{title} · {active?['I','II','III'][build.spells.indexOf(i+4)]+' · Ablegen':(owned?'Einsetzen · ':skillPrice(22+i)+' Punkte · ')+['I','II'][i]}</strong><br/>{desc}</button>
      })}
      {moves&&<button style={{gridColumn:'1/-1'}} onClick={showMagic}>Allgemeine Zauber →</button>}
      {names.map((name,i)=><button key={i} aria-pressed={i===skill} onClick={()=>commit({...save,skills:{...save.skills,[id]:i}})}>{['I','II','III'][i]}　{name}</button>)}
@@ -160,11 +160,11 @@ export function WorldKit({save,commit,skills,change}:{save:Save;commit:(s:Save)=
     <small>◆ {free} {free===1?'Punkt':'Punkte'} frei</small>
     <h3><Selected weight="fill"/> {nodes[selected][0]}</h3>
     <div className="ranks" aria-label={'Rang '+rank+' von 4'}>{[1,2,3,4].map(n=><i key={n} data-lit={rank>=n}/>)}</div>
-    <p>{nodes[selected][1]}{selected<22?' pro Rang':' · 50 PP'}</p>
+    <p>{price} P pro Rang · {nodes[selected][1]}{selected<22?' pro Rang':' · 50 PP'}</p>
     <div className="preview-rank">{talentValue(selected,rank)}{rank<4&&<> → <strong>{talentValue(selected,rank+1)}</strong></>}</div>
-    {locked?<button onClick={()=>{pick(prev);center(jewels[prev][0],jewels[prev][1],Math.max(zoom,.85))}}>Erst {nodes[prev][0]} →</button>:<button className="gold" disabled={!free||rank===4} onClick={()=>store({r:r.map((v,i)=>i===selected?v+1:v)})}>{rank===4?'Maximaler Rang':free?(selected>=22&&!rank?'Freischalten':'Rang erhöhen')+' · 1 P':'Keine Punkte frei'}</button>}
+    {locked?<button onClick={()=>{pick(prev);center(jewels[prev][0],jewels[prev][1],Math.max(zoom,.85))}}>Erst {nodes[prev][0]} →</button>:<button className="gold" disabled={free<price||rank===4} onClick={()=>store({r:r.map((v,i)=>i===selected?v+1:v)})}>{rank===4?'Maximaler Rang':free>=price?(selected>=22&&!rank?'Freischalten':'Rang erhöhen')+' · '+price+' P':price+' P nötig · '+(price-free)+' fehlen'}</button>}
     {selected>=22&&rank>0&&<button onClick={()=>{open(1);change(false)}}>Zauber einsetzen</button>}
-    {rank>0&&<button disabled={rank===1&&dependency!==-1} onClick={()=>store({r:r.map((v,i)=>i===selected?v-1:v)})}>{rank===1&&dependency!==-1?'Benötigt für '+nodes[dependency][0]:'1 Punkt zurückholen'}</button>}
+    {rank>0&&<button disabled={rank===1&&dependency!==-1} onClick={()=>store({r:r.map((v,i)=>i===selected?v-1:v)})}>{rank===1&&dependency!==-1?'Benötigt für '+nodes[dependency][0]:price+(price===1?' Punkt':' Punkte')+' zurückholen'}</button>}
     <button className="reset-tree" disabled={!cost} onClick={()=>reset?store({r:[],spells:[],mastery:0}):confirmReset(true)}>{reset?'Alle '+cost+' Punkte erstatten?':'Baum zurücksetzen'}</button>
     {reset&&<button onClick={()=>confirmReset(false)}>Abbrechen</button>}
     </>}

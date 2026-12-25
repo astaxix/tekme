@@ -5,7 +5,7 @@ import {step} from '../src/lib/engine';
 import {normalize} from '../src/lib/world-build';
 import {signatures,countFor,healing} from '../src/lib/story-moves';
 test('unlocked moves share the tree budget and cannot be duplicated',()=>{
- assert.deepEqual(normalize({mastery:3,r:[2],spells:[4,4,5]},1).spells,[4,0,0]);
+ assert.deepEqual(normalize({mastery:3,r:[2],spells:[4,4,5]},2).spells,[4,0,0]);
  assert.deepEqual(normalize({spells:[4,5]},6).spells,[0,0,0]);
 });
 signatures.forEach((pair,fighter)=>pair.forEach(([title],i)=>test(title,()=>{
