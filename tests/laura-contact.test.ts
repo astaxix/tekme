@@ -5,7 +5,8 @@ function strike(attacker:0|1,key:'punch'|'kick'|'special'|'special2',distance:nu
  const w=createWorld(attacker===0?4:3,attacker===1?4:3);w.phase='fight';
  const p=w.players[attacker],q=w.players[1-attacker];w.players[0].x=545;w.players[1].x=545+distance;
  if(defense)q.input[defense]=true;
- step(w,1/60);
+ // Guards are held well before contact, so this stays a normal block.
+ for(let i=0;i<12;i++)step(w,1/60);
  p.energy=50;p.input[key]=true;
  for(let i=0;i<32;i++){step(w,1/60);p.input=blankInput();}
  return {hp:q.hp,energy:p.energy};

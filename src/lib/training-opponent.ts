@@ -1,7 +1,7 @@
-import {stageStart,stageEnd,currentTechnique,techniques,blankInput, CONTACT_REACH, HURTBOX_EDGE, SKILL_COST, STRIKE_TIMING,type Action,type Input,type World} from './engine';
+import {stageStart,stageEnd,currentTechnique,techniques,blankInput, CONTACT_REACH, HURTBOX_EDGE, SKILL_COST, ULTRA_COST, STRIKE_TIMING,type Action,type Input,type World} from './engine';
 import {THIRD} from './special-three';
 
-type Plan='wait'|'advance'|'backstep'|'guard'|'jab'|'kick'|'low'|'jump'|'special1'|'special2'|'special3';
+type Plan='wait'|'advance'|'backstep'|'guard'|'jab'|'kick'|'low'|'jump'|'special1'|'special2'|'special3'|'ultra';
 type Style={patience:number;guard:number;kick:number;jump:number};
 const styles:Style[]=[
  {patience:.24,guard:.49,kick:.48,jump:.09}, // Deno
@@ -39,7 +39,7 @@ export function createTrainingOpponent(random:()=>number=Math.random){
    const windup=technique?techniques[technique]:STRIKES[other.action]??(other.action==='special3'?{active:THIRD[other.character].active,activeEnd:THIRD[other.character].active+.06,duration:THIRD[other.character].duration}:undefined);
    const threat=other.facing===-toward&&gap<myKick+24&&windup&&other.actionTime>=.085&&other.actionTime<=windup.active+.05;
    const started=now-other.actionTime;
-   const attacking=['jab','kick','low','jump','special1','special2','special3'].includes(plan);
+   const attacking=['ultra','jab','kick','low','jump','special1','special2','special3'].includes(plan);
    if(threat&&started>defendedStarted+.06&&!attacking){
     defendedStarted=started;
     if(random()<profile.guard){choose('guard',now+.17+random()*.17);opening=false;}
@@ -65,7 +65,8 @@ export function createTrainingOpponent(random:()=>number=Math.random){
       choose(roomBack>85&&roll<.13?'backstep':roll<.26?'guard':'wait',now+.14+random()*.13);
      }else{
       let next:Plan;
-      if(self.energy>=SKILL_COST[0]&&random()<.33){
+      if(self.energy>=ULTRA_COST&&random()<.4)next='ultra';
+      else if(self.energy>=SKILL_COST[0]&&random()<.33){
        const moves=['special1','special2','special3'] as const;
        next=moves.filter(move=>move!==lastAttack)[Math.floor(random()*(lastAttack.startsWith('special')?2:3))]??'special3';
       }else if(other.action==='crouch'||other.action==='block'&&random()<.35)next='low';
@@ -89,6 +90,7 @@ export function createTrainingOpponent(random:()=>number=Math.random){
    if(plan==='special1')input.special=true;
    if(plan==='special2')input.special2=true;
    if(plan==='special3')input.special3=true;
+   if(plan==='ultra')input.ultra=true;
    return input;
   },
  };

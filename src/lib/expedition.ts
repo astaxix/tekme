@@ -133,7 +133,7 @@ export function encounter(members:Member[],site:number,wave:number,id:string,now
   return p;
  }));
  if(route)w.road={site,index:0,collected:0,wins:0,alert:true};
- foe.x=1680;foe.hp=foe.maxHp=Math.round((endless?100+15*(wave-1):75+(mode==='roam'?Math.min(site,6):site===22?4:site===23?5:site)*7+(final?30:0))*(1+(members.length-1)*.92)*(1+difficulty*.4)*(mode==="world"?2.2:mode==="raid"?1.65:1));
+ foe.x=1680;foe.bot=true;foe.hp=foe.maxHp=Math.round((endless?100+15*(wave-1):75+(mode==='roam'?Math.min(site,6):site===22?4:site===23?5:site)*7+(final?30:0))*(1+(members.length-1)*.92)*(1+difficulty*.4)*(mode==="world"?2.2:mode==="raid"?1.65:1));
  foe.energy=endless?Math.min(100,5*(wave-1)):final?50:0;
  if(endless||members.length>1)foe.strikeScale=(1+(endless?.06*(wave-1):0))*(1+.14*(members.length-1));
  w.phaseTime=2.8;
@@ -238,7 +238,7 @@ export function simulate(b:Encounter,dt:number){
     for(const p of team)if(p.hp>0){p.hp=Math.min(p.maxHp!,p.hp+18);p.energy=Math.min(100,p.energy+20)}
    }
    const next=patrols[++road.index],replacement=createWorld(0,next.id).players[1];
-   replacement.x=next.x;replacement.energy=road.index===patrols.length-1?50:0;
+   replacement.x=next.x;replacement.bot=true;replacement.energy=road.index===patrols.length-1?50:0;
    replacement.strikeScale=boss.strikeScale;
    replacement.hp=replacement.maxHp=b.max=Math.round((road.index===patrols.length-1?135:55+road.index*7)*(1+.92*(n-1))*(1+b.difficulty*.4));
    w.players[n]=replacement;w.phase='fight';w.winner=-1;road.alert=false;

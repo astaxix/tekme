@@ -63,3 +63,13 @@
  .story-town .kit .talent-board nav button{flex:1 1 0;width:42px;min-width:0;height:auto;padding:0;min-height:0;font-size:11px}
 }
 @media(orientation:portrait){.story-town .kit .pack{grid-template-columns:repeat(4,minmax(0,1fr))}.set-list{grid-template-columns:1fr}}
+.keystones{display:grid;gap:6px}
+.keystones>small{color:#d8c6e8}
+.keystones button{display:grid;gap:2px;text-align:left;height:auto;padding:8px 12px;border:1px solid color-mix(in srgb,var(--gem) 55%,transparent);border-left:4px solid var(--gem);background:linear-gradient(110deg,color-mix(in srgb,var(--gem) 22%,#170c22),#130a1c);color:#fff4e4;white-space:normal}
+.keystones button strong{display:flex;align-items:center;gap:7px;font:italic 900 17px/1.1 TekmeDisplay,sans-serif}
+.keystones button span{font-size:12px;line-height:1.25;color:#e2d3ea}
+.keystones button[aria-pressed=true]{background:linear-gradient(110deg,color-mix(in srgb,var(--gem) 65%,#170c22),#2a1638);box-shadow:0 0 18px color-mix(in srgb,var(--gem) 45%,transparent)}
+.keystones button:disabled{opacity:.55}
+.capstone{cursor:pointer}
+@media(prefers-reduced-motion:no-preference){.capstone[data-open=true]>g{animation:capstone-call 1s ease-in-out infinite alternate}}
+@keyframes capstone-call{to{filter:drop-shadow(0 0 16px #ffe39a) brightness(1.25)}}

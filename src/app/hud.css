@@ -126,3 +126,10 @@
  .in-match .match-screen .ability-control.is-ready .ability-number svg{animation:spell-ready 1.1s ease-in-out infinite alternate}
  @keyframes spell-ready{to{transform:scale(1.13);filter:drop-shadow(0 0 10px var(--el-hi)) drop-shadow(0 1px 1px #000)}}
 }
+/* Appears only at 100 PP, above the attack grid. */
+.in-match .match-screen .ultra-control{position:absolute;right:0;bottom:calc(100% + var(--pad-gap) + 6px);width:calc(var(--pad-tile)*1.95);height:calc(var(--pad-tile)*.72);min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;pointer-events:auto;touch-action:none;border:0;border-radius:12px;color:#2a0a12;font:italic 900 clamp(17px,5cqh,30px)/1 TekmeDisplay,sans-serif;background:linear-gradient(100deg,#fff6c2,#ffc42e 45%,#ff5a2c);box-shadow:0 0 0 2.5px #0e0717,0 0 0 5px #ffe58a,0 0 34px 6px #ff8a2ab8}
+.in-match .match-screen .ultra-control[data-pressed=true]{filter:brightness(1.3)}
+.in-match .match-screen .ultra-control svg{width:1.1em;height:1.1em}
+@media(prefers-reduced-motion:no-preference){.in-match .match-screen .ultra-control{animation:ultra-ready .5s ease-in-out infinite alternate}@keyframes ultra-ready{to{box-shadow:0 0 0 2.5px #0e0717,0 0 0 5px #fff,0 0 48px 12px #ff8a2a}}}
+/* The result box has its own buttons. Followers without one keep the exit. */
+.match-screen:has(.quest-shade button) .quest-exit{display:none}
