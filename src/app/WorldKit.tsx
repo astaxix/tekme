@@ -25,6 +25,9 @@ export function WorldKit({save,commit,skills,change}:{save:Save;commit:(s:Save)=
  const [selected,pick]=useState(0),[item,inspect]=useState(0),[slot,setSlot]=useState(0),[reset,confirmReset]=useState(false);
  const [tab,open]=useState(0),[collection,setCollection]=useState(0);
  const {r,gear}=build,branch=Math.floor(selected/5),cost=r.reduce((a,b)=>a+b,0),free=points(lv)-cost;
+ const [mastery,setMastery]=useState(false);
+ const skill=save.skills?.[id]??0,path=save.paths?.[id]??0;
+ const masteryRank=Math.min(5,1+Math.floor(lv/10));
  const names=[f.special,f.special2,THIRD[id].name];
  function store(patch:Partial<Build>){
   commit({...save,loadouts:{...save.loadouts,[id]:normalize({...build,...patch},lv)}});
@@ -62,6 +65,7 @@ export function WorldKit({save,commit,skills,change}:{save:Save;commit:(s:Save)=
   center(x,y,Math.max(Math.min(el.clientWidth,el.clientHeight)/1000,Math.min(2.4,zoom*factor)));
  }
  function focusBranch(index:number){
+  setMastery(false);
   pick(index*5);confirmReset(false);
   const [x,y]=polar(-Math.PI/2+index*Math.PI*2/5,270);
   center(x,y,Math.max(.7,Math.min(1.3,(viewport.current?.clientHeight??300)/370)));
@@ -93,13 +97,15 @@ export function WorldKit({save,commit,skills,change}:{save:Save;commit:(s:Save)=
        const prev=required(i),[px,py]=jewels[prev]??[500,500],color=colors[(Math.floor(i/5)+5)%6];
        return <path key={i} d={'M'+px+' '+py+' L'+x+' '+y} stroke={r[i]?color:'#9c7948'} strokeWidth={r[i]?6:3} opacity={prev<0||r[prev]?1:.55}/>
       })}
-      <circle cx="500" cy="500" r="67" fill="#211626" stroke="#d3a762" strokeWidth="6"/>
-      <path d="M500 440L518 483L560 500L518 517L500 560L482 517L440 500L482 483Z" fill="#f3cf86"/>
-      <circle cx="500" cy="500" r="27" fill="#241926" stroke="#ffd99e" strokeWidth="3"/>
-      <text x="500" y="511" textAnchor="middle" fontSize="31" fontWeight="bold" fill="#fff3cd">{free}</text>
+      <g role="button" aria-label="Charakterattacken" tabIndex={0} style={{cursor:'pointer'}} onClick={()=>setMastery(true)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' ')setMastery(true)}}>
+       <circle cx="500" cy="500" r="72" fill="#17121f" stroke={f.color} strokeWidth="6"/>
+       <circle cx="500" cy="500" r="62" fill={f.color} fillOpacity=".22" stroke="#ffd99e" strokeWidth="3"/>
+       <g transform="translate(470 454)" color="#ffdb90"><Crown size={60} weight="fill"/></g>
+       <text x="500" y="539" textAnchor="middle" fontSize="28" fontWeight="bold" fill="#fff3cd">{free} P</text>
+      </g>
       {jewels.map(([x,y],i)=>{
        const Icon=talents[i],color=colors[(Math.floor(i/5)+5)%6],locked=required(i)>=0&&!r[required(i)];
-       const select=()=>{pick(i);confirmReset(false);if(zoom<.55)center(x,y,.95)};
+       const select=()=>{setMastery(false);pick(i);confirmReset(false);if(zoom<.55)center(x,y,.95)};
        return <g key={i} role="button" tabIndex={0} aria-label={nodes[i][0]+' · Rang '+r[i]+' von 4'} aria-pressed={i===selected} transform={'translate('+x+' '+y+')'} onClick={select} onKeyDown={e=>{if(e.key==='Enter'||e.key===' ')select()}}>
         <circle r="60" fill="transparent"/>
         <circle r="48" stroke={i===selected?'#fff0c1':'#a17a43'} strokeWidth={i===selected?5:2} fill="#100f18"/>
@@ -113,6 +119,13 @@ export function WorldKit({save,commit,skills,change}:{save:Save;commit:(s:Save)=
     </div></div>
    </div>
    <aside>
+    <button className="hero-branch" aria-expanded={mastery} onClick={()=>setMastery(!mastery)}><Crown weight="fill"/>{mastery?'Zum Skillbaum': 'Attacken · '+f.name}</button>
+    {mastery?<div className="mastery">
+     <small>{f.name} · Rang {masteryRank}/5</small>
+     {names.map((name,i)=><button key={i} aria-pressed={i===skill} onClick={()=>commit({...save,skills:{...save.skills,[id]:i}})}>{['I','II','III'][i]}　{name}</button>)}
+     <p>Bonus bei jeder Aktivierung von {names[skill]}</p>
+     {[1,2,5,10].map((level,i)=><button key={i} disabled={lv<level} aria-pressed={path===i} onClick={()=>commit({...save,paths:{...save.paths,[id]:i}})}>{lv<level?'Lv. '+level+' · ':''}{['Ohne Bonus','+'+3*masteryRank+' PP','+'+2*masteryRank+' LP','+'+3*masteryRank+' Schaden'][i]}</button>)}
+    </div>:<>
     <small>◆ {free} {free===1?'Punkt':'Punkte'} frei</small>
     <h3><Selected weight="fill"/> {nodes[selected][0]}</h3>
     <div className="ranks" aria-label={'Rang '+rank+' von 4'}>{[1,2,3,4].map(n=><i key={n} data-lit={rank>=n}/>)}</div>
@@ -123,6 +136,7 @@ export function WorldKit({save,commit,skills,change}:{save:Save;commit:(s:Save)=
     {rank>0&&<button disabled={rank===1&&dependency!==-1} onClick={()=>store({r:r.map((v,i)=>i===selected?v-1:v)})}>{rank===1&&dependency!==-1?'Benötigt für '+nodes[dependency][0]:'1 Punkt zurückholen'}</button>}
     <button className="reset-tree" disabled={!cost} onClick={()=>reset?store({r:[],spells:[]}):confirmReset(true)}>{reset?'Alle '+cost+' Punkte erstatten?':'Baum zurücksetzen'}</button>
     {reset&&<button onClick={()=>confirmReset(false)}>Abbrechen</button>}
+    </>}
    </aside>
   </div>:<div className="kit-grid">
    <div className="paperdoll" data-color={save.colors?.[id]}><Outfit styleId={build.style} id={id} street={build.street} gear={gear} night={save.colors?.[id]===4}/>
