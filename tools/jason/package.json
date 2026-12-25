@@ -1,0 +1,1 @@
+{"private":true,"type":"module","devDependencies":{"three":"0.172.0","esbuild":"0.25.12"},"scripts":{"build":"cd ../.. && node tools/jason/build.mjs && esbuild tools/jason/game.js --bundle --format=esm --minify --outfile=public/jason/game.js"}}

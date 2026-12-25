@@ -393,3 +393,4 @@
  .dossier-view .dossier-roster button{height:calc((100dvh - 320px)/7);padding:2px}
  .dossier-view .dossier-roster button>strong{font-size:2.1vw}
 }
+.command-hero .menu-kicker .jason-entry{background:#75ffe1;color:#071d23;cursor:pointer;font:900 16px system-ui;min-width:76px;border:0;border-radius:8px;height:36px;box-shadow:0 0 18px #42ffe23a}

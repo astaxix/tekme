@@ -1,0 +1,33 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><link rel="icon" href="data:,"><title>TEKME 3D · Jason</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none}
+body{margin:0;background:#112130;color:#fff;font:700 15px system-ui;overflow:hidden}
+canvas{position:fixed;inset:0;z-index:-1}
+a,button{font:inherit;color:white;text-decoration:none;background:#0a1a2cde;border:1px solid #ffffff50;border-radius:10px;padding:12px 17px;cursor:pointer}
+a{position:fixed;left:3%;top:4%;z-index:3}
+button:active,.down{background:#15645a;transform:scale(.96)}
+#card{position:absolute;left:6%;top:32%;text-shadow:0 2px 9px #102736}
+small{font-size:clamp(10px,1.3vw,16px);letter-spacing:.16em;color:#83ffe7}
+h1{font:italic 1000 min(12vw,20vh)/1 system-ui;margin:1vh 0 3vh;letter-spacing:-.08em}
+#play,#again{background:#71fadc;color:#082330;border:none;padding:15px 25px}
+#tip{position:absolute;bottom:4%;right:5%;font-size:13px;background:#102234bb;padding:8px;border-radius:8px}
+#hud{position:absolute;top:4%;left:18%;right:4%;display:flex;justify-content:space-between}
+#hud div{width:46%;text-shadow:0 2px 3px #000}
+#hud div:last-child{text-align:right}
+meter{width:100%;display:block;height:19px}
+meter::-webkit-meter-bar{background:#10182a;border:none}
+meter::-webkit-meter-optimum-value{background:#63f7d8}
+#enemy::-webkit-meter-optimum-value{background:#ff9367}
+#controls{position:fixed;bottom:4%;left:3%;right:3%;display:flex;gap:6px}
+#controls button{font-size:clamp(11px,1.45vw,18px);padding:10px 1.6vw;min-height:54px}
+#controls button:nth-child(3){margin-left:auto}
+#end{position:fixed;inset:0;display:grid;place-content:center;background:#091621bb;text-align:center}
+[hidden]{display:none!important}
+@media(max-width:600px){#controls{flex-wrap:wrap;justify-content:center}#controls button{flex:1}#hud{left:29%}a{font-size:11px;padding:10px}#card{top:12%}#card h1{font-size:13vw}#play{padding:10px}}
+</style>
+<a href="/">‹ Menü</a>
+<div id="card"><small>TEKME 3D　/　27</small><h1>JASON</h1><button id="play" disabled>Modell lädt …</button></div><div id="tip">Ziehen zum Drehen</div>
+<section id="fight" hidden><div id="hud"><div>JASON<meter id="life" max="100" value="100"></meter></div><div>BOT 01<meter id="enemy" max="100" value="100"></meter></div></div>
+<div id="controls"><button data-k="a">◀ A</button><button data-k="d">D ▶</button><button data-k="s">Block · S</button><button data-k="j">Faust · J</button><button data-k="k">Kick · K</button><button data-k="l">Flasche · L</button></div></section>
+<div id="end" hidden><h2 id="msg"></h2><button id="again">Revanche</button></div>
+<script type="module" src="game.js"></script></html>

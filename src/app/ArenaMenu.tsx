@@ -10,7 +10,7 @@ export function ArenaMenu({story,team,online,training,campaign,xp,coins,shop,acc
  const [pvp,choose]=useState(false);
  return <section className="command-menu" aria-labelledby="command-title">
   <div className="command-hero">
-   <div><p className="menu-kicker"><i/> TEKME ARCADE <b>01 / 02</b></p><h1 id="command-title">BEREIT FÜRS<br/><em>DUELL?</em></h1><div className="home-balance">
+   <div><p className="menu-kicker"><i/> TEKME ARCADE <button className="jason-entry" onClick={()=>window.location.assign("/jason/index.html")}>3D ↗</button></p><h1 id="command-title">BEREIT FÜRS<br/><em>DUELL?</em></h1><div className="home-balance">
     <button onClick={account}><Medal weight="fill"/><span>Level {1+Math.floor(xp/250)}<small>{xp%250} / 250 XP</small></span><i style={{width:(xp%250)/2.5+'%'}}/></button>
     <button onClick={shop}><Coins weight="duotone"/><span>{coins.toLocaleString('de-DE')}<small>Münzen · Shop</small></span></button>
    </div></div>
