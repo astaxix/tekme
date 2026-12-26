@@ -15,6 +15,7 @@ export class TownLife{
  private rail:Point[];private marks:number[]=[0];private stop=0;
  private stacks:Point[]=[];private glints:Point[]=[];
  private cloud?:HTMLCanvasElement;private dust:(Point&{at:number})[]=[];
+ private stalls:(Point&{n:number})[]=[];
  constructor(private town:Town){
   this.rail=[];
   // The through line comes in pieces that share their end points.
@@ -33,6 +34,19 @@ export class TownLife{
    let x=0,y=0,n=0;for(let k=2;k+1<b.length;k+=2){x+=Number(b[k]);y+=Number(b[k+1]);n++}
    this.stacks.push({x:x/n/10,y:y/n/10-9});
   });
+  // Market stalls stand around the tree wherever they leave the way free.
+  if(festive()){
+   const c=town.place('markt')!.entry,near=town.around(c,90),clear=(x:number,y:number)=>near.every(i=>town.links[i].every(l=>{
+    const a=town.nodes[i],b=town.nodes[l.to],t=Math.max(0,Math.min(1,((x-a.x)*(b.x-a.x)+(y-a.y)*(b.y-a.y))/(l.d*l.d||1)));
+    return Math.hypot(a.x+(b.x-a.x)*t-x,a.y+(b.y-a.y)*t-y)>town.data.kinds[l.kind][1]/2+2.2;
+   }));
+   for(let r=9;r<48&&this.stalls.length<7;r+=3)for(let k=0;k<24&&this.stalls.length<7;k++){
+    const x=c.x+Math.cos(k/24*Math.PI*2)*r,y=c.y+Math.sin(k/24*Math.PI*2)*r;
+    if(this.stalls.some(s=>Math.hypot(s.x-x,(s.y-y)*1.3)<8.5)||Math.hypot(x-c.x-6,y-c.y+3)<6||!clear(x,y))continue;
+    if([-4,-2,0,2,4].every(u=>[-5,-3,-1,1].every(v=>town.free(x+u,y+v))))this.stalls.push({x,y,n:this.stalls.length});
+   }
+   for(const s of this.stalls)for(let v=-2;v<=0;v++)for(let u=-3;u<=3;u++)town.grid[Math.floor(s.y+v)*town.w+Math.floor(s.x+u)]|=1;
+  }
   for(const w of town.data.water)for(let i=1;i+3<w.length;i+=2){
    const ax=w[i]/10,ay=w[i+1]/10,bx=w[i+2]/10,by=w[i+3]/10,n=Math.floor(Math.hypot(bx-ax,by-ay)/7);
    for(let k=0;k<n;k++)this.glints.push({x:ax+(bx-ax)*k/n,y:ay+(by-ay)*k/n});
@@ -55,6 +69,13 @@ export class TownLife{
   else{const u=t-arrive-brake-HALT;s=u<brake?at+speed*u*u/(2*brake):at+slow+speed*(u-brake)}
   if(s>end)return;
   return {s,back};
+ }
+ /** Metres from a point to the nearest coach. */
+ trainDistance(p:Point){
+  const run=this.train();if(!run)return Infinity;
+  const end=this.marks.at(-1)!;let best=Infinity;
+  for(let k=0;k<4;k++){const far=run.s-9-k*19;if(far<0||far>end)continue;const q=this.along(run.back?end-far:far);best=Math.min(best,Math.hypot(q.x-p.x,q.y-p.y))}
+  return best;
  }
  private drivable(i:number,from=-1){return this.town.links[i].filter(l=>l.kind>=1&&l.kind<=5&&l.to!==from)}
  private spawn(me:Point){
@@ -112,10 +133,11 @@ export class TownLife{
    const p=this.along(at);if(near(v,p,140))list.push({y:p.y,paint:g=>this.coach(g,v,p,k)});
   }
   const tree=this.town.place('markt');
+  for(const s of this.stalls)if(near(v,s,90))list.push({y:s.y,paint:g=>this.stall(g,v,s)});
   if(festive()&&tree&&near(v,tree.entry,120)){const p={x:tree.entry.x+6,y:tree.entry.y-3};list.push({y:p.y,paint:g=>this.fir(g,v,p)})}
   return list;
  }
- private slab(g:Ctx,v:View,p:Point,angle:number,length:number,width:number,low:number,high:number,side:string,top:string,s=v.scale){
+ slab(g:Ctx,v:View,p:Point,angle:number,length:number,width:number,low:number,high:number,side:string,top:string,s=v.scale){
   // Stacked outlines give the body its height in the town's oblique view.
   for(let h=low;h<=high;h+=1.6/s){
    g.setTransform(this.base,0,0,this.base,0,0);g.translate(v.x(p.x),v.y(p.y)-h*s);g.rotate(angle);
@@ -154,6 +176,26 @@ export class TownLife{
   g.fillStyle='#c5262b';g.fillRect(-9*s,-.45*s,18*s,.9*s);g.fillStyle='#8d9299';for(const x of [-5,0,5])g.fillRect((x-.8)*s,-1*s,1.6*s,2*s);
   if(k===0||k===3){g.fillStyle='#fff6cf';g.fillRect((k?-9:8.7)*s,-1.2*s,.4*s,2.4*s)}
   g.restore();
+ }
+ private stall(g:Ctx,v:View,p:Point&{n:number}){
+  const s=v.scale,name=['Glühwein','Mandeln','Bratwurst','Lebkuchen','Crêpes','Punsch','Sterne'][p.n],hue=['#b8322c','#2f6b45','#a8762c'][p.n%3];
+  g.save();g.translate(v.x(p.x),v.y(p.y));g.scale(s,s);
+  g.fillStyle='#120a1c55';g.fillRect(-3.2,-.8,7.2,1.6);
+  g.fillStyle='#5b3b29';g.fillRect(-3,-4.2,6,4.2);g.fillStyle=v.dark>.2?'#ffcf7a':'#3a2620';g.fillRect(-2.7,-3.9,5.4,2.2);
+  // Goods and the seller behind the counter.
+  g.fillStyle='#e2b083';g.beginPath();g.arc(-.9,-3,.55,0,7);g.fill();g.fillStyle='#fff';g.fillRect(-1.4,-3.75,1,.4);g.fillStyle='#3f4a6a';g.fillRect(-1.5,-2.5,1.2,.8);
+  for(let i=0;i<4;i++){g.fillStyle=['#d9a04a','#8a4b2c','#c9463a','#f0d9a8'][(i+p.n)%4];g.beginPath();g.arc(.4+i*.62,-1.95,.3,0,7);g.fill()}
+  g.fillStyle='#8a5c3c';g.fillRect(-3.1,-1.75,6.2,.4);g.fillStyle='#6d4630';g.fillRect(-3,-1.35,6,1.35);
+  g.fillStyle='#4a2f22';for(let i=-2;i<3;i++)g.fillRect(i*1.2,-1.3,.12,1.3);
+  g.strokeStyle='#1d1420';g.lineWidth=.16;
+  for(let i=0;i<6;i++){g.fillStyle=i%2?'#f6ead6':hue;g.beginPath();g.moveTo(-3.5+i*1.17,-4);g.lineTo(-2.33+i*1.17,-4);g.lineTo(-1.86+i*.93,-6);g.lineTo(-2.8+i*.93,-6);g.closePath();g.fill();g.beginPath();g.arc(-2.92+i*1.17,-4,.58,0,Math.PI);g.fill()}
+  if(season()==='winter'){g.fillStyle='#f7faff';g.beginPath();g.roundRect(-2.95,-6.3,5.9,.75,.35);g.fill()}
+  g.font='900 .95px Tekme,sans-serif';g.textAlign='center';g.textBaseline='middle';const w=g.measureText(name).width+.7;
+  g.fillStyle='#2a1c2e';g.fillRect(-w/2,-7.75,w,1.35);g.fillStyle='#ffe3a6';g.fillText(name,0,-7.05);
+  for(let i=0;i<8;i++){const on=v.calm||Math.sin(v.time*4+i*1.7+p.n)>-.4;g.fillStyle=on?['#ffd75e','#ff6b5a','#7fd8ff','#8df0a8'][i%4]:'#6a5140';g.beginPath();g.arc(-3.1+i*.89,-3.25+Math.sin(i*1.4)*.12,.17,0,7);g.fill()}
+  if(v.dark>.2){const l=g.createRadialGradient(0,-1.5,0,0,-1.5,8);l.addColorStop(0,'rgba(255,190,100,'+.4*v.dark+')');l.addColorStop(1,'rgba(255,160,80,0)');g.globalCompositeOperation='lighter';g.fillStyle=l;g.fillRect(-8,-9,16,15)}
+  g.restore();
+  if(p.n%3===0&&!v.calm)for(let k=0;k<3;k++){const a=(v.time*.4+k/3)%1;g.fillStyle='rgba(240,236,244,'+.35*(1-a)+')';g.beginPath();g.arc(v.x(p.x+1.4+Math.sin(a*5)*.4),v.y(p.y-2.4-a*5),s*(.25+a*.7),0,7);g.fill()}
  }
  private fir(g:Ctx,v:View,p:Point){
   const x=v.x(p.x),y=v.y(p.y),s=v.scale;
@@ -195,13 +237,13 @@ export class TownLife{
     g.strokeStyle='#1d1a28cc';g.lineWidth=2;g.beginPath();g.moveTo(x-6,y-f);g.lineTo(x,y);g.lineTo(x-6+1,y+f+1);g.stroke();
    }
   }
-  if(now==='summer'||v.calm)return;
-  const flakes=now==='winter'?70:26,w=v.width+40,h=v.height+40,ox=v.x(0),oy=v.y(0);
+  // Snow and rain belong to the weather. Leaves and petals fall here.
+  if(now==='summer'||now==='winter'||v.calm)return;
+  const flakes=26,w=v.width+40,h=v.height+40,ox=v.x(0),oy=v.y(0);
   for(let i=0;i<flakes;i++){
-   const depth=.5+rand(i+7),wind=now==='winter'?9:22;
-   const x=(((rand(i)*w+ox*depth+Math.sin(v.time*.8+i)*14+v.time*wind)%w)+w)%w-20,y=(((rand(i+300)*h+oy*depth+v.time*(now==='winter'?26:34)*depth)%h)+h)%h-20;
-   if(now==='winter'){g.fillStyle='rgba(255,255,255,'+(.35+depth*.35)+')';g.beginPath();g.arc(x,y,.8+depth*1.3,0,7);g.fill()}
-   else{g.save();g.translate(x,y);g.rotate(v.time*2+i);g.fillStyle=now==='spring'?'#ffc8dd':['#d8872f','#b9502a','#e2b13c'][i%3];g.beginPath();g.ellipse(0,0,4*depth,1.9*depth,0,0,7);g.fill();g.restore()}
+   const depth=.5+rand(i+7),wind=22;
+   const x=(((rand(i)*w+ox*depth+Math.sin(v.time*.8+i)*14+v.time*wind)%w)+w)%w-20,y=(((rand(i+300)*h+oy*depth+v.time*34*depth)%h)+h)%h-20;
+   g.save();g.translate(x,y);g.rotate(v.time*2+i);g.fillStyle=now==='spring'?'#ffc8dd':['#d8872f','#b9502a','#e2b13c'][i%3];g.beginPath();g.ellipse(0,0,4*depth,1.9*depth,0,0,7);g.fill();g.restore();
   }
  }
 }

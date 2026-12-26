@@ -18,8 +18,9 @@ import './team.css';
 import './team-story.css';
 import {Merchant} from './Merchant';
 import TownMap,{type TownAction} from './TownMap';
-import {arrive,bottlesFound,collect,eventSite,goalPlace,type Place} from '@/lib/town';
+import {arrive,bottlesFound,collect,eventSite,goalPlace,townName,type Place} from '@/lib/town';
 import {Journey} from './Journey';
+import {clock,finishRace,medal,medalColors,medalNames,races} from '@/lib/race';
 import {cleanStreet} from '@/lib/street';
 import {journey,journeyStep,trainSite} from '@/lib/expedition';
 import './world-kit.css';
@@ -79,7 +80,7 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
  const slot=conn&&battle&&battle!==solo?battle.ids.indexOf(conn.id):0;
  const lead=!conn||battle===solo||party?.members.find(m=>battle?.ids.includes(m.id)&&!battle.left?.includes(battle.ids.indexOf(m.id)))?.id===conn.id;
  const call=party?.call,called=call&&conn&&!call.yes.includes(conn.id)&&!call.no.includes(conn.id);
- const away=useRef(false);away.current=!!solo;
+ const away=useRef(false);away.current=!!solo;const rides=useRef(false);
  useEffect(()=>{
   // Nobody has to wait for a member who is busy with a fight of their own.
   if(call&&called&&solo)command.current={op:'answer',call:call.id,join:false};
@@ -138,7 +139,7 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
  }
  function member():Member{
   const s=record.current!;
-  return {build:normalize(s.loadouts?.[s.fighter],level(s.xp[s.fighter])),id:conn?.id||'solo',name:name||FIGHTERS[s.fighter].name,level:level(s.xp[s.fighter])+s.boost,color:s.colors?.[s.fighter],skill:s.skills?.[s.fighter],path:s.paths?.[s.fighter],relic:(s.equipped?.[s.fighter]??-1)+1,talent:s.talents?.[s.fighter]??0,fighter:s.fighter,x:s.town?.[0]??0,y:s.town?.[1]??0,last:Date.now(),ready:false,solo:away.current};
+  return {build:normalize(s.loadouts?.[s.fighter],level(s.xp[s.fighter])),id:conn?.id||'solo',name:name||FIGHTERS[s.fighter].name,level:level(s.xp[s.fighter])+s.boost,color:s.colors?.[s.fighter],skill:s.skills?.[s.fighter],path:s.paths?.[s.fighter],relic:(s.equipped?.[s.fighter]??-1)+1,talent:s.talents?.[s.fighter]??0,fighter:s.fighter,x:s.town?.[0]??0,y:s.town?.[1]??0,last:Date.now(),ready:false,solo:away.current,ride:rides.current};
  }
  function message(text:string){tell(text);setTimeout(()=>tell(v=>v===text?'':v),3500)}
  useEffect(()=>{
@@ -261,7 +262,8 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
     commit(next);const n=bottlesFound(next).toString(2).replaceAll('0','').length;
     message(n===12?'Alle 12 Pfandflaschen gefunden · +165 Münzen':'Pfandflasche '+n+'/12 · +15 Münzen');
    }}
-   walk={town=>{if(record.current)record.current={...record.current,town}}}
+   muted={muted} race={(i,ms)=>{const {save:next,coins,best}=finishRace(record.current!,i,ms);if(best)commit(next);return {coins,best}}}
+   walk={(town,ride)=>{rides.current=ride;if(record.current)record.current={...record.current,town}}}
    leave={town=>{if(!record.current)return;record.current={...record.current,town};setSave(record.current);persist()}}/>}
  <header className="town-head">
   <button onClick={back}>{panel==='map'||!save?'‹ Menü':'‹ Karte'}</button>
@@ -346,6 +348,8 @@ export default function TeamStory({account,name,muted,exit,onFight}:{account?:st
    <small>ONLINE WORLD / {save.wins} SIEGE · {save.keys.length}/3 SCHLÜSSEL</small>
    <h2>Aufträge & Schlüssel</h2>
    {job&&<button onClick={()=>navigate(job[0])}>Kurier · {job[1]}</button>}
+   <p>Straßenrennen · Starte sie mit dem Roller am ersten Ort der Strecke.</p>
+   <div className="town-races">{races.map((r,i)=><span key={r.name}><b>{r.name}</b>{townName(r.stops[0])}<i style={{color:medalColors[medal(i,save.races?.[i])]}}>{save.races?.[i]?clock(save.races[i])+' · '+(medalNames[medal(i,save.races[i])]??'Keine Medaille'):'Noch nicht gefahren'}</i></span>)}</div>
    <div className="town-list">{[0,1,2].filter(i=>save.done.includes(i)).map(i=><button key={i} onClick={()=>navigate(i)}>{sites[i].name} erneut spielen</button>)}</div>
    {keys.map((k,i)=>!save.keys.includes(i)&&<button key={k.name} onClick={()=>navigate(sites.length+i)}>◆ {k.name}</button>)}
    <p>{cloud} · {save.boost} Bonusstufen durch Ausrüstung</p>
