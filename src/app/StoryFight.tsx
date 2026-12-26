@@ -23,6 +23,7 @@ import BattleControls from './BattleControls';
 import BattleHUD from './BattleHUD';
 
 const keys:Record<string,keyof Input>={arrowleft:'left',arrowright:'right',arrowup:'up',arrowdown:'down',a:'left',d:'right',w:'up',s:'down',j:'punch',k:'kick',l:'block',i:'special',o:'special2',p:'special3',u:'ultra'};
+const LAST_HIT=1300;
 export default function StoryFight({battle,onLoaded,online,slot,input,muted,host,leave,advance,win,error,home='Zur Lobby'}:{
  home?:string;
  onLoaded:()=>void;battle:Encounter;online:boolean;slot:number;input:RefObject<Input>;muted:boolean;host:boolean;leave:()=>void;
@@ -57,7 +58,7 @@ export default function StoryFight({battle,onLoaded,online,slot,input,muted,host
   const key=(e:KeyboardEvent)=>{const k=keys[e.key.toLowerCase()];if(k){e.preventDefault();input.current[k]=e.type==='keydown'}};
   const clear=()=>{input.current=blankInput()};
   clear();window.addEventListener('keydown',key);window.addEventListener('keyup',key);window.addEventListener('blur',clear);
-  let nextLight=0;
+  let nextLight=0,ended=0;const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
   function loop(now:number){
    if(now>=nextLight){renderer.sky=daylight();renderer.stageDirty=true;nextLight=now+30000}
    const dt=Math.max(0,Math.min(.08,(now-last)/1000));last=now;
@@ -70,12 +71,14 @@ export default function StoryFight({battle,onLoaded,online,slot,input,muted,host
      if(!online||source.waitSince===undefined&&w.tick-source.world.tick<12)simulate(view,1/60);
      clock-=1/60;
     }
-    renderer.draw(w,dt);
+    // The last hit plays in slow motion before the result opens.
+    const over=source.world.phase==='over';if(!over)ended=0;else if(!ended)ended=now;
+    renderer.draw(w,over&&!calm&&now-ended<LAST_HIT?dt*.35:dt);
     const ctx=renderer.ctx;ctx.save();ctx.resetTransform();adventureArt(ctx,view,slot);ctx.restore();sound(w,muted||document.hidden);
     if(now>=hud){
      hud=now+65;
      setHudWorld({...w});
-     setStatus(w.phase==='intro'?String(Math.ceil(w.phaseTime)):source.world.phase==='over'?'end':w.players[slot].hp<=0?'K.O. · Du schaust zu':'');
+     setStatus(w.phase==='intro'?String(Math.ceil(w.phaseTime)):over?now-ended>(calm?0:LAST_HIT)?'end':'':w.players[slot].hp<=0?'K.O. · Du schaust zu':'');
      if(!online&&!rewarded&&w.phase==='over'&&w.winner===0){rewarded=true;win()}
     }
    }
