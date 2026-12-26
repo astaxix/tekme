@@ -1,9 +1,9 @@
-import {journey,today,trainSite,type Mode,type Save} from './expedition';
+import {earn,journey,today,trainSite,type Mode,type Save} from './expedition';
 
 // Sprendlingen (55576) from OpenStreetMap. One unit is a metre, y points south. See tools/town.
 export type Point={x:number;y:number};
 export type TownData={w:number;h:number;origin:number[];kinds:[string,number][];names:string[];roads:number[][];rails:number[][];water:number[][];ponds:number[][];areas:(string|number)[][];trees:number[][];buildings:(string|number)[][]};
-export type Place={id:string;name:string;x:number;y:number;sites:number[];key?:number;color:string;event?:'world'|'daily'|'raid';shop?:boolean;entry:Point};
+export type Place={id:string;name:string;x:number;y:number;sites:number[];key?:number;color:string;event?:'world'|'daily'|'raid';shop?:boolean;endless?:boolean;entry:Point};
 const spots:[string,string,number,number,number[],string,Partial<Place>?][]=[
  ['bahnhof','Bahnhof',7.98207,49.85895,[0],'#d6503f'],
  ['netto','Netto',7.97934,49.86112,[1],'#f2c230'],
@@ -15,7 +15,7 @@ const spots:[string,string,number,number,number[],string,Partial<Place>?][]=[
  ['casino','Casino Fun',7.98742,49.86052,[6],'#e8a23c'],
  ['asia','Asia Bistro',7.98665,49.86008,[7],'#cf4a4a'],
  ['hood','Alte Hood',7.99655,49.86212,[8],'#7fae62'],
- ['halle','Wißberghalle',7.99483,49.86109,[],'#8a9bd8',{event:'raid'}],
+ ['halle','Wißberghalle',7.99483,49.86109,[],'#8a9bd8',{event:'raid',endless:true}],
  ['morchel','Autohaus Morchel',7.98605,49.86259,[10],'#4f87b8'],
  ['elisabeth','Elisabethenstraße',7.98292,49.86124,[15],'#c98d5d'],
  ['rewe','REWE',7.97779,49.8615,[16],'#c8322d'],
@@ -36,7 +36,7 @@ export const goalPlace=(goal:number)=>goal<0?undefined:journey.indexOf(goal)>=jo
 const cell=64;
 export class Town{
  grid:Uint8Array;places:Place[];w:number;h:number;
- nodes:Point[]=[];links:{to:number;d:number;name:number}[][]=[];
+ nodes:Point[]=[];links:{to:number;d:number;name:number;kind:number}[][]=[];
  private bins=new Map<number,number[]>();
  constructor(public data:TownData){
   this.w=data.w;this.h=data.h;this.grid=new Uint8Array(this.w*this.h);
@@ -108,7 +108,7 @@ export class Town{
    for(let i=2;i+3<r.length;i+=2){
     if([0,2].some(k=>r[i+k]<50||r[i+k]>this.w*10-50||r[i+k+1]<50||r[i+k+1]>this.h*10-50))continue;
     const a=node(r[i],r[i+1]),b=node(r[i+2],r[i+3]),d=Math.hypot(nodes[a].x-nodes[b].x,nodes[a].y-nodes[b].y);
-    if(a!==b){links[a].push({to:b,d,name:r[1]});links[b].push({to:a,d,name:r[1]})}
+    if(a!==b){links[a].push({to:b,d,name:r[1],kind:r[0]});links[b].push({to:a,d,name:r[1],kind:r[0]})}
    }
   }
   // Keep the connected town. Fragments cut off by the frame would strand a runner's route.
@@ -175,6 +175,15 @@ export class Town{
   if(Math.hypot(last.x-to.x,last.y-to.y)>1&&this.clear(last,to))path.push(to);
   return path;
  }
+ // Twelve deposit bottles a day, scattered over named streets and the same for everyone.
+ bottles(day=today()):Point[]{
+  const list:Point[]=[];
+  for(let k=1;list.length<12&&k<4000;k++){
+   const n=(Math.imul(day*31+k,0x9E3779B1)>>>8)%this.nodes.length,p=this.nodes[n];
+   if(this.links[n].some(l=>l.name>=0)&&!list.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<150)&&this.outdoors(p))list.push(p);
+  }
+  return list;
+ }
  place(id?:string){return this.places.find(p=>p.id===id)}
  start(save:Save){
   const p=save.town?{x:save.town[0],y:save.town[1]}:this.place('bahnhof')!.entry;
@@ -184,6 +193,13 @@ export class Town{
 let loading:Promise<Town>|undefined;
 export const loadTown=()=>loading??=fetch('/town.json').then(r=>{if(!r.ok)throw Error();return r.json()}).then(d=>new Town(d)).catch(e=>{loading=undefined;throw e});
 
+export const bottlesFound=(s:Save)=>s.finds?.[0]===today()?s.finds[1]:0;
+export function collect(s:Save,i:number):Save{
+ const mask=bottlesFound(s);
+ if(i<0||i>11||mask&(1<<i))return s;
+ const next=mask|(1<<i);
+ return {...earn(s,10,next===4095?165:15),finds:[today(),next]};
+}
 // Position after a won street. Only the id is stored, the map resolves it on the next visit.
 export function arrive(save:Save,site:number,mode:Mode):Save{
  const id=mode==='normal'?arrivals[site]:undefined,spot=spots.find(s=>s[0]===id);

@@ -1,6 +1,7 @@
 import type {Town,Point} from './town';
+import {season} from './season';
 
-// Paints the real street map as an autumn town seen from the south. Houses rise from their true footprints.
+// Paints the real street map as a town, under snow in winter, seen from the south. Houses rise from their true footprints.
 const TAU=Math.PI*2;
 export const TILE=80;
 type Ctx=CanvasRenderingContext2D;
@@ -12,6 +13,9 @@ function tone(hex:string,k:number){
  const n=parseInt(hex.slice(1),16),f=(v:number)=>Math.max(0,Math.min(255,Math.round(k<0?v*(1+k):v+(255-v)*k)));
  return 'rgb('+f(n>>16)+','+f(n>>8&255)+','+f(n&255)+')';
 }
+// Snow keeps some of the colour below, so streets and landmarks stay readable.
+const snowy=season()==='winter';
+const snow=(hex:string,k:number)=>{const n=parseInt(hex.slice(1),16),f=(v:number,to:number)=>Math.round(v+(to-v)*k).toString(16).padStart(2,'0');return '#'+f(n>>16,240)+f(n>>8&255,245)+f(n&255,252)};
 const roofs=['#b8553a','#c4603c','#a94a35','#bd6a45','#9d4a3a','#b8553a','#c96b45','#5b5560','#6d5a55','#8a4a3c'];
 const walls=['#f3e6cb','#efe0c0','#f7efdf','#e9cf9f','#e6d9c6','#f1d9b0','#dfe0dc','#e8c7a4'];
 const ground:Record<string,string>={r:'#93a45c',f:'#c3a45f',m:'#92ab58',y:'#b7a07a',g:'#7f9c50',v:'#a08a4e',o:'#8ba254',c:'#aaa294',a:'#8d8276',e:'#c0ae8d',t:'#5d7a3f',b:'#7c9049',k:'#86a05e',w:'#a3bd6c',p:'#7fae55',l:'#8b8790',q:'#cbb799',s:'#d7bd85',u:'#7f9659'};
@@ -69,6 +73,7 @@ export class TownArt{
    if(best&&p.id==='kirche')Object.assign(best,{kind:'k'});
   }
   for(const o of this.houses)if(o.kind==='k')Object.assign(o,{h:9,rise:5,roof:'#5d5866',wall:'#d9b98a',tower:true});
+  if(snowy)for(const o of this.houses)o.roof=snow(o.roof,o.rise?.2:.6);
   this.plant();
   for(const o of this.houses)this.bin(o.box[0]-11,o.box[1]-Math.max(11,lift(o)+1),o.box[2]+11,o.box[3]+11).forEach(b=>b.houses.push(o));
   for(const t of this.trees)this.bin(t.x-t.r*1.2,t.y-t.r*2.4,t.x+t.r*1.5,t.y+t.r*.6).forEach(b=>b.trees.push(t));
@@ -164,7 +169,8 @@ export class TownArt{
    if(a.code==='k'){g.strokeStyle='#8e8074';g.lineWidth=small?1.6:.9;g.stroke(a.path)}
   }
   if(!small){this.grain??=grain(g);if(this.grain){g.save();g.scale(.12,.12);g.fillStyle=this.grain;g.fillRect(box[0]/.12,box[1]/.12,(box[2]-box[0])/.12,(box[3]-box[1])/.12);g.restore()}}
-  for(const [extra,color] of [[2.6,'#6d8045'],[.7,'#3f7f9d'],[-.6,'#62abc4']] as [number,string][]){
+  if(snowy){g.fillStyle='#eff4fddb';g.fillRect(box[0],box[1],box[2]-box[0],box[3]-box[1])}
+  for(const [extra,color] of [[2.6,snowy?'#c9d3d6':'#6d8045'],[.7,'#3f7f9d'],[-.6,'#62abc4']] as [number,string][]){
    g.strokeStyle=color;
    for(const l of this.water){g.lineWidth=Math.max(.4,l.w+extra);g.stroke(l.path)}
   }
@@ -181,7 +187,7 @@ export class TownArt{
   const seen=this.roads.filter(r=>hit(r.box)),grow=small?1.7:0;
   // Kinds: 0 motorway … 6 pedestrian, 7 service, 8 track, 9 onwards footpaths.
   for(const r of seen){
-   if(r.kind<=6){g.strokeStyle='#d8c6a8';g.lineWidth=r.w+2.8+grow}
+   if(r.kind<=6){g.strokeStyle=snowy?'#f3f5f8':'#d8c6a8';g.lineWidth=r.w+2.8+grow}
    else if(r.kind===7){g.strokeStyle='#a79a8c';g.lineWidth=r.w+.8}
    else if(r.kind===8){g.strokeStyle='#a78b5d';g.lineWidth=r.w+.6}
    else{g.strokeStyle='#cdb88f';g.lineWidth=r.w+.2}
@@ -209,7 +215,7 @@ export class TownArt{
  private yards(g:Ctx,box:number[],small:boolean){
   if(small)return;
   const b=this.bins.get(Math.round(box[1]/TILE)*1000+Math.round(box[0]/TILE)),core=this.town.place('markt')!;
-  g.strokeStyle='#cbb48e';g.lineJoin='round';
+  g.strokeStyle=snowy?'#d9d2ca':'#cbb48e';g.lineJoin='round';
   for(const o of b?.houses??[]){
    const near=Math.hypot(o.box[0]-core.x,o.box[1]-core.y);
    g.lineWidth=near<150?22:near<230?9:2.6;g.beginPath();outline(g,o,0,0);g.stroke();
@@ -375,9 +381,10 @@ function build(g:Ctx,o:House){
    g.strokeStyle='#3a152033';g.lineWidth=.12;g.beginPath();
    const rows=Math.max(3,Math.round(S/1.5));
    for(let i=1;i<rows;i++){const t=i/rows;g.moveTo(a.x+(R.x-a.x)*t,a.y+(R.y-a.y)*t);g.lineTo(b.x+(T.x-b.x)*t,b.y+(T.y-b.y)*t)}g.stroke();
+   if(snowy){const t=.3+rand(o.seed+11)*.3,mix=(p:Point,q:Point)=>({x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t});poly(g,facing>0?'#f3f7ff':'#dbe4f3',mix(a,R),mix(b,T),T,R)}
   }
   for(const [a,b,c,facing] of ends)if(facing>.05)poly(g,tone(o.wall,-.1-.2*(1-facing)),a,b,c);
-  g.strokeStyle=tone(o.roof,.28);g.lineWidth=.34;g.beginPath();g.moveTo(R.x,R.y);g.lineTo(T.x,T.y);g.stroke();
+  g.strokeStyle=snowy?'#fff':tone(o.roof,.28);g.lineWidth=.34;g.beginPath();g.moveTo(R.x,R.y);g.lineTo(T.x,T.y);g.stroke();
   if(o.kind==='h'&&rand(o.seed+3)>.35){const c=at(L*(.25+rand(o.seed+4)*.5),S*.42,h+o.rise);g.fillStyle='#7d4a3f';g.fillRect(c.x-.45,c.y-1,.9,1.7);g.fillStyle='#4b2f33';g.fillRect(c.x-.55,c.y-1.2,1.1,.4)}
  }else{
   g.save();g.translate(0,-h);
@@ -389,6 +396,7 @@ function build(g:Ctx,o:House){
    poly(g,tone(o.roof,(q.v.y>0?-.18:.05)),...side(0,q.short*.5));poly(g,tone(o.roof,(q.v.y>0?.05:-.18)),...side(q.short*.5,q.short));
    g.strokeStyle='#3a152033';g.lineWidth=.12;g.beginPath();
    for(let s=.8;s<q.short;s+=.9){const [a,b]=side(s,s);g.moveTo(a.x,a.y);g.lineTo(b.x,b.y)}g.stroke();
+   if(snowy){g.globalAlpha=.85;poly(g,'#eef3fd',...side(q.short*.24,q.short*.76));g.globalAlpha=1}
    const [a,b]=side(q.short*.5,q.short*.5);g.strokeStyle=tone(o.roof,.28);g.lineWidth=.4;g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();
    g.restore();
   }else if(o.kind!=='g'){
@@ -407,7 +415,7 @@ function build(g:Ctx,o:House){
   g.fillStyle='#fff3d0';g.beginPath();g.arc(x,top+3.2,1.35,0,TAU);g.fill();g.strokeStyle='#4a3542';g.lineWidth=.3;g.beginPath();g.moveTo(x,top+2.3);g.lineTo(x,top+3.2);g.lineTo(x+.8,top+3.2);g.stroke();
  }
 }
-const palette=[['#4f6b35','#6f8f41','#93ad50'],['#5d7034','#84993f','#adb857'],['#9a5a20','#d08a2c','#efb644'],['#8c3f1f','#c8602b','#e98d3d'],['#7d2c22','#b5412f','#d9654a'],['#4a6636','#678640','#8aa84c'],['#8a6a22','#c69a30','#e8c452'],['#476233','#627f3c','#83a049'],['#96511d','#c9772a','#eba13f'],['#5a7038','#7c9444','#a2b456']];
+const palette=[['#4f6b35','#6f8f41','#93ad50'],['#5d7034','#84993f','#adb857'],['#9a5a20','#d08a2c','#efb644'],['#8c3f1f','#c8602b','#e98d3d'],['#7d2c22','#b5412f','#d9654a'],['#4a6636','#678640','#8aa84c'],['#8a6a22','#c69a30','#e8c452'],['#476233','#627f3c','#83a049'],['#96511d','#c9772a','#eba13f'],['#5a7038','#7c9444','#a2b456']].map(([a,b,c],i)=>snowy?[snow(i%3?a:'#2f5a45',.12),snow(i%3?b:'#4b7d61',.5),'#f7faff']:[a,b,c]);
 function stamp(i:number){
  const c=document.createElement('canvas');c.width=c.height=120;
  const g=c.getContext('2d')!;g.scale(40,40);// one unit is the crown radius, trunk foot at 1.5 / 2.3

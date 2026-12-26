@@ -107,7 +107,7 @@ export default function StoryFight({battle,onLoaded,online,slot,input,muted,host
     {won&&<Chest loot={loot} label={relics[loot]+" · "+grades[loot]}/>}
     <div className={won?'loot-pop':''}>{won&&'◆ '} {won?'Münzen und EP gespeichert.':'Dein bisheriger Fortschritt bleibt erhalten.'}</div>
     {host&&more&&<button onClick={()=>advance(false)}>{home}</button>}
-    {host?<button onClick={()=>advance(more)}>{more?'Nächster Raum':home}</button>:<p>Die Gruppenleitung entscheidet …</p>}
+    {host?<button onClick={()=>advance(more)}>{more?'Nächster Raum':home}</button>:<><p>{more?'Ein Mitspieler startet den nächsten Raum …':'Der Kampf ist vorbei.'}</p><button onClick={leave}>{home}</button></>}
   </article></div>:hudWorld.phase==='intro'?<div className="battle-entry" style={{backgroundImage:'linear-gradient(90deg,#0b0a19f5,#11102040),url('+teamScene(site.id)+')'}}>
    <div><small>RAUM {battle.wave}　 /　 {battle.ids.length} SPIELER</small><h2>{route?.title??site.name}</h2><strong>VS　{foe}</strong><p>{status==='Arena laden …'?'Arena laden …':battle.waitSince!==undefined?'Team lädt …':'Kampf in '+Math.ceil(hudWorld.phaseTime)}</p><progress max={2.8} value={2.8-hudWorld.phaseTime}/></div>
    <Portrait id={battle.world.players.at(-1)!.character}/>
