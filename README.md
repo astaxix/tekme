@@ -48,6 +48,8 @@ Next.js local `next start` does not provide Vercel's WebSocket upgrade context. 
 
 "Stadt erkunden" in the Online World opens Sprendlingen (55576) at its true layout. `public/town.json` holds streets, houses, fields and water from OpenStreetMap (ODbL, via Overture Maps); the attribution in the overview must stay. `tools/town/fetch.py` and `tools/town/build.py` regenerate the file. `src/lib/town.ts` has places, collision and routing, `src/lib/town-art.ts` paints the map, `src/app/TownMap.tsx` runs it.
 
+The scooter (`src/lib/ride.ts`) and the street races (`src/lib/race.ts`) are plain functions with tests. Best times live in the save as `races`, the ghost of the best run stays on the device. Weather (`src/lib/town-weather.ts`) follows the clock, so a group shares it. Town sounds are synthesised in `src/lib/town-audio.ts`.
+
 ## Validation
 
 - `npm test`: simulation tests cover PP, blocking, costs, all fourteen abilities, status expiry, character resets and round resolution.

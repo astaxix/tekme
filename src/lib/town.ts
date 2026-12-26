@@ -27,6 +27,7 @@ const spots:[string,string,number,number,number[],string,Partial<Place>?][]=[
  ['kirche','Kirche St. Michael',7.98411,49.86041,[],'#ffd668',{key:1}],
  ['freibad','Freibad',7.98534,49.8539,[],'#ffd668',{key:2}]
 ];
+export const townName=(id:string)=>spots.find(s=>s[0]===id)?.[1]??'';
 // Where a finished street leaves the runner, so the next chapter starts next door.
 const arrivals:Record<number,string>={0:'netto',1:'schule',2:'express',22:'villa',23:'igs',9:'hood',8:'halle',7:'asia'};
 export const locals=[0,1,2,3,4,5,7,8,9,10,15,16,17,18];
@@ -144,9 +145,9 @@ export class Town{
   }
   return best<0?'':this.data.names[best];
  }
- // Dijkstra over the street graph, a few thousand corners at most.
- route(from:Point,to:Point):Point[]{
-  if(Math.hypot(to.x-from.x,to.y-from.y)<60&&this.clear(from,to))return [to];
+ // Dijkstra over the street graph, a few thousand corners at most. Wheels avoid footpaths.
+ route(from:Point,to:Point,wheels=false):Point[]{
+  if(!wheels&&Math.hypot(to.x-from.x,to.y-from.y)<60&&this.clear(from,to))return [to];
   const reach=this.around(from,45).filter(i=>this.clear(from,this.nodes[i]));
   const near=(p:Point)=>(a:number,b:number)=>Math.hypot(this.nodes[a].x-p.x,this.nodes[a].y-p.y)-Math.hypot(this.nodes[b].x-p.x,this.nodes[b].y-p.y);
   const start=reach.sort(near(from))[0]??this.nearest(from),end=this.nearest(to);
@@ -162,7 +163,7 @@ export class Town{
    if(i===end)break;
    if(d>dist[i])continue;
    for(const l of this.links[i]){
-    const e=d+l.d;if(e>=dist[l.to])continue;
+    const e=d+l.d*(wheels&&l.kind>7?6:1);if(e>=dist[l.to])continue;
     dist[l.to]=e;prev[l.to]=i;
     let k=heap.length;heap.push([e,l.to]);
     while(k){const up=(k-1)>>1;if(heap[up][0]<=e)break;heap[k]=heap[up];k=up}

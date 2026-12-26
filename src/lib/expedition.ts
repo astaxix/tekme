@@ -39,7 +39,7 @@ export const sites=[
 export const trainSite=20;
 export const foes=sites.map(({boss},i)=>['Gleiswache','Der Zeitdieb','Maskenkönigin','Der Kellermeister'][i-11]??FIGHTERS[boss].name);
 export const keys=[{x:520,y:226,name:'Weinberg'},{x:985,y:210,name:'Kirche'},{x:831,y:924,name:'Freibad'}];
-export type Save={finds?:[number,number];town?:[number,number];styles?:number;supplies?:number;streetOwned?:number;routeVersion?:number;step?:number;mainz?:boolean;bought?:number[];loadouts?:Record<number,Build>;colors?:Record<number,number>;paths?:Record<number,number>;skills?:Record<number,number>;worldDay?:number;ranked?:boolean;relics?:number[];equipped?:Record<number,number>;raidWeek?:number;talents?:Record<number,number>;daily?:number;best?:number;fighter:number;xp:Record<number,number>;coins:number;x:number;y:number;done:number[];keys:number[];job:number;wins:number;claims:string[];boost:number};
+export type Save={races?:Record<number,number>;finds?:[number,number];town?:[number,number];styles?:number;supplies?:number;streetOwned?:number;routeVersion?:number;step?:number;mainz?:boolean;bought?:number[];loadouts?:Record<number,Build>;colors?:Record<number,number>;paths?:Record<number,number>;skills?:Record<number,number>;worldDay?:number;ranked?:boolean;relics?:number[];equipped?:Record<number,number>;raidWeek?:number;talents?:Record<number,number>;daily?:number;best?:number;fighter:number;xp:Record<number,number>;coins:number;x:number;y:number;done:number[];keys:number[];job:number;wins:number;claims:string[];boost:number};
 export const journey=[0,1,2,22,23,9,8,10,trainSite,11,12,13,14,21];
 export function journeyStep(s:Save){
  if(s.step!==undefined){
@@ -93,7 +93,7 @@ export function reward(s:Save,id:string,site:number,wave:number,mode:Mode="norma
  return {...next,routeVersion:4,step:nextStep,claims:[...s.claims.slice(-49),id],wins:s.wins+1,done:first?[...s.done,site]:s.done};
 }
 export const waves=(site:number,mode:Mode="normal")=>mode==="daily"||mode==="world"||mode==="roam"?1:mode==="raid"?5:mode==="endless"?Infinity:site<3||site>=15||(site>=7&&site<=10)?1:3;
-export type Member={build?:Build;color?:number;path?:number;skill?:number;relic?:number;talent?:number;id:string;name:string;fighter:number;level:number;x:number;y:number;last:number;ready:boolean;solo?:boolean};
+export type Member={build?:Build;color?:number;path?:number;skill?:number;relic?:number;talent?:number;id:string;name:string;fighter:number;level:number;x:number;y:number;last:number;ready:boolean;solo?:boolean;ride?:boolean};
 export type Encounter={loaded?:string[];waitSince?:number;used?:number[];useTime?:Record<number,number>;strikes:number;hits:{x:number;y:number;at:number;amount:number;crit:boolean}[];builds:{rank:number;skill:number;path:number;color:number}[];attack?:{lanes:number[];radius:number;at:number;hit?:boolean};next?:number;left?:number[];revived?:number[];rescue?:number;combo?:number;mode:Mode;difficulty:number;id:string;site:number;wave:number;ids:string[];world:World;max:number;at:number};
 // One member starts a fight, the others get CALL_TIME to join. No answer keeps them on the map.
 export type Call={id:string;from:string;site:number;mode:Mode;difficulty:number;at:number;left:number;yes:string[];no:string[]};
@@ -357,5 +357,5 @@ export function update(room:Party,id:string,cmd:Record<string,unknown>,now:numbe
 function readMember(cmd:Record<string,unknown>,id:string,last:number):Member{
  const number=(v:unknown,max:number)=>Math.max(0,Math.min(max,Math.floor(Number(v)||0)));
  const fighter=number(cmd.fighter,FIGHTERS.length-1);
- return {build:normalize(cmd.build as Build,Math.max(1,number(cmd.level,100))),path:number(cmd.path,3),skill:number(cmd.skill,2),color:number(cmd.color,4),relic:number(cmd.relic,6),talent:number(cmd.talent,2),id,last,fighter,name:String(cmd.name||FIGHTERS[fighter].name).slice(0,16),level:Math.max(1,number(cmd.level,100)),x:number(cmd.x,4000),y:number(cmd.y,4000),ready:false,solo:cmd.solo===true};
+ return {build:normalize(cmd.build as Build,Math.max(1,number(cmd.level,100))),path:number(cmd.path,3),skill:number(cmd.skill,2),color:number(cmd.color,4),relic:number(cmd.relic,6),talent:number(cmd.talent,2),id,last,fighter,name:String(cmd.name||FIGHTERS[fighter].name).slice(0,16),level:Math.max(1,number(cmd.level,100)),x:number(cmd.x,4000),y:number(cmd.y,4000),ready:false,solo:cmd.solo===true,ride:cmd.ride===true};
 }

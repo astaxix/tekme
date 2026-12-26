@@ -46,6 +46,8 @@ export function unlockSound(){
   }
  }catch{/* Gameplay remains available without Web Audio. */}
 }
+/** The unlocked context for sounds outside a fight. */
+export const soundscape=()=>ctx&&master?{ctx,master}:undefined;
 export function silence(){
  for(const source of playing)source.stop();
  playing.clear();

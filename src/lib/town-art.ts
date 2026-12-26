@@ -1,5 +1,5 @@
 import type {Town,Point} from './town';
-import {season} from './season';
+import {festive,season} from './season';
 
 // Paints the real street map as a town, under snow in winter, seen from the south. Houses rise from their true footprints.
 const TAU=Math.PI*2;
@@ -265,7 +265,9 @@ export class TownArt{
    g.fillStyle=s;g.fillRect(l.x-13,l.y-13,26,26);
   }
   g.globalCompositeOperation='source-over';
-  g.globalAlpha=k;for(const o of houses)panes(g,o,true);g.globalAlpha=1;
+  g.globalAlpha=k;for(const o of houses)panes(g,o,true);
+  if(festive()){g.globalCompositeOperation='lighter';for(const o of houses)fairy(g,o,true);g.globalCompositeOperation='source-over'}
+  g.globalAlpha=1;
   for(const l of this.lamps){
    if(l.x<box[0]-3||l.x>box[2]+3||l.y<box[1]-3||l.y>box[3]+6)continue;
    g.fillStyle='#fff0c0';g.beginPath();g.arc(l.x,l.y-3.4,.42,0,TAU);g.fill();
@@ -368,6 +370,9 @@ function panes(g:Ctx,o:House,lit:boolean){
 function build(g:Ctx,o:House){
  const {h,rect:q}=o;
  for(const e of fronts(o)){g.fillStyle=tone(o.wall,-.06-.3*(1-e.face)-(e.right>0?.1:0));g.beginPath();quad(g,e.ax,e.ay,e.bx,e.by,-h);g.fill()}
+ // Shade under the eaves and dirt along the ground give the walls depth.
+ g.fillStyle='#2a173030';g.beginPath();for(const e of fronts(o))quad(g,e.ax,e.ay-h+.75,e.bx,e.by-h+.75,-.75);g.fill();
+ g.fillStyle='#2a173024';g.beginPath();for(const e of fronts(o))quad(g,e.ax,e.ay,e.bx,e.by,-.4);g.fill();
  panes(g,o,false);
  if(o.rise&&q.fill>.84){
   // Gabled roof with a true ridge along the longer side.
@@ -382,6 +387,16 @@ function build(g:Ctx,o:House){
    const rows=Math.max(3,Math.round(S/1.5));
    for(let i=1;i<rows;i++){const t=i/rows;g.moveTo(a.x+(R.x-a.x)*t,a.y+(R.y-a.y)*t);g.lineTo(b.x+(T.x-b.x)*t,b.y+(T.y-b.y)*t)}g.stroke();
    if(snowy){const t=.3+rand(o.seed+11)*.3,mix=(p:Point,q:Point)=>({x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t});poly(g,facing>0?'#f3f7ff':'#dbe4f3',mix(a,R),mix(b,T),T,R)}
+  }
+  // Solar panels or skylights on the side that faces the viewer.
+  const [a,b,facing]=slopes[1],luck=rand(o.seed+21);
+  if(facing>.35&&L>7&&S>5&&o.kind!=='k'){
+   const spot=(l:number,t:number)=>{const x=a.x+(b.x-a.x)*l,y=a.y+(b.y-a.y)*l,u=R.x+(T.x-R.x)*l,w=R.y+(T.y-R.y)*l;return {x:x+(u-x)*t,y:y+(w-y)*t}};
+   const pane=(l0:number,l1:number,t0:number,t1:number,color:string)=>poly(g,color,spot(l0,t0),spot(l1,t0),spot(l1,t1),spot(l0,t1));
+   if(luck<.2&&!snowy){
+    const n=Math.min(6,Math.floor(L*.6/1.5)),w=1.35/L,from=.5-n*w*.55;
+    for(let i=0;i<n;i++)for(const t of [.16,.47]){pane(from+i*w*1.1,from+i*w*1.1+w,t,t+.28,'#22345e');pane(from+i*w*1.1+w*.12,from+i*w*1.1+w*.4,t+.05,t+.23,'#5d83bd')}
+   }else if(luck<.62)for(let i=0;i<(L>12?3:2);i++){const l=.24+i*(L>12?.26:.42),w=.95/L;pane(l,l+w*1.25,.16,snowy?.3:.48,'#4a3540');pane(l+w*.18,l+w*1.07,.19,snowy?.28:.44,'#a9cbe0')}
   }
   for(const [a,b,c,facing] of ends)if(facing>.05)poly(g,tone(o.wall,-.1-.2*(1-facing)),a,b,c);
   g.strokeStyle=snowy?'#fff':tone(o.roof,.28);g.lineWidth=.34;g.beginPath();g.moveTo(R.x,R.y);g.lineTo(T.x,T.y);g.stroke();
@@ -407,12 +422,27 @@ function build(g:Ctx,o:House){
   }
   g.strokeStyle='#3a1a2655';g.lineWidth=.2;g.beginPath();outline(g,o,0,0);g.stroke();g.restore();
  }
+ if(festive())fairy(g,o,false);
  if(o.tower){
   const x=q.a.x+q.v.x*q.short/2+(q.u.x<0?q.u.x*q.long:0),y=q.a.y+q.v.y*q.short/2+(q.u.x<0?q.u.y*q.long:0)+1,top=y-17;
   poly(g,tone(o.wall,-.05),{x:x-2.4,y},{x:x+2.4,y},{x:x+2.4,y:top},{x:x-2.4,y:top});
   poly(g,tone(o.wall,-.25),{x:x+1.1,y},{x:x+2.4,y},{x:x+2.4,y:top},{x:x+1.1,y:top});
   poly(g,'#4f4a5c',{x:x-2.9,y:top},{x,y:top-9},{x:x+2.9,y:top});poly(g,'#3c3849',{x:x+.4,y:top},{x,y:top-9},{x:x+2.9,y:top});
   g.fillStyle='#fff3d0';g.beginPath();g.arc(x,top+3.2,1.35,0,TAU);g.fill();g.strokeStyle='#4a3542';g.lineWidth=.3;g.beginPath();g.moveTo(x,top+2.3);g.lineTo(x,top+3.2);g.lineTo(x+.8,top+3.2);g.stroke();
+ }
+}
+// Christmas lights along the eaves of about every second house.
+function fairy(g:Ctx,o:House,lit:boolean){
+ if(o.kind==='g'||o.kind==='w'||o.kind==='i'||rand(o.seed+51)>.5)return;
+ const warm=rand(o.seed+52)>.45,colors=warm?['#ffdf9a']:['#ff5a4a','#6fe08a','#ffd257','#6fc4ff'];let n=0;
+ for(const e of fronts(o)){
+  if(e.d<3||e.face<.3)continue;
+  const count=Math.floor(e.d/1.05);
+  for(let i=0;i<=count;i++){
+   const t=i/count,sag=Math.sin(t*Math.PI*Math.max(1,Math.round(e.d/4)))**2*.5,x=e.ax+(e.bx-e.ax)*t,y=e.ay+(e.by-e.ay)*t-o.h+.25+sag,c=colors[n++%colors.length];
+   if(lit){g.fillStyle=c+'22';g.beginPath();g.arc(x,y,.8,0,TAU);g.fill()}
+   g.fillStyle=c;g.beginPath();g.arc(x,y,lit?.2:.17,0,TAU);g.fill();
+  }
  }
 }
 const palette=[['#4f6b35','#6f8f41','#93ad50'],['#5d7034','#84993f','#adb857'],['#9a5a20','#d08a2c','#efb644'],['#8c3f1f','#c8602b','#e98d3d'],['#7d2c22','#b5412f','#d9654a'],['#4a6636','#678640','#8aa84c'],['#8a6a22','#c69a30','#e8c452'],['#476233','#627f3c','#83a049'],['#96511d','#c9772a','#eba13f'],['#5a7038','#7c9444','#a2b456']].map(([a,b,c],i)=>snowy?[snow(i%3?a:'#2f5a45',.12),snow(i%3?b:'#4b7d61',.5),'#f7faff']:[a,b,c]);
