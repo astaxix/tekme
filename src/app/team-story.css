@@ -28,23 +28,7 @@
 .quest-exit{position:absolute;top:8px;right:8px;z-index:27;font-size:12px}
 @media(max-width:600px){.town-head button{font-size:10px;padding:7px}.town-grid{grid-template-columns:repeat(3,1fr)}.town-list{grid-template-columns:repeat(2,1fr)}}
 .story-town{font-family:Tekme,sans-serif}
-.adventure{position:absolute;inset:17% auto 5% max(7vw,env(safe-area-inset-left));width:24%;display:grid;grid-template-rows:auto auto repeat(7,1fr);gap:1vh}
-.adventure h1,.next-up h2{margin:0;font:italic 900 clamp(22px,6vh,60px)/1 TekmeDisplay,sans-serif;text-transform:uppercase;text-shadow:0 3px 14px #120e21}
-.adventure h1{font-size:min(7vh,4.4vw);margin-bottom:1vh}
-.adventure small,.next-up small{font-weight:800;letter-spacing:.13em;font-size:clamp(9px,1vw,15px);color:#ffd096}
-.adventure button{display:flex;align-items:center;text-align:left;gap:1vw;font-size:clamp(12px,2.7vh,24px);padding:0 1.4vw;background:linear-gradient(110deg,#161424ef,#292032ba);transition:transform .18s}
-.adventure button svg{color:#ffbf87;font-size:1.28em}
-.adventure button:hover{transform:translateX(5px)}
-.next-up{position:absolute;bottom:6%;right:3%;width:21%;padding:1.6vw;background:#12101fef;border:1px solid #ffc48760;border-radius:12px;display:grid;gap:1.5vh}
-.next-up h2{font-size:min(5.2vh,3vw)}
-.next-up progress{accent-color:#ffb36b;width:100%;height:8px}
-.next-up span{font-size:12px}
 .next-up button,.difficulty button[aria-pressed=true]{background:#ffbf87;color:#211225}
-.adventure-team{position:absolute;inset:20% 25% 12% 31%;display:flex;align-items:end;justify-content:center}
-.adventure-team>div{display:grid;justify-items:center;min-width:0;flex:1}
-.adventure-team b{font-size:clamp(10px,1.25vw,18px);background:#100c20dd;padding:.5em;border-radius:5px;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.adventure-team .dossier-sprite{position:static;height:auto;width:100%;max-width:40vh;filter:drop-shadow(0 10px 6px #100c20a8);transform-origin:bottom;animation:breathe 2.4s ease-in-out infinite alternate}
-.adventure-team>div:nth-child(even) .dossier-sprite{animation-delay:-1s}
 .difficulty{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0}
 .loot-pop{animation:lootIn .65s ease-out;color:#ffcb78;font-size:1.15em;padding:12px 0}
 @keyframes breathe{to{transform:scale(1.015,.975)}}
@@ -54,10 +38,6 @@
 .dialogue{display:flex;gap:14px;align-items:center;margin-top:8px;color:#ffd599}
 .dialogue .dossier-sprite{width:48px;flex-shrink:0;animation:lootIn .4s ease-out}
 @keyframes chest{to{transform:rotate(-17deg)}}
-.next-up .save-label{color:#e1c8b3;font-size:10px}
-.adventure-team [data-color="1"] .dossier-sprite{filter:hue-rotate(190deg)}
-.adventure-team [data-color="2"] .dossier-sprite{filter:hue-rotate(285deg) saturate(1.6)}
-.adventure-team [data-color="3"] .dossier-sprite{filter:sepia(.8) saturate(1.7)}
 @media(max-width:680px){.town-head{gap:3px;inset:5px 5px auto}.town-head button{padding:7px 4px;font-size:10px}.next-up{gap:4px}.adventure{top:18%}}
 .team-match .quest-exit{top:1px;padding:4px 10px;font-size:11px}
 .rail-scene{position:relative;overflow:hidden;isolation:isolate}

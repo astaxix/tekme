@@ -1,12 +1,3 @@
-.story-town .adventure{grid-template-rows:auto auto repeat(6,1fr);width:25%;gap:1.15dvh}
-.story-town .adventure h1{font-size:min(4vw,8dvh);letter-spacing:.015em}
-.adventure button b{margin-left:auto;background:#ffbc74;color:#271a14;border-radius:20px;padding:1px 7px;font-size:.82em}
-.story-town .adventure button{border-left:3px solid #ffbd7d;box-shadow:0 6px 15px #110c1e44}
-.story-town .adventure button:nth-of-type(n+4){border-left-color:#89dbea}
-.story-town .adventure button:nth-of-type(n+4) svg{color:#89dbea}
-.adventure-team>div:after{content:'';position:absolute;bottom:2.5em;width:min(18vw,30vh);height:4vh;background:radial-gradient(ellipse,#ffb45655,transparent 68%);z-index:-1}
-.story-town .next-up{overflow:hidden;padding:1.25vw;background:linear-gradient(145deg,#32202cf7,#100f20f7);box-shadow:0 14px 40px #0e081e66}
-.mission-art{margin:-1.25vw -1.25vw 0;height:15dvh;background-size:cover;background-position:center;mask-image:linear-gradient(black 55%,transparent)}
 .kit{--gem:#ffcb83;position:absolute;inset:max(62px,15dvh) 5vw 4dvh 7vw;display:grid;grid-template-rows:auto 1fr;border:1px solid #baa07788;border-radius:14px;box-shadow:0 0 0 100vmax #070716a1,0 20px 60px #060611;background:radial-gradient(ellipse at 42% 100%,#322338,#0e1221 76%);font-size:clamp(11px,min(1.6vw,3.2vh),18px);overflow:auto;touch-action:pan-y}
 .kit header,.kit nav,.slots{display:flex;align-items:center;gap:.45em}
 .kit header{padding:.52em 1em;border-bottom:1px solid #ffcf832e;background:linear-gradient(90deg,#ffb16818,transparent)}
@@ -148,12 +139,10 @@ span.item-art{display:inline-block;background:url(/world-items.webp) no-repeat;b
 .battle-entry progress{width:100%;accent-color:#ffc185}
 .battle-entry .dossier-sprite{position:static;width:min(35vw,56vh);filter:drop-shadow(0 12px 18px #130a1b);animation:arrival .65s ease-out}
 @keyframes arrival{from{opacity:.4;transform:translateY(12px)}to{opacity:1;transform:none}}
-.story-town[data-party=true] .adventure-team{inset:18% 24% 14% 32%}
 @media(orientation:portrait){
  .kit .tree-area{grid-template-columns:100%;grid-template-rows:56% minmax(0,1fr)}
  .kit .tree-area aside{grid-column:1;grid-row:2}
  .extra-shelf{grid-template-columns:repeat(3,minmax(0,1fr))}
- .story-town[data-party=true] .adventure-team{inset:15% 2% 28% 46%}
 }
 .merchant .extras .offer{margin:0;padding:5px 9px}
 .merchant .extras nav button{padding:5px}

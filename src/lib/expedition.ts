@@ -39,7 +39,7 @@ export const sites=[
 export const trainSite=20;
 export const foes=sites.map(({boss},i)=>['Gleiswache','Der Zeitdieb','Maskenkönigin','Der Kellermeister'][i-11]??FIGHTERS[boss].name);
 export const keys=[{x:520,y:226,name:'Weinberg'},{x:985,y:210,name:'Kirche'},{x:831,y:924,name:'Freibad'}];
-export type Save={town?:[number,number];styles?:number;supplies?:number;streetOwned?:number;routeVersion?:number;step?:number;mainz?:boolean;bought?:number[];loadouts?:Record<number,Build>;colors?:Record<number,number>;paths?:Record<number,number>;skills?:Record<number,number>;worldDay?:number;ranked?:boolean;relics?:number[];equipped?:Record<number,number>;raidWeek?:number;talents?:Record<number,number>;daily?:number;best?:number;fighter:number;xp:Record<number,number>;coins:number;x:number;y:number;done:number[];keys:number[];job:number;wins:number;claims:string[];boost:number};
+export type Save={finds?:[number,number];town?:[number,number];styles?:number;supplies?:number;streetOwned?:number;routeVersion?:number;step?:number;mainz?:boolean;bought?:number[];loadouts?:Record<number,Build>;colors?:Record<number,number>;paths?:Record<number,number>;skills?:Record<number,number>;worldDay?:number;ranked?:boolean;relics?:number[];equipped?:Record<number,number>;raidWeek?:number;talents?:Record<number,number>;daily?:number;best?:number;fighter:number;xp:Record<number,number>;coins:number;x:number;y:number;done:number[];keys:number[];job:number;wins:number;claims:string[];boost:number};
 export const journey=[0,1,2,22,23,9,8,10,trainSite,11,12,13,14,21];
 export function journeyStep(s:Save){
  if(s.step!==undefined){
@@ -93,9 +93,12 @@ export function reward(s:Save,id:string,site:number,wave:number,mode:Mode="norma
  return {...next,routeVersion:4,step:nextStep,claims:[...s.claims.slice(-49),id],wins:s.wins+1,done:first?[...s.done,site]:s.done};
 }
 export const waves=(site:number,mode:Mode="normal")=>mode==="daily"||mode==="world"||mode==="roam"?1:mode==="raid"?5:mode==="endless"?Infinity:site<3||site>=15||(site>=7&&site<=10)?1:3;
-export type Member={build?:Build;color?:number;path?:number;skill?:number;relic?:number;talent?:number;id:string;name:string;fighter:number;level:number;x:number;y:number;last:number;ready:boolean};
+export type Member={build?:Build;color?:number;path?:number;skill?:number;relic?:number;talent?:number;id:string;name:string;fighter:number;level:number;x:number;y:number;last:number;ready:boolean;solo?:boolean};
 export type Encounter={loaded?:string[];waitSince?:number;used?:number[];useTime?:Record<number,number>;strikes:number;hits:{x:number;y:number;at:number;amount:number;crit:boolean}[];builds:{rank:number;skill:number;path:number;color:number}[];attack?:{lanes:number[];radius:number;at:number;hit?:boolean};next?:number;left?:number[];revived?:number[];rescue?:number;combo?:number;mode:Mode;difficulty:number;id:string;site:number;wave:number;ids:string[];world:World;max:number;at:number};
-export type Party={scene?:{panel:string|number;step:number;difficulty:number;mode:Mode;mainz:boolean};public?:boolean;loot?:{mode:Mode;difficulty:number;id:string;site:number;wave:number;ids:string[]}[];members:Member[];battle?:Encounter};
+// One member starts a fight, the others get CALL_TIME to join. No answer keeps them on the map.
+export type Call={id:string;from:string;site:number;mode:Mode;difficulty:number;at:number;left:number;yes:string[];no:string[]};
+export const CALL_TIME=5000;
+export type Party={call?:Call;scene?:{panel:string|number;step:number;difficulty:number;mode:Mode;mainz:boolean};public?:boolean;loot?:{mode:Mode;difficulty:number;id:string;site:number;wave:number;ids:string[]}[];members:Member[];battle?:Encounter};
 export const watchNames=['Gleiswache','Rote Kapuze','Schrauber'];
 export function namedRival(site:number,wave:number,mode:Mode='normal'){
  if(mode==='endless'||site>=11&&site<=14)return undefined;
@@ -267,24 +270,32 @@ export function simulate(b:Encounter,dt:number){
 }
 export function leave(room:Party,id:string){
  room.members=room.members.filter(m=>m.id!==id);
- const b=room.battle;
- if(b){
-  const i=b.ids.indexOf(id);
-  if(i>=0){(b.left??=[]).push(i);b.world.players[i].hp=0;b.world.players[i].input=blankInput();}
- }
+ flee(room,id);
+ if(room.call?.from===id)delete room.call;
 }
+// Leaves the fight but stays in the group.
+function flee(room:Party,id:string){
+ const b=room.battle,i=b?b.ids.indexOf(id):-1;
+ if(!b||i<0||b.left?.includes(i))return;
+ (b.left??=[]).push(i);b.world.players[i].hp=0;b.world.players[i].input=blankInput();
+ if(b.left.length===b.ids.length)delete room.battle;
+}
+const fighting=(b:Encounter,id:string)=>b.ids.includes(id)&&!b.left?.includes(b.ids.indexOf(id));
+const roster=(room:Party,b:Encounter)=>room.members.filter(m=>fighting(b,m.id));
+const modeOf=(v:unknown):Mode=>v==='world'||v==='raid'||v==='endless'||v==='daily'||v==='roam'?v:'normal';
 export function update(room:Party,id:string,cmd:Record<string,unknown>,now:number,nonce:string){
  for(const m of room.members)if(now-m.last>35000)leave(room,m.id);
  const member=room.members.find(m=>m.id===id);
  if(cmd.op==='join'){
-  if(room.members.length>=4||room.battle||member)throw Error('Gruppe voll oder im Kampf.');
+  if(room.members.length>=4||member)throw Error('Die Gruppe ist voll.');
   room.members.push(readMember(cmd,id,now));return;
  }
  if(!member)throw Error('Gruppe verlassen. Dein Spielstand bleibt erhalten.');
  if(cmd.op==='leave'){leave(room,id);return;}
  member.last=now;
+ if(cmd.op==='flee'&&room.battle?.id===cmd.battle)flee(room,id);
  const b=room.battle;
- if(!b)Object.assign(member,readMember(cmd,id,now),{ready:cmd.ready===true});
+ if(!b||!fighting(b,id))Object.assign(member,readMember(cmd,id,now),{ready:cmd.ready===true});
  if(b){
   const slot=b.ids.indexOf(id);
   const input=sanitizeInput(cmd.input);
@@ -294,17 +305,41 @@ export function update(room:Party,id:string,cmd:Record<string,unknown>,now:numbe
   if(b.waitSince!==undefined&&b.world.phase==='intro'){
    if(cmd.loaded===b.id&&!b.loaded?.includes(id))(b.loaded??=[]).push(id);
    b.at=now;
-   if(now-b.waitSince<12000&&!room.members.every(m=>b.loaded?.includes(m.id)))return;
+   if(now-b.waitSince<12000&&!roster(room,b).every(m=>b.loaded?.includes(m.id)))return;
    delete b.waitSince;
   }
-  for(const m of room.members)if(now-m.last>650)b.world.players[b.ids.indexOf(m.id)].input=blankInput();
+  for(const m of roster(room,b))if(now-m.last>650)b.world.players[b.ids.indexOf(m.id)].input=blankInput();
   const elapsed=Math.max(0,Math.min(400,now-b.at));
   const frames=Math.floor(elapsed*60/1000);
   for(let i=0;i<frames;i++)simulate(b,1/60);
   b.at=Math.max(b.at,now-(elapsed-frames*1000/60));
   if(b.world.phase==="over"&&b.world.winner===0&&room.loot?.at(-1)?.id!==b.id){
-   room.loot=[...(room.loot??[]).slice(-9),{mode:b.mode,difficulty:b.difficulty,id:b.id,site:b.site,wave:b.wave,ids:room.members.map(m=>m.id)}];
+   room.loot=[...(room.loot??[]).slice(-9),{mode:b.mode,difficulty:b.difficulty,id:b.id,site:b.site,wave:b.wave,ids:roster(room,b).map(m=>m.id)}];
   }
+ }
+ if(cmd.op==='call'&&!b&&!room.call){
+  const site=Number(cmd.site);
+  if(Number.isInteger(site)&&sites[site])room.call={id:nonce,from:id,site,mode:modeOf(cmd.mode),difficulty:Math.max(0,Math.min(3,Number(cmd.difficulty)|0)),at:now,left:CALL_TIME,yes:[id],no:[]};
+ }
+ const call=room.call;
+ if(call){
+  if(cmd.op==='answer'&&cmd.call===call.id&&!call.yes.includes(id)&&!call.no.includes(id))(cmd.join===true?call.yes:call.no).push(id);
+  call.left=Math.max(0,CALL_TIME-(now-call.at));
+  // The grace covers the way of a last-second tap. Members who stopped polling are not waited for.
+  const open=room.members.some(m=>now-m.last<4000&&!call.yes.includes(m.id)&&!call.no.includes(m.id));
+  if(!open||now-call.at>=CALL_TIME+700){
+   delete room.call;
+   room.battle=encounter(room.members.filter(m=>call.yes.includes(m.id)),call.site,1,call.id,now,call.mode,call.difficulty);
+   room.battle.waitSince=now;
+   return;
+  }
+ }
+ // Whoever is first in a running fight decides about the next room.
+ const lead=b&&roster(room,b)[0]?.id===id;
+ if(lead&&cmd.battle===b.id&&b.world.phase==='over'){
+  if(cmd.op==='next'&&b.world.winner===0&&b.wave<waves(b.site,b.mode)){
+   room.battle=encounter(roster(room,b),b.site,b.wave+1,nonce,now,b.mode,b.difficulty,b);room.battle.waitSince=now;
+  }else if(cmd.op==='back'){delete room.scene;delete room.battle;room.members.forEach(m=>m.ready=false)}
  }
  if(room.members[0].id!==id)return;
  if(!b&&cmd.scene&&typeof cmd.scene==='object'){
@@ -315,16 +350,12 @@ export function update(room:Party,id:string,cmd:Record<string,unknown>,now:numbe
  }
  if(cmd.op==='start'&&!b&&room.members.every((m,i)=>!i||m.ready)){
   const site=Number(cmd.site);
-  if(Number.isInteger(site)&&sites[site])room.battle=encounter(room.members,site,1,nonce,now,cmd.mode==="world"||cmd.mode==="raid"||cmd.mode==="endless"||cmd.mode==="daily"||cmd.mode==="roam"?cmd.mode:"normal",Math.max(0,Math.min(3,Number(cmd.difficulty)|0)));
- }
- if(b&&cmd.battle===b.id&&b.world.phase==='over'){
-  if(cmd.op==='next'&&b.world.winner===0&&b.wave<waves(b.site,b.mode))room.battle=encounter(room.members,b.site,b.wave+1,nonce,now,b.mode,b.difficulty,b);
-  else if(cmd.op==='back'){delete room.scene;delete room.battle;room.members.forEach(m=>m.ready=false);}
+  if(Number.isInteger(site)&&sites[site])room.battle=encounter(room.members,site,1,nonce,now,modeOf(cmd.mode),Math.max(0,Math.min(3,Number(cmd.difficulty)|0)));
  }
  if(room.battle&&room.battle!==b){room.battle.waitSince=now;delete room.scene}
 }
 function readMember(cmd:Record<string,unknown>,id:string,last:number):Member{
  const number=(v:unknown,max:number)=>Math.max(0,Math.min(max,Math.floor(Number(v)||0)));
  const fighter=number(cmd.fighter,FIGHTERS.length-1);
- return {build:normalize(cmd.build as Build,Math.max(1,number(cmd.level,100))),path:number(cmd.path,3),skill:number(cmd.skill,2),color:number(cmd.color,4),relic:number(cmd.relic,6),talent:number(cmd.talent,2),id,last,fighter,name:String(cmd.name||FIGHTERS[fighter].name).slice(0,16),level:Math.max(1,number(cmd.level,100)),x:number(cmd.x,4000),y:number(cmd.y,4000),ready:false};
+ return {build:normalize(cmd.build as Build,Math.max(1,number(cmd.level,100))),path:number(cmd.path,3),skill:number(cmd.skill,2),color:number(cmd.color,4),relic:number(cmd.relic,6),talent:number(cmd.talent,2),id,last,fighter,name:String(cmd.name||FIGHTERS[fighter].name).slice(0,16),level:Math.max(1,number(cmd.level,100)),x:number(cmd.x,4000),y:number(cmd.y,4000),ready:false,solo:cmd.solo===true};
 }
